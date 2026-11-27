@@ -1581,6 +1581,14 @@ input[type="text"], input[type="search"], select { background: var(--input-bg); 
 .sc-meta { font-size: 11px; color: var(--surface2); margin-top: 2px; }
 .scene-form { flex: 1; overflow: auto; padding: 16px 20px; }
 .scene-form select, .scene-form input[type="text"], .scene-form input:not([type]) { max-width: 440px; }
+
+/* P292：窄桌面（≤1100）把「场景列表 + 表单」改成上下两段。
+   实测 1024×768 横排只剩 236 列表 + 45 表单 —— 表单被挤成一条缝，里面的输入框只有 5px 宽，读不了。
+   上下排之后表单拿满整栏宽（281），列表限高 38% 自己滚。只作用桌面壳（html.m-shell 是平板/手机，不动）。 */
+@media (max-width: 1100px) {
+  html:not(.m-shell) .scene-body { flex-direction: column; }
+  html:not(.m-shell) .scene-body .scene-list { width: auto; max-height: 38%; border-right: none; border-bottom: 1px solid var(--surface0); }
+}
 .sf-scene { font-size: 13px; margin-bottom: 14px; }
 .sf-label { display: inline-block; min-width: 64px; color: var(--surface2); font-size: 12px; margin-right: 10px; }
 

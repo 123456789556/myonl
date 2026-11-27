@@ -56,7 +56,7 @@ FILE_BUDGET: dict[str, int] = {
     "editor/mobile/ui_polish.js": 548,   # P188 主链路收口 + P189 结构两层（模式槽/预览浮条/空态合成/外观入口）+ P190 场景页时序兜底（场景列表重扫 + 空态恢复 + 空舞台占位 + 重扫不弹 toast）；P194 移进 mobile/，路径随搬迁改
     "editor/ui-fix.css": 341,   # P279 素材区块改一行一项、角色主行/副行收口，结构改造未涨行（341→341）；P277 空轨道收掉 + 分界线 +7（330→337）；   # P276 空态预览整块砍掉 -8（占位块/灰字/比例三行一起删，336→328）；     # P274 底板条样式 +9（.sf-base / .sf-base-cell / 44 高 select，327→336）；P186 手机外壳 + P188 主链路样式 + P189 结构两层（浮条/场景 order/外观预览置顶）+ P190 空舞台占位（宽度显式给，否则 padding 撑高的舞台会塌成 0），新文件；P268 空舞台改成跟真舞台同比例（+3 行：height:0/min-height:0/padding-bottom 一行落点 + 两行注释）
     "editor/perf.css": 21,        # P273 演出面板样式（新文件，不收进 3471 的 editor.css）
-    "editor/editor.css": 1794,   # P286 按职责切成两段：本文件只留 变量/基础/桌面壳与面板；移动端与 h5 适配整段搬到 editor/mobile.css（两文件合计 3474，与原 3475 的 editor.css 预算同一口径，拆不许拿来涨总量）
+    "editor/editor.css": 1802,   # P292 窄桌面（≤1100）场景列表与表单改上下排，救回被挤成 45px 的表单（+8，1794→1802）；P286 按职责切成两段：本文件只留 变量/基础/桌面壳与面板；移动端与 h5 适配整段搬到 editor/mobile.css（两文件合计 3482，与原 3475 的 editor.css 预算同一口径，拆不许拿来涨总量）
     "editor/mobile.css": 1680,   # P286 从 editor.css 切出来的移动端 / h5 / 横屏适配段（含 P290 hover 守卫与 P290 删掉的 1 个重复 }）；涨它就等于涨整份根样式
     "engine/editor.py": 3097,   # P288 _probe_dir_writable 运行时真写探测 + /api/config 增 storage_mode/writable/fallback_reason（+30，3067→3097）；P290 把复制/改名/选目录三个处理体抬到 engine/project_api.py（3078 实测，cap 未涨）；P285 加 /editor_scene_stage.js 路由与 _serve_scene_stage_js（+4，3063→3067）；P199a 加 /editor_lint.js /editor_find.js /i18n.js 三条路由与 serve 方法（+15，3043→3058）
     "engine/project_api.py": 87,  # P290 桌面工程操作处理体（复制/改名/选目录）以 mixin 形态挂回编辑器，路由仍登记在 editor.py，新文件

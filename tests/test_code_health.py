@@ -134,6 +134,7 @@ _PUBLIC_DOCS = (
     "P286-CSS组件化-评估.md",     # #26 三份样式重复定义量化 + 第一批同体副本合并：行数表 / 风险点 / 不做清单
     "P290-移动端交互体检-清单.md",  # #290 七视口触控/抖动/滚动/hover/弹层/键盘/手势体检：问题分级 / 修前修后数字 / 未覆盖项
     "P291-手机端指令边界-说明.md",  # #291 @plug/@include 两处静默（写时不报、演时吞掉）的修法与门禁数字，含 @anim 缓动两端对拍
+    "P292-门禁与布局体检-说明.md",  # #292 一键门禁去掉不存在的 status.py、新增静态体检与几何体检、1024×768 表单 45px 的修法
 )
 
 # 内部自己看的（必须不在仓库里）
@@ -305,3 +306,27 @@ def test_素材晾衣绳结构():
                  "refreshClothesline", "insertDirective(c.ins)", "drop-ready"):
         assert token in html, f"index.html 缺 {token}"
     assert ".clothesline.open" in css and "cl-swing" in css
+
+
+def test_preflight_引用的脚本都真的存在():
+    """一键门禁不许引用空气。
+
+    P292 之前 `tools/preflight.ps1` 第 4 步写着 `tools/status.py --write`，
+    而这个脚本在仓库里根本不存在 —— 也就是说「一键门禁」**每次都注定红**，
+    只是没人把它当门禁跑。这类错读者看不出来，只能靠清单一层层对磁盘。
+    """
+    import re
+
+    txt = (ROOT / "tools" / "preflight.ps1").read_text(encoding="utf-8")
+    refs = sorted(set(re.findall(r"tools[\\/]([\w.-]+\.(?:py|ps1))", txt)))
+    assert refs, "preflight 里一个脚本都没引用？"
+    missing = [r for r in refs if not (ROOT / "tools" / r).is_file()]
+    assert not missing, f"preflight 引用了不存在的脚本：{missing}"
+
+
+def test_全仓静态体检脚本自带三道闸():
+    """`tools/check_syntax.py` 必须真的检查 js / css / py 三样，缺一样就等于没闸。"""
+    src = (ROOT / "tools" / "check_syntax.py").read_text(encoding="utf-8")
+    for token in ('_walk(".js")', '_walk(".css")', '_walk(".py")', '"--check"', "py_compile", "count(\"}\")"):
+        assert token in src, f"check_syntax.py 缺 {token}"
+
