@@ -22,6 +22,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._editor_css import editor_css_text
+
 pytestmark = [pytest.mark.unit]
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -38,9 +40,9 @@ def read(p: Path) -> str:
 
 
 def _count_selector(text: str, selector: str) -> int:
-    """按行统计选择器出现次数：行首允许缩进，选择器后直接跟 { 或 ,。"""
-    pattern = r"^\s*" + re.escape(selector) + r"\s*(?:,|\{)"
-    return len(re.findall(pattern, text, flags=re.M))
+    """统计选择器出现次数：允许行首缩进，也允许被 @media 守卫写在同一行前面。"""
+    pattern = re.escape(selector) + r"\s*(?:,|\{)"
+    return len(re.findall(pattern, text))
 
 
 # 被合并后保留在 editor.css 的选择器（前一段副本已删，后一段保留）
@@ -62,8 +64,8 @@ CROSS_KEPT_IN_FIX = [
 
 @pytest.mark.parametrize("selector", EDITOR_KEPT)
 def test_editor_kept_selector_appears_once(selector: str) -> None:
-    """editor.css 里这批去重选择器恰好剩一处。"""
-    assert _count_selector(read(EDITOR_CSS), selector) == 1, selector
+    """根样式（editor.css + mobile.css 拼接）里这批去重选择器恰好剩一处。"""
+    assert _count_selector(editor_css_text(), selector) == 1, selector
 
 
 @pytest.mark.parametrize("selector", CROSS_KEPT_IN_FIX)
@@ -80,7 +82,7 @@ def test_cross_copy_removed_from_strip(selector: str) -> None:
 
 def test_kept_declarations_unchanged() -> None:
     """保留规则的关键声明片段必须逐字节还在 —— 合并不许改值。"""
-    editor = read(EDITOR_CSS)
+    editor = editor_css_text()
     fix = read(UI_FIX_CSS)
 
     # A1/A2 工具栏 hover

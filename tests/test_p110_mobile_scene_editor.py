@@ -17,16 +17,22 @@ from pathlib import Path
 
 import pytest
 
+from tests._editor_css import editor_css_text
+
 pytestmark = [pytest.mark.unit]
 
 ROOT = Path(__file__).resolve().parents[1]
 MOBILE_JS = ROOT / "editor" / "mobile" / "editor_mobile.js"
-CSS = ROOT / "editor" / "editor.css"
 HTML = ROOT / "editor" / "index.html"
 
 
 def _read(p: Path) -> str:
     return p.read_text(encoding="utf-8", errors="replace")
+
+
+def _root_css() -> str:
+    """P286 后根样式分两段（editor.css + mobile.css），断言按拼接全文。"""
+    return editor_css_text()
 
 
 def test_script_has_sentence_mode_entry():
@@ -66,7 +72,7 @@ def test_head_buttons_are_thinned_out():
 
 def test_css_is_phone_only_and_narrow_only():
     """这些改造不许漏到桌面端：默认隐藏 + 全部包在窄屏媒体查询里。"""
-    css = _read(CSS)
+    css = _root_css()
     assert re.search(r"^\.m-modebar\s*\{\s*display:\s*none;\s*\}", css, re.M), \
         "外层没有默认隐藏 .m-modebar，桌面端会冒出一条切换条"
     # 窄屏断点用同一组条件，避免和另外两处断点打架
@@ -78,7 +84,7 @@ def test_css_is_phone_only_and_narrow_only():
 
 def test_desktop_dropdown_cap_is_lifted_on_phone():
     """桌面给下拉框限了 440px（一行太宽不好读），窄屏必须解掉，否则平板右半边全空。"""
-    css = _read(CSS)
+    css = _root_css()
     assert "max-width: none !important" in css.split("P110")[-1], \
         "窄屏没有解掉 440px 限制"
 

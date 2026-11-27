@@ -17,6 +17,7 @@ import pytest
 
 from engine import editor as editor_mod
 from engine.editor import EditorApp, ThreadingHTTPServer
+from tests._editor_css import editor_css_text
 
 pytestmark = [pytest.mark.integration]
 
@@ -315,7 +316,7 @@ def test_frontend_d2_activity_badges():
     html = open(os.path.join(root, "editor", "index.html"), encoding="utf-8").read()
     html += "\n" + open(os.path.join(root, "editor", "editor_main.js"), encoding="utf-8").read()
     pro = open(os.path.join(root, "editor", "editor_pro.js"), encoding="utf-8").read()
-    css = open(os.path.join(root, "editor", "editor.css"), encoding="utf-8").read()
+    css = editor_css_text()
     for token in ("actProblemBadge", "actDirtyDot", "actImportSpin",
                   "__actSetDirty", "setActImporting"):
         assert token in html, f"index.html 缺 {token}"
@@ -329,7 +330,7 @@ def test_frontend_d3_sidebar_groups():
     root = os.path.dirname(os.path.dirname(os.path.abspath(editor_mod.__file__)))
     html = open(os.path.join(root, "editor", "index.html"), encoding="utf-8").read()
     html += "\n" + open(os.path.join(root, "editor", "editor_main.js"), encoding="utf-8").read()
-    css = open(os.path.join(root, "editor", "editor.css"), encoding="utf-8").read()
+    css = editor_css_text()
     for token in ("fpTreeHead", "fpTreeChev", "fpOutlineHead", "fpOutlineChev",
                   "moyul_side_groups", "applySideGroup", "wireSideGroup"):
         assert token in html, f"index.html 缺 {token}"
@@ -440,7 +441,7 @@ def test_ui_design_配色面板前端接线():
     root = os.path.dirname(os.path.dirname(os.path.abspath(editor_mod.__file__)))
     html = open(os.path.join(root, "editor", "index.html"), encoding="utf-8").read()
     js = open(os.path.join(root, "editor", "editor_uidesign.js"), encoding="utf-8").read()
-    css = open(os.path.join(root, "editor", "editor.css"), encoding="utf-8").read()
+    css = editor_css_text()
     assert "uidPanelTheme" in html
     for token in ("THEME_FIELDS", "rgbToHex", "hexToRgb", "theme_defaults",
                   "uidThemeDefaults", "uidThemeCleared", "uidBuildThemePanel",
@@ -453,7 +454,7 @@ def test_ui_design_配色面板前端接线():
 def test_窄窗口布局约束_P3_P4():
     """P3：工具条可换行、按钮不被压缩成竖排；P4：≤900px 活动栏横排、编辑区限高、预览不越界。"""
     root = os.path.dirname(os.path.dirname(os.path.abspath(editor_mod.__file__)))
-    css = open(os.path.join(root, "editor", "editor.css"), encoding="utf-8").read()
+    css = editor_css_text()
     # P3：放不下就换行，并禁止按钮收缩成竖排文字
     assert ".editor-toolbar { flex-wrap: wrap;" in css
     assert ".editor-toolbar .tb-btn { flex: 0 0 auto; white-space: nowrap; }" in css
@@ -525,7 +526,7 @@ def test_frontend_e3_asset_search_and_progress():
     root = os.path.dirname(os.path.dirname(os.path.abspath(editor_mod.__file__)))
     html = open(os.path.join(root, "editor", "index.html"), encoding="utf-8").read()
     html += "\n" + open(os.path.join(root, "editor", "editor_main.js"), encoding="utf-8").read()
-    css = open(os.path.join(root, "editor", "editor.css"), encoding="utf-8").read()
+    css = editor_css_text()
     for token in ("assetSearch", "assetSearchClear", "setAssetQuery", "assetProgress",
                   "assetProgressFill", "setImportProgress", "finishImportProgress"):
         assert token in html, f"index.html 缺 {token}"
@@ -1105,7 +1106,7 @@ def test_trae_phase3_frontend_structure():
     html = open(os.path.join(root, "editor", "index.html"), encoding="utf-8").read()
     html += "\n" + open(os.path.join(root, "editor", "editor_main.js"), encoding="utf-8").read()
     pro = open(os.path.join(root, "editor", "editor_pro.js"), encoding="utf-8").read()
-    css = open(os.path.join(root, "editor", "editor.css"), encoding="utf-8").read()
+    css = editor_css_text()
     # T5：替换需要走主脚本撤销栈
     assert "setSourceValue(v, a, b)" in html
     # T1/T3/T4：动作条三态、一次性欢迎卡（沿用 obCard）、预览锚定 @label start

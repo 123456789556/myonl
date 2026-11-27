@@ -1,7 +1,7 @@
 # MYONL · 手机上的视觉小说编辑器
 
 [![tests](https://github.com/123456789556/myonl/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/123456789556/myonl/actions/workflows/tests.yml)
-![Release](https://img.shields.io/badge/release-v1.2.81-blue)
+![Release](https://img.shields.io/badge/release-新版本线-lightgrey)
 
 安卓 7.0+ / Windows 10+ / 网页 · 离线可用 · 没有账号 · 不联网 · MIT
 
@@ -13,8 +13,8 @@
 
 | 包 | 装在哪 | 怎么用 |
 |---|---|---|
-| `MYONL-vX.Y.Z.apk` | 安卓 7.0+ 手机 / 平板 | 装上就是编辑器，不用电脑 |
-| `MYONL-vX.Y.Z-editor-win.zip` | Windows 10/11 | 解压后双击 `editor.exe`，不用装 Python |
+| `MYONL-<版本>.apk` | 安卓 7.0+ 手机 / 平板 | 装上就是编辑器，不用电脑 |
+| `MYONL-<版本>-editor-win.zip` | Windows 10/11 | 解压后双击 `editor.exe`，不用装 Python |
 
 - 手机做的作品导出成 **`.myonl`**（剧本 + 它用到的素材，一个文件），电脑端能直接导入接着改；反过来也行。
 - 版本号只有一个来源（`engine/_version.py`），CI 会校验 git tag 与它一致，**不一致就发不出去**。以前出现过的「APK 是 1.2.x、exe 还是 1.0.0-rc」不会再发生。
@@ -292,9 +292,9 @@ python tools/pack_apk.py --game dist/single/你的作品.html
 
 ## 装它
 
-**[⬇ 下载 MYONL-v1.2.81.apk](https://github.com/123456789556/myonl/releases/download/v1.2.81/MYONL-v1.2.81.apk)** · 安卓 7.0 以上 · 手机 / 折叠屏 / 平板都能用，横竖屏自适应
-
-**[⬇ 下载 MYONL-v1.2.81-editor-win.zip](https://github.com/123456789556/myonl/releases/download/v1.2.81/MYONL-v1.2.81-editor-win.zip)** · Windows 10/11 · 解压双击 `editor.exe`，不用装 Python
+> 本仓库已切到新版本线（四段补零，起于 `001.000.000.000`）；旧 Release 与旧 tag 已全部清空，
+> 安装包暂时没有可下载的附件。下一版发布后，这里补回
+> `MYONL-001.000.000.000.apk`（安卓）与 `MYONL-001.000.000.000-editor-win.zip`（Windows）的直链。
 
 装好打开就是书架，点「新建作品」开始。底部「导出」有两条出口：
 自包含 `.html`（发微信对方就能玩）和 APK（装到手机上就是一个独立 App）。

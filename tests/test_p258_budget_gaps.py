@@ -29,7 +29,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 # 记账日期：2026-11-22（P258）。数字 = 当天实测行数。
 HOT_FILES: dict[str, int] = {
-    "web/myonl-player.js": 4203,          # P274 @anim 缓动曲线 22 条（照 timeline.py 公式抄，+43，4160→4203）；全仓最大代码文件
+    "web/myonl-player.js": 4402,          # P290 最小沙箱：双按钮卡 + iframe overlay + 消息/超时/回落 + 回落期命中区清理（+117，4285→4402）；全仓最大代码文件
     "editor/mobile/editor_home.js": 1294,  # 首页 + 作品卡 + 上下文菜单的调用点
     "editor/mobile/editor_mobile.js": 721,
     "editor/mobile/editor_trash.js": 676,  # P257 一天内 131→676
@@ -38,7 +38,7 @@ HOT_FILES: dict[str, int] = {
     "editor/mobile/home.css": 348,
     "editor/mobile/ui_layout.js": 650,   # P276 竖横排合一枚「当前方向 ⇄」+7（636→643）；  # P275 撤顶栏缩放三颗 + 空白处点两下回全局 +7（629→636）；P267 竖横排 + 小总览 +45；P265 蓝图式流程图 + 页头并进顶栏 +270（新文件接线面大，故放这里）
     "editor/mobile/editor_dialog.js": 157,
-    "web/myonl-core.js": 413,   # P274 补间记录带 ease（+1）
+    "web/myonl-core.js": 527,   # P290 最小沙箱：会话状态机 + played/skipped 分流记录 + 常量（+77，450→527）
     "web/myonl-layout.js": 150,
     "editor/editor_characters.js": 409,
     "editor/editor_snapshots.js": 242,
@@ -49,7 +49,7 @@ HOT_FILES: dict[str, int] = {
 # 区总量：允许区内互相搬行，区总不许涨。
 AREA_CAP: dict[str, int] = {
     "editor/mobile": 5675,   # P279 随 ui-layout.css -13（见上），5688→5675；P276 ui_layout +7（见上）；P275 ui_layout.js +7（见上）
-    "web": 4766,   # P274 @anim 缓动 +44（player +43 / core +1），从 4722 涨到 4766
+    "web": 5079,   # P290 最小沙箱：core +77 / player +117（+194，4885→5079），新能力非搬行
 }
 
 # 超过这个行数的 js/css 必须出现在某张预算表里，不许有「没人管的巨型文件」。

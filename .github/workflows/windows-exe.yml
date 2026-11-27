@@ -124,7 +124,10 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path out | Out-Null
-          $name = "MYONL-${{ github.ref_name }}-editor-win.zip"
+          # 新版本线：文件名不带 v，tag 是 v+原文，产物名取去掉 v 的四段版本号。
+          $ver = "${{ github.ref_name }}".TrimStart('v')
+          Add-Content -Path $env:GITHUB_ENV -Value "MYONL_VER=$ver"
+          $name = "MYONL-$ver-editor-win.zip"
           Compress-Archive -Path "dist\editor\*" -DestinationPath "out\$name" -CompressionLevel Optimal -ErrorAction Stop
           $zip = Get-Item "out\$name"
           Write-Host "$($zip.Name) $($zip.Length) 字节"
@@ -152,8 +155,8 @@ jobs:
 
             | 下载 | 装在哪 | 怎么用 |
             |---|---|---|
-            | `MYONL-${{ github.ref_name }}.apk`（约 4.3 MB） | 安卓 7.0+ 手机 / 平板 | 传进手机，允许「未知来源」安装即可 |
-            | `MYONL-${{ github.ref_name }}-editor-win.zip`（约 46 MB） | Windows 10/11 | 解压后双击 `editor.exe`，不用装 Python |
+            | `MYONL-${{ env.MYONL_VER }}.apk`（约 4.3 MB） | 安卓 7.0+ 手机 / 平板 | 传进手机，允许「未知来源」安装即可 |
+            | `MYONL-${{ env.MYONL_VER }}-editor-win.zip`（约 46 MB） | Windows 10/11 | 解压后双击 `editor.exe`，不用装 Python |
 
             装上打开就是**编辑器**：新建作品、写剧本、存本机、随时导出带走（不上云，不需要联网）。
 

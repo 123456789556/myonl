@@ -14,6 +14,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._editor_css import editor_css_text
+
 pytestmark = [pytest.mark.unit]
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,7 +43,7 @@ def test_档位模块与入口齐全():
 
 def test_档位裁剪规则在CSS里():
     """L1 隐藏专业件、L3 开放源码/JSON/卡片页签——靠 CSS，不靠临时删 DOM。"""
-    css = _read("editor.css")
+    css = editor_css_text()
     for token in (".mb-level", "body.editor-level-1 .inspector",
                   "body.editor-level-1 #richToolbar", "body.editor-level-1 #sbLang",
                   "body.editor-level-3 .tabs"):

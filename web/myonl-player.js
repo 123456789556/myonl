@@ -46,6 +46,8 @@
   let pack = null;
   let FOCAL = {};          // 构图锚点：{背景名: [x, y]}，0 贴左/上、0.5 居中
   let vm = null;
+  // P290 最小沙箱 DOM：overlay 容器 / iframe / 跳过按钮 / 超时句柄（会话状态机在 core）
+  let mgOverlay = null, mgFrame = null, mgSkipBtn = null, mgTimer = null;
   const assets = {};
   let L = LAYOUT.layoutFor(window.innerWidth, window.innerHeight);
 
@@ -142,6 +144,8 @@
     typedBefore: 0,        // 转屏前已显示的字数（重排后按比例续上）
     choice: null,
     choiceRects: [],
+    minigame: null,        // P290：卡点会话（core createMinigameSession）；null = 没卡
+    minigameRects: [],     // 卡面按钮命中区 [{id,x,y,w,h}]
     bg: "",
     cg: "",                // P63：全屏 CG 名（空 = 没在放）
     sprites: [],
@@ -702,6 +706,14 @@
       case "choice":
         state.choice = ev.options || [];
         break;
+      case "minigame": {
+        // P290：最小运行时 + 最小沙箱。会话状态机在 core，DOM 挂载在本层。
+        state.minigame = CORE.createMinigameSession(ev);
+        state.minigameRects = [];
+        console.log("[MYONL] @minigame：" + state.minigame.label
+                    + "（第 " + state.minigame.line + " 行）");
+        break;
+      }
       case "wait":
         state.waitUntil = performance.now() + (Number(ev.seconds) || 0) * 1000;
         break;
@@ -732,7 +744,7 @@
       if (!ev) break;
       if (ev.type === "say" || ev.type === "choice" ||
           ev.type === "wait" || ev.type === "end" ||
-          ev.type === "chapter") break;   // 章节卡是独立演出，别让台词抢在它前面出来
+          ev.type === "chapter" || ev.type === "minigame") break;   // 章节卡/小游戏卡是独立演出，别让台词抢在它前面出来
     }
   }
 
@@ -1027,6 +1039,9 @@
     state.ended = false;
     state.choice = null;
     state.choiceRects = [];
+    mgCleanup();
+    state.minigame = null;
+    state.minigameRects = [];
     state.waitUntil = 0;
     state.bg = "";
     state.cg = "";
@@ -1076,7 +1091,7 @@
      只在"这一帧没有台词"时推进，并用 pc 是否前进来防死循环。 */
   function settleAfterLoad() {
     let lastPc = vm.state.pc;
-    for (let k = 0; k < 80 && vm && !state.say && !state.choice && !state.ended; k++) {
+    for (let k = 0; k < 80 && vm && !state.say && !state.choice && !state.minigame && !state.ended; k++) {
       if (state.waitUntil > performance.now()) state.waitUntil = 0;
       next();
       if (!vm || vm.state.pc === lastPc) break;
@@ -1167,6 +1182,17 @@
     }
     if (state.scene === "ending") { state.scene = "title"; return; }
     if (state.ended) { state.scene = "ending"; return; }
+
+    if (state.minigame) {
+      // 小游戏卡点：只有卡面上的「开始 / 跳过」能往下走，点别处不推进。
+      for (const r of state.minigameRects) {
+        if (!inRect(p, r)) continue;
+        if (r.id === "start") mgStart();
+        else if (r.id === "skip") mgSkip();
+        break;
+      }
+      return;
+    }
 
     if (state.choice) {
       for (const r of state.choiceRects) {
@@ -2742,6 +2768,175 @@
     ctx.textAlign = "left";
   }
 
+  // ---------- 小游戏卡点（P290 最小运行时 + 最小沙箱）----------
+  // idle：画布卡 + 「开始 / 跳过」；running：DOM overlay 挂 sandbox iframe；
+  // failed / timeout：卡上显示如实回落说明，稍后自动继续。不做变量回传 / 多参数。
+  function mgCleanup() {
+    if (mgTimer) { clearTimeout(mgTimer); mgTimer = null; }
+    if (mgFrame) { if (mgFrame.parentNode) mgFrame.parentNode.removeChild(mgFrame); mgFrame = null; }
+    if (mgSkipBtn) { if (mgSkipBtn.parentNode) mgSkipBtn.parentNode.removeChild(mgSkipBtn); mgSkipBtn = null; }
+    if (mgOverlay) mgOverlay.style.display = "none";
+  }
+
+  function mgEnsureOverlay() {
+    if (mgOverlay) return mgOverlay;
+    mgOverlay = document.createElement("div");
+    mgOverlay.style.cssText = "position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;"
+      + "align-items:center;justify-content:center;gap:14px;background:rgba(6,8,12,.56);padding:16px;";
+    document.body.appendChild(mgOverlay);
+    return mgOverlay;
+  }
+
+  function mgStart() {
+    const s = state.minigame;
+    if (!s || s.state !== "idle") return;
+    if (!s.entry) { mgFail(); return; }   // 没入口（未注册 / 缺 entry）：直接回落失败
+    s.start();
+    state.minigameRects = [];   // 进行中由 DOM overlay 接管，清掉旧 canvas 命中区
+    const ov = mgEnsureOverlay();
+    mgFrame = document.createElement("iframe");
+    // 只给 allow-scripts，不给 allow-same-origin，其余 allow 一律不给（core 常量钉死）
+    mgFrame.setAttribute("sandbox", CORE.MINIGAME_SANDBOX);
+    mgFrame.src = s.entry;
+    mgFrame.style.cssText = "width:min(92vw,720px);height:min(68vh,560px);border:0;"
+      + "border-radius:14px;background:#fff;";
+    mgFrame.addEventListener("error", mgFail);
+    mgSkipBtn = document.createElement("button");
+    mgSkipBtn.textContent = "跳过";
+    mgSkipBtn.style.cssText = "padding:10px 28px;border:1px solid rgba(255,255,255,.18);border-radius:999px;"
+      + "background:rgba(255,255,255,.08);color:#f0f4ff;font:600 15px system-ui,sans-serif;cursor:pointer;";
+    mgSkipBtn.addEventListener("click", mgSkip);
+    ov.appendChild(mgFrame);
+    ov.appendChild(mgSkipBtn);
+    ov.style.display = "flex";
+    mgTimer = setTimeout(mgTimeout, s.timeoutMs);
+  }
+
+  function mgDone() {
+    const s = state.minigame;
+    if (!s) return;
+    s.done();
+    vm.applyMinigameRecord(s);
+    mgCleanup();
+    state.minigame = null;
+    state.minigameRects = [];
+    next();
+  }
+
+  function mgFail() {
+    const s = state.minigame;
+    if (!s || s.state === "done") return;
+    s.fail();
+    vm.applyMinigameRecord(s);
+    state.minigameRects = [];   // 回落挂文案期间旧按钮不抢推进
+    mgCleanup();
+    mgAfterFallback();
+  }
+
+  function mgTimeout() {
+    const s = state.minigame;
+    if (!s || s.state === "done") return;
+    s.timeout();
+    vm.applyMinigameRecord(s);
+    state.minigameRects = [];
+    mgCleanup();
+    mgAfterFallback();
+  }
+
+  function mgSkip() {
+    const s = state.minigame;
+    if (!s) return;
+    s.skip();
+    vm.applyMinigameRecord(s);
+    mgCleanup();
+    state.minigame = null;
+    state.minigameRects = [];
+    next();
+  }
+
+  // 失败 / 超时：说明文案在卡上挂一小段再自动往下走，这期间点击不抢推进。
+  function mgAfterFallback() {
+    setTimeout(() => {
+      const s = state.minigame;
+      if (s && (s.state === "failed" || s.state === "timeout")) {
+        state.minigame = null;
+        state.minigameRects = [];
+        next();
+      }
+    }, 1400);
+  }
+
+  // 只收本 iframe 回传的完成信号：source 必须是挂着的那个 iframe 的 window。
+  window.addEventListener("message", (e) => {
+    const s = state.minigame;
+    if (!s || s.state !== "running") return;
+    if (!mgFrame || e.source !== mgFrame.contentWindow) return;
+    const d = e.data;
+    if (d && d.type === CORE.MINIGAME_DONE_TYPE) mgDone();
+  });
+
+  function drawMinigameCard(vis) {
+    const m = state.minigame;
+    if (!m) return;
+    if (m.state === "running") return;   // 进行中：iframe overlay 接管画面
+    const W = L.viewW, H = L.viewH;
+    ctx.save();
+    ctx.fillStyle = "rgba(6,8,12,.56)";
+    ctx.fillRect(0, 0, W, H);
+
+    const padX = Math.round(L.fs * 1.1);
+    const padTop = Math.round(L.fs * 1.15);
+    const padBot = Math.round(L.fs * 1.0);
+    const labelFs = Math.round(L.fs * 1.05);
+    const noteFs = Math.round(L.fs * 0.52);
+    const btnH = Math.max(44, Math.round(L.fs * 2.0));
+
+    const innerW = Math.round(Math.min(L.panelW, W * 0.86) - padX * 2);
+    const labelLines = wrap(m.label || "", innerW);
+    const noteLines = m.note ? wrap(m.note, innerW) : [];
+    const hasButtons = m.state === "idle";
+
+    const h = padTop
+      + labelLines.length * Math.round(labelFs * 1.35)
+      + (noteLines.length ? Math.round(L.fs * 0.55) + noteLines.length * Math.round(noteFs * 1.4) : 0)
+      + (hasButtons ? Math.round(L.fs * 0.8) + btnH : 0) + padBot;
+    const w = Math.round(Math.min(L.panelW, W * 0.86));
+    const x = Math.round((W - w) / 2);
+    const y = Math.round((H - h) / 2);
+    const radius = Math.max(vis.radius, 18);
+    roundRect(x, y, w, h, radius, panelFill(x, y, w, h));
+    panelHairline(x, y, w, radius);
+
+    let cy = y + padTop;
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.font = `600 ${labelFs}px ${FACE}`;
+    ctx.fillStyle = vis.textColor;
+    labelLines.forEach((ln) => { ctx.fillText(ln, x + w / 2, cy); cy += Math.round(labelFs * 1.35); });
+    if (noteLines.length) {
+      cy += Math.round(L.fs * 0.55);
+      ctx.font = `400 ${noteFs}px ${FACE}`;
+      ctx.fillStyle = "rgba(240,244,255,.52)";
+      noteLines.forEach((ln) => { ctx.fillText(ln, x + w / 2, cy); cy += Math.round(noteFs * 1.4); });
+    }
+    ctx.restore();
+
+    state.minigameRects = [];
+    if (hasButtons) {
+      const gap = Math.round(L.fs * 0.6);
+      const bw = Math.round((w - padX * 2 - gap) / 2);
+      const bx0 = x + padX;
+      const by = y + h - padBot - btnH;
+      uiButton("mgStart", bx0, by, bw, btnH, "开始", {on: true, fs: Math.round(btnH * 0.36)});
+      uiButton("mgSkip", bx0 + bw + gap, by, bw, btnH, "跳过", {on: false, fs: Math.round(btnH * 0.36)});
+      state.minigameRects.push({id: "start", x: bx0, y: by, w: bw, h: btnH});
+      state.minigameRects.push({id: "skip", x: bx0 + bw + gap, y: by, w: bw, h: btnH});
+    }
+    ctx.restore();
+    ctx.textAlign = "left";
+  }
+
   function frame() {
     const vis = visual();
     const now = performance.now();
@@ -2779,6 +2974,7 @@
       drawChoiceVeil();
       drawDialogue(vis);
       drawChoices(vis);
+      drawMinigameCard(vis);
       drawMute();
       drawMenuButton();
       drawOrbit();
@@ -2788,11 +2984,11 @@
         next();
       }
       // 快进（二周目用）：55ms 一句，遇到选项/@wait/结局自动停。开关在菜单里。
-      if (PREF.skip && !state.choice && !(state.waitUntil > 0) && !state.ended) {
+      if (PREF.skip && !state.choice && !state.minigame && !(state.waitUntil > 0) && !state.ended) {
         if (now - (state.skipAt || 0) > 55) { state.skipAt = now; next(); }
       }
       // 自动翻页：只在打字读完、没有选项、没有 @wait 时走
-      if (PREF.auto > 0 && !state.choice && !(state.waitUntil > 0)) {
+      if (PREF.auto > 0 && !state.choice && !state.minigame && !(state.waitUntil > 0)) {
         const total = totalChars(state.lines);
         if (total && typedCount() >= total) {
           const doneAt = state.typeStart + (total / cps()) * 1000;
@@ -3042,6 +3238,9 @@
     state.lines = [];
     state.choice = null;
     state.choiceRects = [];
+    mgCleanup();
+    state.minigame = null;
+    state.minigameRects = [];
     state.waitUntil = 0;
     vm.load(d.s);
     state.bg = vm.state.bg || "";

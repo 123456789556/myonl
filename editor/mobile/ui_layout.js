@@ -165,7 +165,7 @@
   function apply() {
     if (!shell()) return;
     DE.classList.add("m-shell"); if (window.visualViewport) DE.style.setProperty("--m-vvh", Math.round(window.visualViewport.height) + "px");
-    watchScenePage(); applyPane(); ensurePane();
+    watchScenePage(); applyPane(); ensurePane(); installKeepAliveObserver();
     var w = wide();
     DE.classList.toggle("m-wide", w);
     iconify(document.querySelector('.menubar .menu-item[data-menu="file"]'), w, "菜单", "☰", "菜单");
@@ -634,6 +634,52 @@
     });
     return bad;
   };
+
+  /* ---- P290 滚动保活：切走再回来，场景表单 / 源码 / 场景列表的滚动位置不许被重置（M2 F3/F4/F5）。
+     纯函数出口 __myonlScrollKeep / __myonlScrollRestore 给单测钉；DOM 侧只做快照与回填。
+     切换链路里若重建了节点，MutationObserver 在子树重建后下一帧回填保存值；纯函数级断言由单测覆盖，
+     真实 DOM 时序（重建晚于回填）由后续 Playwright 复测确认。 */
+  var SCROLL_KEEP = { "#sceneForm": 0, "#source": 0, "#sceneList": 0 };
+  function scrollKeepSave(map, id, top) { if (own(map, id)) map[id] = Math.max(0, top | 0); }
+  function scrollKeepRestore(map, el) {
+    if (!el) return 0;
+    var v = map["#" + el.id] || 0;
+    el.scrollTop = v;
+    return v;
+  }
+  window.__myonlScrollKeep = scrollKeepSave;
+  window.__myonlScrollRestore = scrollKeepRestore;
+
+  document.addEventListener("scroll", function (e) {
+    var t = e.target;
+    if (t && t.id && own(SCROLL_KEEP, "#" + t.id)) scrollKeepSave(SCROLL_KEEP, "#" + t.id, t.scrollTop);
+  }, true);
+
+  function installKeepAliveObserver() {
+    if (!window.MutationObserver) return;
+    ["sceneForm", "source", "sceneList"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el || el.__mKeepWatched) return;
+      el.__mKeepWatched = "1";
+      new MutationObserver(function () {
+        requestAnimationFrame(function () { scrollKeepRestore(SCROLL_KEEP, el); });
+      }).observe(el, { childList: true, subtree: true });
+    });
+  }
+
+  /* ---- P290 软键盘避让：聚焦表单输入框时滚进可视区；visualViewport 缩小（键盘弹起）再补一次。
+     M3 回归：430×932 场景台词框 rect 底 602 > 可视区高 559，被压出可视区（P249 同类问题）。 */
+  var FOCUSABLE = "input, select, textarea, [contenteditable]";
+  function scrollFocusedIntoView() {
+    var el = document.activeElement;
+    if (el && el.closest && el.closest(FOCUSABLE)) {
+      try { el.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (e) {}
+    }
+  }
+  document.addEventListener("focusin", function () { requestAnimationFrame(scrollFocusedIntoView); });
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", function () {
+    requestAnimationFrame(scrollFocusedIntoView);
+  });
 
   // 返回首页 / 退出编辑器时先清一遍，别把浮层带到上一页
   document.addEventListener("click", function (e) {

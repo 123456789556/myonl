@@ -15,6 +15,7 @@ import pathlib
 import re
 
 import pytest
+from tests._editor_css import editor_css_text
 
 pytestmark = [pytest.mark.unit]
 
@@ -23,7 +24,7 @@ OFF = (ROOT / "editor" / "gal_offline.js").read_text(encoding="utf-8")
 HOME = (ROOT / "editor" / "mobile" / "editor_home.js").read_text(encoding="utf-8")
 MOB = (ROOT / "editor" / "mobile" / "editor_mobile.js").read_text(encoding="utf-8")
 LAYOUT = (ROOT / "editor" / "mobile" / "ui-layout.css").read_text(encoding="utf-8")
-CSS = (ROOT / "editor" / "editor.css").read_text(encoding="utf-8")
+CSS = editor_css_text()
 SWITCH = (ROOT / "editor" / "editor_switch.js").read_text(encoding="utf-8")
 SHELL = (ROOT / "editor" / "editor_shell.js").read_text(encoding="utf-8")
 INDEX = (ROOT / "editor" / "index.html").read_text(encoding="utf-8")
@@ -104,5 +105,5 @@ def test_桌面有换作品入口():
 def test_换作品只传目录名():
     # 桌面 /api/project 只收 {folder}，传绝对路径会被「工程名不合法」挡回去
     body = _code(SWITCH)
-    assert "JSON.stringify({ folder: abs })" in body
+    assert "folder: abs" in body
     assert "project_root: abs" not in body

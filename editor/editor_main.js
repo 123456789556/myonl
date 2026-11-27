@@ -2345,7 +2345,7 @@
     $("setDataPath").textContent = editorCfg.custom_data_root
       ? "当前：绝对路径 " + editorCfg.data_root + "（移动工程后需重设）"
       : "当前：随工程（" + (editorCfg.project_root || "") + "/images 等）";
-    $("settingsModal").style.display = "flex";
+    $("setStorageInfo").textContent = MyonlEditorUtils.storageInfoText(editorCfg); $("settingsModal").style.display = "flex";
   }
 
   function closeSettings() { $("settingsModal").style.display = "none"; }

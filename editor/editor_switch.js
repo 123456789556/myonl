@@ -17,12 +17,20 @@
   if (window.__openProjectSwitch) return;
 
   var maskEl = null, boxEl = null, listEl = null, tipEl = null, busy = false;
+  var popEl = null, popOff = null;   // P290：行内「⋯」小浮层
 
   function el(tag, css, text) {
     var n = document.createElement(tag);
     if (css) n.style.cssText = css;
     if (text != null) n.textContent = text;
     return n;
+  }
+
+  function postJSON(url, body) {
+    return fetch(url, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body || {})
+    }).then(function (r) { return r.json().catch(function () { return {}; }); });
   }
 
   function ensure() {
@@ -73,6 +81,16 @@
     r.appendChild(name);
     r.appendChild(el("span", "font-size:12px;color:#8fa3bf;flex:0 0 auto", (p.ins || 0) + " 句"));
     if (on) r.appendChild(el("span", "font-size:12px;color:#4f8cff;flex:0 0 auto", "现在这部"));
+    // P290：行内「⋯」菜单 = 复制一份 / 改名（桌面工程入口，后端 /api/duplicate、/api/project/rename）
+    var more = el("span", "flex:0 0 auto;width:32px;height:32px;display:inline-flex;align-items:center;" +
+      "justify-content:center;border-radius:4px;cursor:pointer;color:#8fa3bf;font-size:16px;line-height:1", "⋯");
+    more.setAttribute("role", "button");
+    more.title = "复制 / 改名";
+    more.addEventListener("click", function (e) {
+      e.stopPropagation();
+      openMore(p, more);
+    });
+    r.appendChild(more);
     if (!on) {
       r.addEventListener("mouseenter", function () { r.style.background = "rgba(255,255,255,.06)"; });
       r.addEventListener("mouseleave", function () { r.style.background = "transparent"; });
@@ -81,16 +99,133 @@
     return r;
   }
 
+  function closePop() {
+    if (popEl && popEl.parentNode) popEl.parentNode.removeChild(popEl);
+    popEl = null;
+    if (popOff) { document.removeEventListener("pointerdown", popOff, true); popOff = null; }
+  }
+
+  function openMore(p, anchor) {
+    closePop();
+    var rect = anchor.getBoundingClientRect();
+    popEl = el("div", "position:fixed;z-index:9100;min-width:132px;background:#232a38;border:1px solid rgba(255,255,255,.12);" +
+      "border-radius:4px;box-shadow:0 10px 30px rgba(0,0,0,.4);padding:4px");
+    var items = [
+      { label: "复制一份", act: function () { closePop(); actDup(p); } },
+      { label: "改名", act: function () { closePop(); actRename(p); } }
+    ];
+    items.forEach(function (it) {
+      var b = el("button", "display:block;width:100%;text-align:left;padding:8px 10px;border:0;background:transparent;" +
+        "color:var(--fg,#e8eefc);font-size:13px;border-radius:4px;cursor:pointer", it.label);
+      b.type = "button";
+      b.addEventListener("mouseenter", function () { b.style.background = "rgba(255,255,255,.07)"; });
+      b.addEventListener("mouseleave", function () { b.style.background = "transparent"; });
+      b.addEventListener("click", it.act);
+      popEl.appendChild(b);
+    });
+    document.body.appendChild(popEl);
+    var pr = popEl.getBoundingClientRect();
+    var left = Math.min(rect.left, window.innerWidth - pr.width - 12);
+    var top = rect.bottom + 6;
+    if (top + pr.height > window.innerHeight - 12) top = rect.top - pr.height - 6;
+    popEl.style.left = left + "px";
+    popEl.style.top = top + "px";
+    popOff = function off(e) {
+      if (popEl && !popEl.contains(e.target)) closePop();
+    };
+    document.addEventListener("pointerdown", popOff, true);
+  }
+
+  function actDup(p) {
+    if (busy) return;
+    busy = true;
+    if (tipEl) tipEl.textContent = "正在复制「" + (p.name || "") + "」…";
+    postJSON("/api/duplicate", { folder: p.folder || p.name || "" }).then(function (r) {
+      busy = false;
+      if (!r.ok) throw new Error(r.message || "复制失败");
+      if (tipEl) tipEl.textContent = "已复制一份「" + (r.name || r.folder) + "」";
+      loadList();
+    }).catch(function (e) {
+      if (tipEl) tipEl.textContent = "没复制成：" + ((e && e.message) || e);
+    });
+  }
+
+  function actRename(p) {
+    openRenameDlg(p);
+  }
+
+  function openRenameDlg(p) {
+    if (busy) return;
+    var oldName = String(p.name || p.folder || "");
+    var dlg = el("div", "position:fixed;inset:0;z-index:9200;background:rgba(8,12,20,.55);" +
+      "display:flex;align-items:center;justify-content:center;padding:18px");
+    var box = el("div", "width:min(380px,100%);background:var(--bg-2,#1c2331);border:1px solid rgba(255,255,255,.10);" +
+      "border-radius:4px;box-shadow:0 18px 50px rgba(0,0,0,.45);padding:16px");
+    box.appendChild(el("div", "font-size:15px;font-weight:600;color:var(--fg,#e8eefc)", "改个名字"));
+    var inp = el("input", "width:100%;margin-top:10px;height:36px;padding:0 10px;border-radius:4px;" +
+      "border:1px solid rgba(255,255,255,.16);background:#141a26;color:var(--fg,#e8eefc);font-size:14px");
+    inp.value = oldName;
+    inp.setAttribute("maxlength", "20");
+    inp.setAttribute("autocomplete", "off");
+    box.appendChild(inp);
+    var msg = el("div", "margin-top:8px;font-size:12px;line-height:1.6;color:#8fa3bf;min-height:18px");
+    box.appendChild(msg);
+    var foot = el("div", "margin-top:12px;display:flex;justify-content:flex-end;gap:8px");
+    var cancel = el("button", "height:32px;padding:0 14px;border-radius:4px;cursor:pointer;background:transparent;" +
+      "border:1px solid rgba(255,255,255,.14);color:#b8c6de", "取消");
+    cancel.type = "button";
+    var ok = el("button", "height:32px;padding:0 14px;border-radius:4px;cursor:pointer;background:#4f8cff;color:#fff", "改名");
+    ok.type = "button";
+    foot.appendChild(cancel);
+    foot.appendChild(ok);
+    box.appendChild(foot);
+    dlg.appendChild(box);
+    document.body.appendChild(dlg);
+
+    function close() { dlg.parentNode && dlg.parentNode.removeChild(dlg); }
+    cancel.addEventListener("click", close);
+    dlg.addEventListener("click", function (e) { if (e.target === dlg) close(); });
+
+    function submit(confirm) {
+      var v = String(inp.value || "").trim();
+      if (!v || v === oldName) { close(); return; }
+      busy = true;
+      ok.disabled = true;
+      postJSON("/api/project/rename", { folder: p.folder || oldName, name: v, confirm: !!confirm })
+        .then(function (r) {
+          if (r.ok) { location.reload(); return; }
+          busy = false; ok.disabled = false;
+          // 撞名：默认硬报错；后端带 suggest 时给「存为 原名_2」二次确认，取消什么都不做
+          if (r.suggest) {
+            msg.textContent = r.message || "已经有同名作品了";
+            var old = foot.querySelector(".p290-saveas");
+            if (old) old.parentNode.removeChild(old);
+            var saveAs = el("button", "height:32px;padding:0 14px;border-radius:4px;cursor:pointer;" +
+              "background:#4f8cff;color:#fff;margin-left:8px", "存为「" + r.suggest + "」");
+            saveAs.className = "p290-saveas";
+            saveAs.type = "button";
+            saveAs.addEventListener("click", function () { submit(true); });
+            foot.insertBefore(saveAs, ok.nextSibling);
+          } else {
+            msg.textContent = r.message || "改名失败";
+          }
+        }).catch(function (e) {
+          busy = false; ok.disabled = false;
+          msg.textContent = "改名失败：" + ((e && e.message) || e);
+        });
+    }
+    ok.addEventListener("click", function () { submit(false); });
+    inp.addEventListener("keydown", function (e) { if (e.key === "Enter") submit(false); });
+    inp.focus(); inp.select();
+  }
+
   function pick(p) {
     if (busy) return;
     busy = true;
     if (tipEl) tipEl.textContent = "正在切到「" + (p.name || "") + "」…";
     // 桌面 /api/project 只收 {folder}（games/ 的直接子目录名），传绝对路径会被挡回来
     var abs = p.folder || "";
-    fetch("/api/project", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ folder: abs })
-    }).then(function (r) { return r.json(); }).then(function (r) {
+    postJSON("/api/project", { folder: abs }).then(function (r) {
       if (!r.ok) throw new Error(r.message || "切不过去");
       location.reload();          // 切工程必须整页重载，见文件头
     }).catch(function (e) {
@@ -99,8 +234,7 @@
     });
   }
 
-  window.__openProjectSwitch = function () {
-    ensure();
+  function loadList() {
     listEl.innerHTML = "";
     fetch("/api/home").then(function (r) { return r.json(); }).then(function (d) {
       var rows = (d && d.projects) || [];
@@ -113,10 +247,15 @@
           "先「新建游戏」建一部，它会出现在这里。"));
         return;
       }
-      tipEl.textContent = rows.length + " 个作品 · 点一行切过去（会自动重载）";
+      tipEl.textContent = rows.length + " 个作品 · 点一行切过去（会自动重载）；⋯ 复制 / 改名";
       rows.forEach(function (p) { listEl.appendChild(row(p)); });
     }).catch(function (e) {
       if (tipEl) tipEl.textContent = "读不到作品列表：" + ((e && e.message) || e);
     });
+  }
+
+  window.__openProjectSwitch = function () {
+    ensure();
+    loadList();
   };
 })();

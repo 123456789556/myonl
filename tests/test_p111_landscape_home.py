@@ -16,11 +16,17 @@ from pathlib import Path
 
 import pytest
 
+from tests._editor_css import editor_css_text
+
 pytestmark = [pytest.mark.unit]
 
 ROOT = Path(__file__).resolve().parents[1]
 EDITOR_PY = ROOT / "engine" / "editor.py"
-CSS = ROOT / "editor" / "editor.css"
+CSS = None  # P286 后改走 editor_css_text()（editor.css + mobile.css 拼接）
+
+
+def _root_css() -> str:
+    return editor_css_text()
 
 
 def _read(p: Path) -> str:
@@ -40,7 +46,7 @@ def test_serve_binds_localhost_only():
 
 def test_landscape_home_keeps_recent_entry():
     """横屏首页不再隐藏「最近编辑」，而是收成 96px 窄条。"""
-    css = _read(CSS)
+    css = _root_css()
     assert "横屏（手机躺下" in css, "横屏首页那段被删了"
     tail = css.split("横屏（手机躺下")[-1]
     assert re.search(r"\.m-home-hero\s*\{\s*display: flex !important;", tail), \
@@ -52,7 +58,7 @@ def test_landscape_home_keeps_recent_entry():
 
 def test_old_hide_rule_is_gone():
     """旧的 display:none 规则不能还留着。"""
-    css = _read(CSS)
+    css = _root_css()
     assert not re.search(
         r"@media \(max-height: 520px\) \{\s*\.m-home-hero \{ display: none !important; \}", css
     ), "旧的「横屏隐藏大卡」规则还在"

@@ -32,11 +32,11 @@ def _version() -> str:
     return m.group(1)
 
 
-def test_版本是干净的三段语义号():
+def test_版本是干净的四段补零号():
     """不许带 rc / beta / dev 后缀：Android versionName 与 exe 包名直接拿它，
     带后缀会让两台设备显示的版本对不上。"""
     ver = _version()
-    assert re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", ver), f"VERSION 不是 x.y.z：{ver}"
+    assert re.fullmatch(r"[0-9]{3}\.[0-9]{3}\.[0-9]{3}\.[0-9]{3}", ver), f"VERSION 不是 NNN.NNN.NNN.NNN：{ver}"
 
 
 def test_engine_版本号从真源转挂():
@@ -54,7 +54,7 @@ def test_apk_versionName来自tag():
     """APK 侧靠 tag，所以 tag 必须与 VERSION 一致 —— 由 CI 守，这里守推导没被改坏。"""
     wf = _read(".github", "workflows", "android-apk.yml")
     assert "MYONL_VERSION_NAME=$VER" in wf
-    assert "MAJ * 10000 + MIN * 100 + PAT" in wf
+    assert "B * 1000000 + C * 1000 + D" in wf
 
 
 def test_有打exe的CI():
@@ -75,10 +75,10 @@ def test_exe的CI会拦截版本不一致的tag():
 
 
 def test_两端产物命名同号():
-    """同一版号下，APK 与 exe 压缩包都带这个号，人能对着找。"""
+    """同一版号下，APK 与 exe 压缩包都带这个号（文件名不带 v），人能对着找。"""
     ver = _version()
     apk_wf = _read(".github", "workflows", "android-apk.yml")
-    assert 'MYONL-${GITHUB_REF_NAME:-manual}.apk' in apk_wf
+    assert 'MYONL-${MYONL_VER}.apk' in apk_wf
     exe_src = EXE_WF.read_text(encoding="utf-8")
-    assert "MYONL-${{ github.ref_name }}-editor-win.zip" in exe_src
+    assert "MYONL-$ver-editor-win.zip" in exe_src
     assert ver  # 只用来提示：改了 VERSION 别忘了 tag 同名

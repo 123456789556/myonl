@@ -14,6 +14,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._editor_css import editor_css_text
+
 pytestmark = [pytest.mark.unit]
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -60,7 +62,7 @@ def test_横屏空列表右栏只给一句指路():
 
 def test_空态类不与旧空态卡同名():
     # body 挂 m-home-empty 会把旧空态卡的虚线框/居中/内边距套到整页（横屏空态实测复现）
-    editor_css = (ROOT / "editor" / "editor.css").read_text(encoding="utf-8")
+    editor_css = editor_css_text()
     assert ".m-home-empty {" not in editor_css
     assert 'classList.toggle("m-home-blank"' in HOME_JS
     assert "body.m-home-blank .m-home-note" in editor_css

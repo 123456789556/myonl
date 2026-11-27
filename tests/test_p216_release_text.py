@@ -37,13 +37,13 @@ def _release_block(text: str) -> str:
     return text[i:j]
 
 
-def test_README徽章与真源同版本():
-    ver = _version()
-    m = re.search(r"img\.shields\.io/badge/release-v([0-9.]+)-blue", _norm(ROOT / "README.md"))
-    assert m, "README 没有 release 徽章"
-    assert m.group(1) == ver, (
-        "README 徽章 v%s 落后于真源 v%s —— 发版时跑 tools/sync_readme_version.py" % (m.group(1), ver)
-    )
+def test_README徽章是静态不带版本号():
+    """新版本线：徽章静态化，不写版本号（旧 Release 已清空，带号徽章会变成死指标）。"""
+    text = _norm(ROOT / "README.md")
+    assert re.search(r"img\.shields\.io/badge/release-", text), "README 没有 release 徽章"
+    assert not re.search(r"release-v[0-9]", text), "徽章里还写着旧版本号"
+    # 真源 VERSION 仍要能读出来，别把这道推导链测没了
+    assert _version()
 
 
 def test_两条流水线的Release文案逐字一致():
@@ -64,8 +64,9 @@ def test_Release正文没有过期说法():
         assert stale not in body, "Release 正文还留着过期说法：" + stale
 
 
-def test_README写清两端下载与互通():
+def test_README写清互通与版本真源():
     text = _norm(ROOT / "README.md")
-    assert "-editor-win.zip" in text, "README 要写 Windows 包怎么拿"
     assert ".myonl" in text, "README 要写跨端作品格式"
     assert "engine/_version.py" in text, "README 要写版本号只有一个来源"
+    # 旧 Release 已清空：README 不许留 releases/download/ 死链，直链待下一版发布补回
+    assert "releases/download/" not in text, "README 还留着旧 Release 死链"

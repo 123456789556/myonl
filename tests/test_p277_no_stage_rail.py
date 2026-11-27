@@ -6,6 +6,7 @@
 """
 
 import pytest
+from tests._editor_css import editor_css_text
 
 pytestmark = [pytest.mark.unit]
 
@@ -39,7 +40,7 @@ def test_old_placeholder_is_gone():
 
 
 MOB = (ROOT / "editor" / "mobile" / "editor_mobile.js").read_text(encoding="utf-8")
-CSS = (ROOT / "editor" / "editor.css").read_text(encoding="utf-8")
+CSS = editor_css_text()
 UILAY = (ROOT / "editor" / "mobile" / "ui-layout.css").read_text(encoding="utf-8")
 
 

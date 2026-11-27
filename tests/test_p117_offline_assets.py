@@ -3,10 +3,11 @@
 from pathlib import Path
 
 import pytest
+from tests._editor_css import editor_css_text
 
 ROOT = Path(__file__).resolve().parents[1]
 OFF = (ROOT / "editor" / "gal_offline.js").read_text(encoding="utf-8")
-CSS = (ROOT / "editor" / "editor.css").read_text(encoding="utf-8")
+CSS = editor_css_text()
 MAIN = (ROOT / "editor" / "editor_main.js").read_text(encoding="utf-8")
 HOME_JS = (ROOT / "editor" / "mobile" / "editor_home.js").read_text(encoding="utf-8")
 

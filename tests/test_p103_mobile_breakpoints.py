@@ -8,9 +8,10 @@
 from pathlib import Path
 
 import pytest
+from tests._editor_css import editor_css_text
 
 ROOT = Path(__file__).resolve().parents[1]
-CSS = (ROOT / "editor" / "editor.css").read_text(encoding="utf-8")
+CSS = editor_css_text()
 SHELL = (ROOT / "editor" / "editor_shell.js").read_text(encoding="utf-8")
 
 pytestmark = [pytest.mark.unit]

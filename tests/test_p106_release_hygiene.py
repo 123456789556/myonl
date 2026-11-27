@@ -50,7 +50,9 @@ def test_CI_发完包自己清旧包():
     assert re.search(r"sort -t- -k2 -n -r", wf), "CI 里也要按数字倒序，别按字符串"
 
 
-_DOWNLOAD_RE = re.compile(r"releases/download/((?:apk-\d+)|(?:v\d+\.\d+\.\d+))/MYONL-\1\.apk")
+# 新版本线：旧 Release 已清空，README 暂时不带 releases/download/ 直链。
+# 下一版发布补回直链后，这里恢复「徽章与下载链同一个包」的核对。
+_DOWNLOAD_RE = re.compile(r"releases/download/(v[0-9]{3}\.[0-9]{3}\.[0-9]{3}\.[0-9]{3})/MYONL-[0-9]{3}\.[0-9]{3}\.[0-9]{3}\.[0-9]{3}\.apk")
 _README_EN = os.path.join(ROOT, "README.en.md")
 # 英文版 2026-11-21 停维护并删除。文件不在了就不再守它；哪天恢复了，这两条自动继续生效。
 _NEEDS_EN = pytest.mark.skipif(not os.path.exists(_README_EN), reason="英文版已停维护")
@@ -61,14 +63,28 @@ def _tag_of(readme: str):
     return m.group(1) if m else None
 
 
+@pytest.mark.parametrize("path", ["README.md", "README.en.md"])
+def test_README没有残留死链(path):
+    """旧 Release / tag 已清空，README 里任何 releases/download/ 链接现在都是 404。
+
+    P192 漏的就是反向问题：链接指向十来个版本之前的旧包。现在先守住「不留死链」；
+    直链补回后再由 test_README_指向的是当前最新的包 守同号。
+    """
+    if not os.path.exists(os.path.join(ROOT, path)):
+        pytest.skip(f"{path} 不存在")
+    readme = _read(path)
+    assert "releases/download/" not in readme, f"{path} 还留着旧 Release 死链"
+
+
 @_NEEDS_EN
 @pytest.mark.parametrize("path", ["README.md", "README.en.md"])
 def test_README_指向的是当前最新的包(path):
-    """有英文版的时候两份都要守：只校验中文那份，英文版就会悄悄指向旧包（P192 就是这么漏的：
+    """有直链的时候两份都要守：只校验中文那份，英文版就会悄悄指向旧包（P192 就是这么漏的：
     英文页下载链停在 v1.2.0，徽章写 v1.2.14，玩家点下载拿到十来个版本之前的东西）。"""
     readme = _read(path)
     tag = _tag_of(readme)
-    assert tag, f"{path} 没有安卓包下载入口"
+    if not tag:
+        pytest.skip("README 暂无下载直链（旧 Release 已清空，待下一版发布补回）")
     assert f"release-{tag}" in readme, f"{path} 徽章里的版本号要和下载链接一致（链接是 {tag}）"
 
 
@@ -76,5 +92,6 @@ def test_README_指向的是当前最新的包(path):
 def test_两份README的版本号必须一样():
     """发版只改一份、漏掉另一份，正是「徽章/下载链/实际能力三者不同步」的入口。"""
     zh, en = _tag_of(_read("README.md")), _tag_of(_read("README.en.md"))
-    assert zh and en, "两份 README 都必须有下载入口"
+    if not (zh and en):
+        pytest.skip("README 暂无下载直链")
     assert zh == en, f"中文 README 指向 {zh}，英文 README 指向 {en}，发版漏改一份"

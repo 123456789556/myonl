@@ -4,7 +4,7 @@
 
 钉住的事（844×390 / 700×360 / 390×844 实测）：
     1. 预览列宽度只吃 --m-prev（默认 34%，拖过就记本机）；左栏仍是 --m-rail，下限 150、上限 320；
-    2. 两条把手同一套行为：22px 命中区、touch-action:none（否则手机上被滚动/缩放抢走）、双击复位、方向键 ±8（Shift ±32）；
+    2. 两条把手同一套行为：44px 命中区（P290 从 22px 扩到 44，透明带左右各补 11px，可见线位置不动）、touch-action:none（否则手机上被滚动/缩放抢走）、双击复位、方向键 ±8（Shift ±32）；
     3. 预览与正文的下限：预览 ≥170、正文 ≥290（844 下拖到上限，正文还剩 253px 台词卡）；
     4. 预览收起时预览把手跟着消失；竖屏两条把手都不许出现；
     5. 空态占位与真舞台同一个高宽比（--sf-pad），拖宽预览要让画面真的长起来。
@@ -13,11 +13,12 @@
 from pathlib import Path
 
 import pytest
+from tests._editor_css import editor_css_text
 
 pytestmark = [pytest.mark.unit]
 
 ROOT = Path(__file__).resolve().parents[1]
-CSS = (ROOT / "editor" / "editor.css").read_text(encoding="utf-8")
+CSS = editor_css_text()
 FIX = (ROOT / "editor" / "ui-fix.css").read_text(encoding="utf-8")
 LAYOUT = (ROOT / "editor" / "mobile" / "ui_layout.js").read_text(encoding="utf-8")
 
@@ -49,7 +50,7 @@ def test_grips_share_one_behaviour():
 
 def test_grip_is_grabbable_on_touch():
     b = CSS[CSS.index("  .m-rail-grip, .m-prev-grip {"):CSS.index("  html.m-shell.m-dragging")]
-    assert "width: 22px" in b and "margin-left: -11px" in b
+    assert "width: 44px" in b and "margin-left: -22px" in b
     assert "touch-action: none;" in b
     assert "top: 52px" in b
     # 原：常态 rgba(.35) 5px 胶囊、拖动 76px 粗条；新：常态 1px/.28 细线，拖动最多 2px/56px/.8，不回粗胶囊

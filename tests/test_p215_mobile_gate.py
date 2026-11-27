@@ -17,6 +17,8 @@ import re
 
 import pytest
 
+from tests._editor_css import editor_css_text
+
 pytestmark = [pytest.mark.unit]
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -27,6 +29,11 @@ CANON_PARTS = ("max-width:860px", "max-height:520px", "pointer:coarse", "hover:n
 
 def _read(rel: str) -> str:
     return (EDITOR / rel).read_text(encoding="utf-8")
+
+
+def _root_css() -> str:
+    """P286 后根样式分两段，本文件断言按 editor.css + mobile.css 拼接全文。"""
+    return editor_css_text()
 
 
 def _squeeze_js(text: str) -> str:
@@ -58,7 +65,7 @@ def test_手机壳判据处处一致():
 
 
 def test_底栏格子解开了全局button死高():
-    css = _strip_css_comments(_read("editor.css"))
+    css = _strip_css_comments(_root_css())
     m = re.search(r"\.m-nav-item\s*\{[^}]*\}", css)
     assert m, "找不到 .m-nav-item 规则"
     body = re.sub(r"\s+", "", m.group(0))
@@ -67,7 +74,7 @@ def test_底栏格子解开了全局button死高():
 
 
 def test_作品卡不去分屏幕高度():
-    css = re.sub(r"\s+", "", _strip_css_comments(_read("editor.css")))
+    css = re.sub(r"\s+", "", _strip_css_comments(_root_css()))
     assert ".m-home-list.m-home-card{flex:110" not in css, (
         "作品卡又改回 flex:1 1 0 了 —— 屏幕越高卡越胖，平板上会变成 254px 的空白胖卡"
     )
@@ -80,6 +87,6 @@ def test_全局button死高还在_所以覆盖不能删():
     哪天全局 button 的 height 被去掉了，上面两条覆盖可以一起简化；
     但只要它还在，删掉覆盖就等于把底栏压回 28px。
     """
-    css = re.sub(r"\s+", "", _strip_css_comments(_read("editor.css")))
+    css = re.sub(r"\s+", "", _strip_css_comments(_root_css()))
     if re.search(r"(?m)^button\{height:28px", css):
         assert "min-height:44px" in css

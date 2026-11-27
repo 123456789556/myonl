@@ -142,6 +142,27 @@ editor.css → strip.css → ui-fix.css → perf.css → mobile/home.css → mob
 3. **真拆文件的顺序（照总纲 #26）：** 先改预算表 caps → 再改路由（`engine/editor.py`）→ 再改打包内联（`tools/build_editor_single.py` 的 css 内联清单）→ 最后搬规则、补测试基线。顺序反了会出现 404 / 超预算 / 基线对不上。
 4. **下一批可合并的前提：** 出现新的同选择器、同 body、同上下文规则时，直接按本批四条硬条件走；逗号规则里的单个选择器重复，等 D1–D3 所在区块整体整理时一起处理。
 
+### 6.1 拍板结论（2026-11-27）
+
+1. **213 组同 body 不同选择器：不提工具类**（对应 §1.2 末行「同声明体被不同选择器复用 213」与不做清单 D6）。理由：命名是长期成本——新类名的前缀、落点、语义都要长期维护；没有稳定收益前不动，也不在重构中途顺手发明命名。
+2. **真拆文件等预算表逼到才做**（对应不做清单 D7、本节第 3 条）：不提前拆 `editor.css`。真到那一步仍按现有路线走：预算表 caps → 路由（`engine/editor.py`）→ 打包内联清单（`tools/build_editor_single.py`）→ 搬规则 + 补测试基线；顺序反了会出现 404 / 超预算 / 基线对不上。
+
+### 6.2 真拆已执行（同批追加，2026-11-27）
+
+第 1 条结论不变；第 2 条已被触发：`editor.css` 顶到 3472 的 cap、本批还要加表单 44 与 hover 守卫，按上面那条路线一次走完。
+
+| | 拆前 | 拆后 |
+| --- | --- | --- |
+| 根样式 | `editor/editor.css` 3463 行 | `editor.css` **1794** 行（变量 / 基础 / 桌面壳与面板）+ `mobile.css` **1680** 行（移动端 / h5 / 横屏适配） |
+| 加载 | index.html 一条 link | 两条 link，顺序与拆前内部顺序一致（`editor.css` 在前） |
+| 打包 | 6 个样式内联 | 7 个样式内联（`build_editor_single.py` 按 index.html 正则自动收集，无需额外注册） |
+| 测试读法 | 直接读 `editor.css` | 统一走 `tests/_editor_css.py` 的 `editor_css_text()`（两段拼接），断言不改 |
+| 预算 | `editor/editor.css: 3475` | 两个文件分记 `1794 + 1680 = 3474`，总量口径不变（拆不许拿来涨总量） |
+
+切点选在两段自然边界（前段以 `@media (max-width:1100px){…}` 收尾，后段以 P58 注释开头），不做跨段重组。同时删掉 `editor.css` 原文里一个历史重复 `}`（HEAD 即 1576 `{` / 1577 `}`，浏览器一直忽略，但让括号平衡检查失效）。
+
+硬证据：像素基线 8/8、0 像素、exit 0（拆 + hover 守卫 + 删多括号之后重跑）；全量 pytest 见 §7.3 追加行。
+
 ---
 
 ## 7. 门禁实测记录
@@ -163,8 +184,8 @@ editor.css → strip.css → ui-fix.css → perf.css → mobile/home.css → mob
 
 ### 7.2 构建产物
 
-- `tools/build_editor_single.py` 重建成功：内联 33 个脚本 / 6 个样式。
-- `dist/web/editor-single.html`：合并当时 1308804 字节（1.25 MB）；四条 backlog 落地后收口重建为 **1312790 字节**（1.31 MB）。
+- `tools/build_editor_single.py` 重建成功：合并当时内联 33 个脚本 / 6 个样式；**P286 真拆后为 33 个脚本 / 7 个样式**（多出的就是 `mobile.css`）。
+- `dist/web/editor-single.html`：合并当时 1308804 字节（1.25 MB）；四条 backlog 落地后收口重建为 **1312790 字节**（1.31 MB）；P286 真拆 + P290 体检后重建为 **1334291 字节（1.33 MB）**（2026-11-27 实测）。
 - `dist/web/` 同步：`myonl-core.js` 18687 字节、`myonl-layout.js` 9781 字节、`myonl-player.js` 190640 字节。
 - CSS 磁盘字节：`editor.css` 210523 → 210001（−522），`strip.css` 2895 → 2782（−113）。HTML 体积含工作区既有未提交 js 改动，不全是本次 CSS 合并的贡献。
 
@@ -173,6 +194,7 @@ editor.css → strip.css → ui-fix.css → perf.css → mobile/home.css → mob
 - 新增 `tests/test_p286_css_dedup.py`：**13 passed / exit 0**（6 个测试函数，其中 3 个 parametrize）。
 - 全量 `pytest -q` 合并后（当时）：**1 failed / 1701 passed / 7 skipped**。唯一失败 `tests/test_p173_file_budget.py::test_大文件不超预算`：`engine/parser.py` 1087 行 > 记账 1080（超 7 行）——合并前基线即为此状态，属工作区既有未提交改动，`parser.py` 不在本轮可改范围，未动。
 - **收口后（2026-11-27）**：全量 **1709 passed / 7 skipped / 0 failed / exit 0**；`engine/parser.py` 的 cap 已写实到 1087（+7，P289 @minigame）。
+- **真拆 + P290 体检后（2026-11-27 复跑）**：全量 **1765 passed / 8 skipped / 0 failed / exit 0**（174.80s）；pyright 棘轮 **109 = 基线**；像素基线 **8/8、0 像素**。
 - 合并前全量基线：1 failed / 1647 passed / 7 skipped（同一 parser.py 失败）。
 
 ### 7.4 收尾

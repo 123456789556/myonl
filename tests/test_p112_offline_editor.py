@@ -10,6 +10,8 @@ import re
 
 import pytest
 
+from tests._editor_css import editor_css_text
+
 ROOT = Path(__file__).resolve().parent.parent
 pytestmark = [pytest.mark.unit]
 
@@ -35,7 +37,7 @@ def test_offline_probe_skips_file_protocol():
 
 
 def test_export_layer_sits_above_scene_page():
-    css = _read("editor/editor.css")
+    css = editor_css_text()
     assert ".center-page.open.mode-export" in css
     assert "z-index: 440" in css
 

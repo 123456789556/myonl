@@ -21,6 +21,7 @@
     "set", "if", "wait", "end", "nvl", "music", "sfx", "camera", "stop", "play",
     "fg", "anim", "video",   // P73：前景贴图 / 立绘补间 / 帧序列背景（之前只有桌面端有）
     "voice", "chapter", "transition",   // P73：语音 / 章节卡 / 转场（之前只 console.warn）
+    "minigame",              // P290：小游戏入口最小运行时（停住 + 卡 + 继续 + 记录，不启沙箱）
   ]);
 
   // @anim 没写起始值时的缺省显示值（与桌面端 renderer 的 disp 默认一致）
@@ -49,6 +50,72 @@
       }
       return whole;          // 未定义变量原样保留，方便作者发现写错
     });
+  }
+
+  /* P290：@minigame 最小运行时的注册表解析（纯函数，无 DOM）。
+     注册表在 pack.config.minigames，形状 {"名字": {"entry": ..., "title": ...}}。
+     这里只解「注册没注册、展示名是什么、卡面文案是什么」。 */
+  function resolveMinigame(name, pack) {
+    const reg = (pack && pack.config && pack.config.minigames) || {};
+    const key = String(name || "");
+    const entry = Object.prototype.hasOwnProperty.call(reg, key) ? reg[key] : null;
+    const registered = !!entry;
+    const title = registered && entry.title ? String(entry.title) : key;
+    return {registered: registered, entry: entry || null, title: title};
+  }
+
+  function minigameCardLabel(name, pack) {
+    const r = resolveMinigame(name, pack);
+    return "小游戏：" + r.title + (r.registered ? "" : "（未注册）");
+  }
+
+  /* P290 最小沙箱常量（纯数据，渲染层照此挂 iframe / 监听消息）。
+     sandbox 只给 allow-scripts，**不给 allow-same-origin**，其余 allow 一律不给：
+     小游戏读不到作品存档 / 变量，也碰不到父页面 DOM。 */
+  const MINIGAME_SANDBOX = "allow-scripts";
+  const MINIGAME_DONE_TYPE = "myonl-minigame-done"; // iframe 回传的完成信号类型
+  const MINIGAME_TIMEOUT_MS = 15000;                 // 15s 没回完成信号 → 回落跳过
+  const MINIGAME_FAIL_TEXT = "小游戏加载失败，已跳过";
+  const MINIGAME_TIMEOUT_TEXT = "等待超时，已跳过";
+
+  /* 卡点会话状态机（纯对象，无 DOM / 无定时器）：
+     idle → running → done（玩完，记 played）；任一阶段可 skip / fail / timeout
+     （记 skipped，分流不混）。渲染层把 DOM 事件接到这几个方法上。 */
+  function createMinigameSession(meta) {
+    const s = {
+      name: String((meta && meta.name) || ""),
+      title: String((meta && meta.title) || ""),
+      line: Number((meta && meta.line) || 0),
+      registered: !!(meta && meta.registered),
+      entry: String((meta && meta.entry) || ""),
+      label: String((meta && meta.label) || ""),
+      state: "idle",            // idle | running | done | skipped | failed | timeout
+      reason: "",               // manual | error | timeout | ""
+      note: "",                 // 回落说明文案（失败 / 超时）
+      record: null,             // {kind:"played"} 或 {kind:"skipped", reason}
+      timeoutMs: MINIGAME_TIMEOUT_MS,
+    };
+    s.start = function () { if (s.state === "idle") s.state = "running"; };
+    s.skip = function () {
+      if (s.state === "done") return;
+      s.state = "skipped"; s.reason = "manual";
+      s.record = {kind: "skipped", reason: "manual"};
+    };
+    s.fail = function () {
+      if (s.state === "done") return;
+      s.state = "failed"; s.reason = "error"; s.note = MINIGAME_FAIL_TEXT;
+      s.record = {kind: "skipped", reason: "error"};
+    };
+    s.timeout = function () {
+      if (s.state === "done") return;
+      s.state = "timeout"; s.reason = "timeout"; s.note = MINIGAME_TIMEOUT_TEXT;
+      s.record = {kind: "skipped", reason: "timeout"};
+    };
+    s.done = function () {
+      if (s.state !== "running" && s.state !== "idle") return;
+      s.state = "done"; s.record = {kind: "played"};
+    };
+    return s;
   }
 
   function compare(cond, vars) {
@@ -94,6 +161,8 @@
       ended: false,
       warnings: [],      // 不支持的指令：不崩，记下来给作者看
       choice: null,      // 当前挂起的选项
+      minigameSkipped: [], // P290：跳过 / 失败 / 超时回落的小游戏点（{name,title,line,registered,kind,reason}）
+      minigamePlayed: [],  // P290：真正玩完（收到 done 信号）的小游戏点，不和 skipped 混
       lastSay: null,
     };
 
@@ -291,6 +360,19 @@
             return {type: "anim", char: ch, param: p, from: from, to: to, secs: secs,
                     ease: ins.ease || "linear"};
           }
+          case "minigame": {
+            // P290 最小运行时 + 最小沙箱：演到这一行停住，吐卡事件；
+            // 记录分流在会话结果出来后由 applyMinigameRecord 落盘（玩完记 played，
+            // 跳过/失败/超时记 skipped）。不做变量回传 / 结果写变量 / 多参数。
+            const name = String(ins.name || "");
+            const line = Number(ins.line) || 0;
+            const r = resolveMinigame(name, pack);
+            const entry = r.entry ? String(r.entry.entry || "") : "";
+            return {type: "minigame", name: name, title: r.title, line: line,
+                    registered: r.registered, label: minigameCardLabel(name, pack),
+                    entry: entry, sandbox: MINIGAME_SANDBOX,
+                    timeoutMs: MINIGAME_TIMEOUT_MS, doneType: MINIGAME_DONE_TYPE};
+          }
           case "end":
             state.ended = true;
             return {type: "end", final: true};
@@ -316,6 +398,24 @@
       return {type: "chosen", text: opt.text, target: opt.target || ""};
     }
 
+    /* 会话结果落盘：玩完记 minigamePlayed，跳过 / 失败 / 超时记 minigameSkipped，
+       两份清单不混。按 name+line 去重，读档重放不重复记。 */
+    function applyMinigameRecord(session) {
+      if (!session || !session.record) return;
+      const base = {name: session.name, title: session.title, line: session.line,
+                    registered: session.registered};
+      if (session.record.kind === "played") {
+        if (!state.minigamePlayed.some((x) => x.name === base.name && x.line === base.line)) {
+          state.minigamePlayed.push(Object.assign({}, base, {kind: "played"}));
+        }
+      } else {
+        if (!state.minigameSkipped.some((x) => x.name === base.name && x.line === base.line)) {
+          state.minigameSkipped.push(Object.assign({}, base, {kind: "skipped",
+            reason: session.record.reason || "manual"}));
+        }
+      }
+    }
+
     function save() {
       // @anim 只存终值：补间过程不重放，读档直接落到结果画面（和桌面端一致）
       const finals = {};
@@ -339,6 +439,8 @@
                                                    mute: state.video.mute === true} : null,
                              animFinal: finals,
                              sprites: state.sprites, ended: state.ended,
+                             minigameSkipped: state.minigameSkipped,
+                             minigamePlayed: state.minigamePlayed,
                              framePc: frame.pc, frameRoot: frame.root});
     }
 
@@ -369,6 +471,8 @@
         }
         state.sprites = s.sprites || [];
         state.ended = !!s.ended;
+        state.minigameSkipped = Array.isArray(s.minigameSkipped) ? s.minigameSkipped : [];
+        state.minigamePlayed = Array.isArray(s.minigamePlayed) ? s.minigamePlayed : [];
         frame = {ins: instrs, pc: Math.max(0, Number(s.pc) || 0), root: true};
         state.choice = null;
         return true;
@@ -391,6 +495,8 @@
       state.ended = false;
       state.choice = null;
       state.warnings = [];
+      state.minigameSkipped = [];
+      state.minigamePlayed = [];
       frame = {ins: instrs, pc: 0, root: true};
       if (atLabel) jumpTo(atLabel);
     }
@@ -401,13 +507,21 @@
       save: save,
       load: load,
       restart: restart,
+      applyMinigameRecord: applyMinigameRecord,
       labels: labels,
       characters: chars,
       state: state,
     };
   }
 
-  const api = {createVM: createVM, interpolate: interpolate, compare: compare};
+  const api = {createVM: createVM, interpolate: interpolate, compare: compare,
+               resolveMinigame: resolveMinigame, minigameCardLabel: minigameCardLabel,
+               createMinigameSession: createMinigameSession,
+               MINIGAME_SANDBOX: MINIGAME_SANDBOX,
+               MINIGAME_DONE_TYPE: MINIGAME_DONE_TYPE,
+               MINIGAME_TIMEOUT_MS: MINIGAME_TIMEOUT_MS,
+               MINIGAME_FAIL_TEXT: MINIGAME_FAIL_TEXT,
+               MINIGAME_TIMEOUT_TEXT: MINIGAME_TIMEOUT_TEXT};
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.MyonlCore = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

@@ -128,9 +128,33 @@
     return el;
   }
 
+  // >>> P290 storage display
+  // 桌面设置弹窗「存储方式」只读展示：纯函数，输入 /api/config 返回对象，输出文案；不碰 DOM、不写回。
+  function storageInfo(cfg) {
+    cfg = cfg || {};
+    var rawRoot = (cfg.data_root == null ? "" : String(cfg.data_root)).trim();
+    var rootText = rawRoot || "未设置（用默认）";
+    var statusText;
+    if (cfg.writable === true) {
+      statusText = "可写";
+    } else if (cfg.writable === false) {
+      statusText = "不可写：" + (cfg.fallback_reason || "");
+    } else {
+      statusText = "未知（接口未返回）";
+    }
+    return { root: rootText, status: statusText };
+  }
+
+  function storageInfoText(cfg) {
+    var info = storageInfo(cfg);
+    return "数据目录：" + info.root + "；可写状态：" + info.status;
+  }
+  // <<< P290 storage display
+
   window.MyonlEditorUtils = {
     escapeText, lineIndent, _clKey, assetURL, thumbURL, el, field, selectField, row,
     iconBtn, summaryOf, fieldRow, mkInput, mkTextarea, mkSelect,
+    storageInfo, storageInfoText,
   };
 
   /* 键盘让位：安卓 WebView 全屏时键盘是浮在页面上的（adjustResize 不一定生效），

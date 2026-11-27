@@ -13,8 +13,9 @@
 
 三条路径落点（详见 docs/P287-跨端同名后缀-规则.md）：
 - 导入：手机 ``importProj`` / 桌面 ``importProjDesk``；
-- 复制：``dupOne``（仅手机离线库有入口，桌面无复制工程入口）；
-- 改名：``renameProject``（撞名明确报错，不偷偷加后缀）。
+- 复制：手机 ``dupOne``；桌面 ``/api/duplicate``（P290 补，磁盘层 project_ops）；
+- 改名：手机 ``renameProject``（撞名明确报错）；桌面 ``/api/project/rename``
+  （P290 补，撞名默认硬报错，二次确认才递增后缀）。
 """
 from __future__ import annotations
 
@@ -57,6 +58,20 @@ CASES: list[tuple[str, list[str]]] = [
     ("雨/夜\\车", []),
     ("名字", ["名字_2"]),
     ("一二三四五六七八九十十一十二十三十四十五十六十七十八十九二十", []),
+]
+
+# 改名路径对拍：用户输入新名 + 已占用集合 → 二次确认递增后的最终名。
+# 与复制同一套规则（先洗名再判重）；≥6 组，覆盖撞名顺延 / 全角符号 / 空名 / 大小写 / 斜杠。
+RENAME_CASES: list[tuple[str, list[str]]] = [
+    ("雨夜新名", []),
+    ("第二部", ["第二部"]),
+    ("我的作品 v1.0（2）", []),
+    ("", []),
+    ("ABC", ["abc"]),
+    ("雨/夜\\车", []),
+    ("  空格前后  ", []),
+    ("一二三四五六七八九十十一十二十三十四十五十六十七十八十九二十", []),
+    ("名字", ["名字", "名字_2"]),
 ]
 
 # 一次 node 进程跑完所有用例：读 stdin 的 JSON，回 stdout 的 JSON。
@@ -142,6 +157,13 @@ def test_parity_unique_name():
     assert js == py, f"两端不一致：py={py} js={js}"
 
 
+def test_parity_rename_path():
+    """改名路径对拍：确认递增后的最终名，Python 与 JS 逐字符一致。"""
+    py = [unique_name(b, t) for b, t in RENAME_CASES]
+    js = _js_unique(RENAME_CASES)
+    assert js == py, f"改名路径两端不一致：py={py} js={js}"
+
+
 def test_parity_safe_name():
     node = shutil.which("node")
     if not node:
@@ -207,8 +229,16 @@ def test_shared_rule_module_and_exposure_exist():
     assert "myonlSafeName" in src and "myonlUniqueName" in src
 
 
-def test_no_desktop_duplicate_or_project_rename_route():
-    """桌面当前没有复制工程 / 工程改名入口（产品决定，待拍板）；后端不许偷偷冒出路由。"""
+def test_desktop_entries_use_shared_rule():
+    """P290：桌面复制 / 改名入口已补；路由在 editor.py，处理体在 project_api.py，
+    磁盘操作 project_ops，命名必须走共享 naming.py，不许在后端另写一套洗名或后缀。"""
     src = read(EDITOR_PY)
-    assert "/api/duplicate" not in src
-    assert "/api/project/rename" not in src
+    assert "/api/duplicate" in src
+    assert "/api/project/rename" in src
+    api = (ROOT / "engine" / "project_api.py").read_text(encoding="utf-8")
+    assert "project_ops.duplicate_project" in api
+    assert "project_ops.rename_project" in api
+    assert "naming.unique_name" in api and "naming.safe_name" in api
+    ops = (ROOT / "engine" / "project_ops.py").read_text(encoding="utf-8")
+    assert "naming.unique_name" in ops
+    assert "naming.safe_name" in ops

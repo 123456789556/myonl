@@ -15,11 +15,12 @@
 from pathlib import Path
 
 import pytest
+from tests._editor_css import editor_css_text
 
 pytestmark = [pytest.mark.unit]
 
 ROOT = Path(__file__).resolve().parents[1]
-CSS = (ROOT / "editor" / "editor.css").read_text(encoding="utf-8")
+CSS = editor_css_text()
 LAYOUT = (ROOT / "editor" / "mobile" / "ui_layout.js").read_text(encoding="utf-8")
 MOBILE = (ROOT / "editor" / "mobile" / "editor_mobile.js").read_text(encoding="utf-8")
 FIND = (ROOT / "editor" / "editor_find.js").read_text(encoding="utf-8")

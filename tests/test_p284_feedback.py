@@ -4,6 +4,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._editor_css import editor_css_text
+
 pytestmark = [pytest.mark.unit]
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -13,6 +15,11 @@ EDITOR_CSS = ROOT / "editor" / "editor.css"
 
 def read(p):
     return p.read_text(encoding="utf-8")
+
+
+def read_editor():
+    """P286 后根样式拆成 editor.css + mobile.css 两段，这里按拼接全文断言。"""
+    return editor_css_text()
 
 
 def test_tap_highlight_global_off():
@@ -36,7 +43,7 @@ def test_rename_input_is_underline_only():
 
 
 def test_mode_tab_selected_has_no_fill():
-    css = read(EDITOR_CSS)
+    css = read_editor()
     assert "box-shadow: inset 0 -2px 0 var(--blue-ink)" in css
     block = re.search(r"\.m-modebar \.m-mode\.on \{([^}]*)\}", css).group(1)
     assert "background: transparent" in block

@@ -34,6 +34,7 @@ from . import packaging
 from .newgame import create_game
 from . import characters as characters_api
 from .parser import GalSyntaxError, dump_text, parse_text
+from .project_api import ProjectApiMixin
 from .sdl_env import dummy_video
 # 预览渲染/缓存/补全拆到独立模块，此处按原名导入以保证历史引用不变
 from .editor_preview import (
@@ -758,7 +759,7 @@ class _BadJsonBody(Exception):
     """POST 请求体解码失败（截断 / 非 JSON / 非 UTF-8）。由 do_POST 统一回 400。"""
 
 
-class _EditorHandler(BaseHTTPRequestHandler):
+class _EditorHandler(ProjectApiMixin, BaseHTTPRequestHandler):
     """编辑器请求处理器：路由集中在 _ROUTES 注册表，每路由一个方法。
 
     app（EditorApp 实例）由 make_handler 绑定到子类；全部写操作走
@@ -784,7 +785,7 @@ class _EditorHandler(BaseHTTPRequestHandler):
         ("GET", "/asset_thumb.js"): "_serve_js", ("GET", "/gal_offline_seed.js"): "_serve_js",
         ("GET", "/ui_polish.js"): "_serve_js",
         ("GET", "/strip.css"): "_serve_editor_css",
-        ("GET", "/ui-fix.css"): "_serve_editor_css", ("GET", "/mobile/home.css"): "_serve_editor_css", ("GET", "/mobile/ui-layout.css"): "_serve_editor_css", ("GET", "/ui_layout.js"): "_serve_js",
+        ("GET", "/ui-fix.css"): "_serve_editor_css", ("GET", "/mobile.css"): "_serve_editor_css", ("GET", "/mobile/home.css"): "_serve_editor_css", ("GET", "/mobile/ui-layout.css"): "_serve_editor_css", ("GET", "/ui_layout.js"): "_serve_js",
         ("GET", "/editor_characters.js"): "_serve_characters_js",
         ("GET", "/editor_main.js"): "_serve_main_js",
         ("GET", "/editor_utils.js"): "_serve_utils_js",
@@ -852,6 +853,9 @@ class _EditorHandler(BaseHTTPRequestHandler):
         # P65：手机端工作台（工程卡片列表 / 点卡片切换工程）
         ("GET", "/api/home"): "_home",
         ("POST", "/api/project"): "_switch_project",
+        # P290：桌面工程复制 / 改名（磁盘层在 engine/project_ops.py，命名走 naming.py）
+        ("POST", "/api/duplicate"): "_duplicate_project",
+        ("POST", "/api/project/rename"): "_rename_project",
         ("GET", "/api/file/read"): "_handle_file_read",
         ("GET", "/api/labels"): "_handle_labels",
         ("GET", "/api/include-target"): "_handle_include_target",
@@ -2653,29 +2657,6 @@ class _EditorHandler(BaseHTTPRequestHandler):
         self.app.script_path = os.path.join(target, "script.gal")
         self.app.data_root = target
         self._send_json(200, {"ok": True, "folder": folder, "message": f"已打开「{folder}」"})
-
-    def _browse(self, parsed=None) -> None:
-        """弹出系统目录选择器，返回用户所选文件夹绝对路径。
-
-        用于「新建游戏」时选择保存位置。服务端进程弹对话框（pywebview/浏览器均可）。
-        无桌面会话或用户取消时返回空 path，前端降级为手动输入。
-        """
-        try:
-            import tkinter as tk
-            from tkinter import filedialog
-            root = tk.Tk()
-            root.withdraw()
-            root.attributes("-topmost", True)
-            sel = filedialog.askdirectory(title="选择游戏保存位置")
-            root.destroy()
-        except Exception as e:
-            self._send_json(200, {"ok": False, "path": "",
-                                  "message": f"无法弹出目录选择器：{e}"})
-            return
-        if not sel:
-            self._send_json(200, {"ok": True, "path": "", "message": "已取消选择"})
-            return
-        self._send_json(200, {"ok": True, "path": os.path.realpath(sel)})
 
     def _render(self, parsed=None) -> None:
         """卡片视图 → .gal 文本。序列化只在后端一份（复用 parser.dump_text）。"""
