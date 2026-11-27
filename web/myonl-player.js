@@ -2798,14 +2798,16 @@
   function mgStart() {
     const s = state.minigame;
     if (!s || s.state !== "idle") return;
-    if (!s.entry) { mgFail(); return; }   // 没入口（未注册 / 缺 entry）：直接回落失败
+    // P294：单文件成品 / 编辑器试玩里入口 html 是内联的（s.html），走 srcdoc；
+    // 只有网页包（旁边真有 minigames/ 目录）才走 src。两者都没有就别硬撑，直接回落失败。
+    if (!s.html && !s.entry) { mgFail(); return; }
     s.start();
     state.minigameRects = [];   // 进行中由 DOM overlay 接管，清掉旧 canvas 命中区
     const ov = mgEnsureOverlay();
     mgFrame = document.createElement("iframe");
     // 只给 allow-scripts，不给 allow-same-origin，其余 allow 一律不给（core 常量钉死）
     mgFrame.setAttribute("sandbox", CORE.MINIGAME_SANDBOX);
-    mgFrame.src = s.entry;
+    if (s.html) mgFrame.setAttribute("srcdoc", s.html); else mgFrame.src = s.entry;
     mgFrame.style.cssText = "width:min(92vw,720px);height:min(68vh,560px);border:0;"
       + "border-radius:14px;background:#fff;";
     mgFrame.addEventListener("error", mgFail);
@@ -2820,10 +2822,18 @@
     mgTimer = setTimeout(mgTimeout, s.timeoutMs);
   }
 
-  function mgDone() {
+  function mgDone(vars) {
     const s = state.minigame;
     if (!s) return;
-    s.done();
+    s.done(vars);
+    // P294：先写变量再记账，保证记账那一刻的画面/后续分支看到的是玩完后的数
+    if (s.resultVars) {
+      const r = vm.applyMinigameVars(s.resultVars);
+      if (r.applied.length || r.rejected.length) {
+        console.log("[MYONL] @minigame 写回变量：" + r.applied.map((x) => x.key + "=" + x.value).join(" ")
+          + (r.rejected.length ? "｜没收：" + r.rejected.map((x) => x.key + "（" + x.why + "）").join(" ") : ""));
+      }
+    }
     vm.applyMinigameRecord(s);
     mgCleanup();
     state.minigame = null;
@@ -2880,7 +2890,7 @@
     if (!s || s.state !== "running") return;
     if (!mgFrame || e.source !== mgFrame.contentWindow) return;
     const d = e.data;
-    if (d && d.type === CORE.MINIGAME_DONE_TYPE) mgDone();
+    if (d && d.type === CORE.MINIGAME_DONE_TYPE) mgDone(d.vars);
   });
 
   function drawMinigameCard(vis) {
@@ -3030,6 +3040,14 @@
       return {view: UI.view, open: !!UI.open, x: r.x, y: r.y, w: r.w, h: r.h,
               viewH: L.viewH, viewW: L.viewW};
     },
+    // 小游戏卡点：验收脚本靠 rects 点「开始 / 跳过」，靠 vars 看回传结果进没进变量
+    get minigame() {
+      const m = state.minigame;
+      if (!m) return null;
+      return {name: m.name, state: m.state, line: m.line, entry: m.entry,
+              inline: !!m.html, note: m.note, rects: state.minigameRects.slice()};
+    },
+    get vars() { return Object.assign({}, vm.state.vars); },
     // 菜单/存档/设置里当帧可点的按钮（id + 布局坐标），验收脚本靠它点，不靠猜像素
     get rects() { return UI.rects.slice(); },
     // 命中区自测：给一个逻辑坐标，返回这五个常驻控件里最近的那个（"" = 都不是）。

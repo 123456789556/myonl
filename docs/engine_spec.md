@@ -112,7 +112,7 @@ engine/timeline.py（镜头 / 转场 / 立绘补间 / 停留调度，不进 Game
 | `@if` | `@if 条件:` + 缩进块；`@elif 条件:`；`@else:` | `@if 好感 > 50:` | 条件分支；支持 `and`/`or`/`not`/比较 |
 | `@choice:` | `@choice:` + 缩进选项列表 | 见 2.6 | 暂停推进等待玩家选择 |
 | `@video` | `@video 视频名 [file] [fps=N] [loop=0\|1] [mute]` | `@video rain fps=24` / `@video op file loop=1 mute` | 视频背景，两条通道见 2.8 |
-| `@minigame` | `@minigame 小游戏名字` | `@minigame 密码锁` | 小游戏入口；名字在 config 的 `minigames` 注册表里登记。本轮只有壳，成品不演沙箱，见 [P289 说明](P289-小游戏插件-说明.md) |
+| `@minigame` | `@minigame 小游戏名字` | `@minigame 密码锁` | 小游戏入口；名字在 config 的 `minigames` 注册表里登记。演到就停住给「开始 / 跳过」，小游戏跑在 `sandbox="allow-scripts"` 的 iframe 里，收到完成信号才继续；结果可以写回变量，见 2.10 |
 | `@plug:` | `@plug:插件指令名 [参数...]` | `@plug:shake 1.0` | 插件入口，见 [插件开发指南](desktop/插件开发指南.md) |
 | `@include` | `@include 相对路径.gal` | `@include 章节/第一章.gal` | 顶层内联展开另一个剧本；路径相对当前文件目录，禁止循环引用 |
 
@@ -167,6 +167,55 @@ engine/timeline.py（镜头 / 转场 / 立绘补间 / 停留调度，不进 Game
 手机端已覆盖：`@character` `@bg` `@music` `@sfx` `@show` `@hide` `@wait` `@chapter`
 `@label` `@jump` `@end` `@set` `@if` `@video` `@voice` `@cg` `@fg` `@camera` `@transition` `@anim` `@minigame`
 + `@choice:` + 台词行。完整边界见 [手机端编游戏](mobile/手机端编游戏.md)。
+
+---
+
+### 2.10 `@minigame` 协议：注册表、入口、变量回传
+
+**注册表**（项目 `config.json` 顶层）：
+
+```json
+"minigames": {
+  "密码锁": { "entry": "minigames/lock.html", "title": "密码锁" }
+}
+```
+
+`entry` 只收**项目内**的 `.html` / `.htm` 相对路径（不许绝对路径、不许 `..`）。
+名字没登记就带行号报错，并列出已登记的名单；登记了但入口文件不存在，导出时整条摘掉
+（不让玩家点开才发现 404），缺文件原因进导出报告的 missing。
+
+**两种包**：
+
+- 网页包（文件夹）：入口 html 拷进包内同一相对路径，播放器用 `src` 加载；
+- 单文件成品 / 编辑器试玩：没有「旁边的文件」，入口 html 整段内联，
+  播放器挂 `srcdoc`。单条 ≤ 256 KB、合计 ≤ 2 MB；超限的入口不内联，
+  成品里如实跳过并把原因写进 `unsupported`。
+
+**小游戏怎么交卷**（在 iframe 里）：
+
+```js
+parent.postMessage({ type: "myonl-minigame-done", vars: { 分数: 5 } }, "*");
+```
+
+**变量回传的白名单**（故意收紧，不是 bug）：
+
+| 规则 | 结果 |
+|---|---|
+| 变量必须在剧本里已经 `@set` 过 | 否则不收（防小游戏凭空造变量，作者打错 `@if 通关` 不会被悄悄补上） |
+| 变量当前值必须是数字 | 否则不收（不收字符串 / 布尔，类型不偷换） |
+| 值必须是有限数字，绝对值 ≤ 1e9 | 否则不收 |
+| 一次最多写 32 个 | 多的一律不收并记日志 |
+| `__proto__` / `constructor` / `prototype` | 直接拒 |
+
+被拒的项不会静默：播放器控制台会打一行「@minigame 写回变量：分数=5｜没收：xxx（原因）」。
+
+**沙箱与回落**：只给 `allow-scripts`，**不给** `allow-same-origin`，小游戏读不到作品存档 /
+变量，也碰不到父页面 DOM。玩完记 played；手动跳过 / 入口 404 / 15 秒超时都记 skipped 并
+继续往下走。
+
+**仍然没做**：`@minigame` 多参数、给小游戏读档、字符串变量回写、小游戏引外部 css/js
+（单文件成品里只能自包含）。手机端没有小游戏文件来源，注册不了小游戏 —— 手机出成品里
+`@minigame` 会按「未注册」带行号报错。完整边界见 [P289 说明](P289-小游戏插件-说明.md)。
 
 ---
 

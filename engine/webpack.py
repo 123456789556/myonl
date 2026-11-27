@@ -124,7 +124,61 @@ PLAYER_FILES = ("myonl-core.js", "myonl-layout.js", "myonl-player.js")
 # P70：ui（选项/快捷栏/菜单/设置页的几何与颜色）、dialogue（对话框皮肤）也要带上，
 # 否则编辑器调完 UI 导出后手机端读不到，等于白调。
 CONFIG_KEYS = ("window_title", "theme", "colors", "alphas", "font", "line_height",
-               "ui", "dialogue", "focal")
+               "ui", "dialogue", "focal", "minigames")
+
+# P294：@minigame 的入口 html 也要进包。网页包（文件夹）拷进去走相对路径；
+# 单文件成品没有「旁边的文件」，整段 html 内联进 config，播放器用 srcdoc 挂。
+# 内联上限故意给死：小游戏是插件，不该把成品撑爆。
+MINIGAME_MAX_BYTES = 256 * 1024
+MINIGAME_TOTAL_BYTES = 2 * 1024 * 1024
+
+
+def _safe_minigame_entry(entry) -> str:
+    """config 里登记的小游戏入口路径：只收项目内相对 .html/.htm，不许绝对、不许 .."""
+    rel = str(entry or "").replace("\\", "/").strip()
+    while rel.startswith("./"):
+        rel = rel[2:]
+    if not rel or rel.startswith("/") or rel.startswith("../") or "/../" in rel:
+        return ""
+    if os.path.splitext(rel)[1].lower() not in (".html", ".htm"):
+        return ""
+    return rel
+
+
+def _copy_minigames(root: str, out: str, picked: dict) -> list[str]:
+    """把 config.minigames 登记且真实存在的入口 html 拷进网页包，返回缺文件清单。
+
+    缺文件 / 路径不合法 / 不是 html 的条目**整条摘掉**（不是留着让玩家点开才发现 404），
+    摘掉后注册表为空就干脆不写这个键 —— 播放器按「未注册」如实报行号。
+    """
+    reg = picked.get("minigames")
+    if not isinstance(reg, dict) or not reg:
+        picked.pop("minigames", None)
+        return []
+    clean: dict[str, dict] = {}
+    missing: list[str] = []
+    for name, item in reg.items():
+        name = str(name)
+        if not isinstance(item, dict):
+            missing.append(f"{name}（登记项不是对象）")
+            continue
+        rel = _safe_minigame_entry(item.get("entry"))
+        if not rel:
+            missing.append(f"{name}（entry 必须是项目内的 .html / .htm 相对路径）")
+            continue
+        src = os.path.join(root, rel.replace("/", os.sep))
+        if not os.path.isfile(src):
+            missing.append(f"{name}（缺 {rel}）")
+            continue
+        dst = os.path.join(out, rel.replace("/", os.sep))
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        shutil.copyfile(src, dst)
+        clean[name] = {"entry": rel, "title": str(item.get("title") or "")}
+    if clean:
+        picked["minigames"] = clean
+    else:
+        picked.pop("minigames", None)
+    return missing
 
 
 def _clean_focal(raw) -> dict:
@@ -427,6 +481,8 @@ def build_web(project_root: str, out_dir: str, *, title: str = "") -> dict:
     picked["dialogue"] = {
         g: d for g, d in (cfg.get("dialogue") or {}).items() if isinstance(d, dict)
     }
+    # P294：小游戏入口 html 拷进包；缺文件的条目不假装注册成功
+    missing.extend(_copy_minigames(root, out, picked))
 
     # P62：音频（@music / @sfx）也拷进来。之前只收图片，带音乐的工程编出来是哑的。
     audio_manifest: dict[str, str] = {}
@@ -738,6 +794,40 @@ def build_single(project_root: str, out_file: str, *, title: str = "") -> dict:
             }
         pack["movies"] = movies
         pack["single"] = True
+
+        # P294：单文件成品里没有 minigames/ 目录，入口 html 必须整段内联，
+        # 否则 @minigame 一演就是 404（编辑器试玩跑的也是这一份）。
+        # 内联的是**原文**，所以小游戏得自包含：不许引旁边的 js/css/图片（引了也加载不到）。
+        mg = (pack.get("config") or {}).get("minigames")
+        if isinstance(mg, dict) and mg:
+            inline_total = 0
+            notes: list[str] = []
+            for name, item in mg.items():
+                rel = str(item.get("entry") or "")
+                path = os.path.join(tmp, rel.replace("/", os.sep)) if rel else ""
+                blob = b""
+                if path:
+                    try:
+                        with open(path, "rb") as f:
+                            blob = f.read()
+                    except OSError:
+                        blob = b""
+                if not blob:
+                    item["entry"] = ""
+                    notes.append(f"小游戏 {name}：入口没进网页包，成品里会直接跳过")
+                    continue
+                if len(blob) > MINIGAME_MAX_BYTES \
+                        or inline_total + len(blob) > MINIGAME_TOTAL_BYTES:
+                    item["entry"] = ""
+                    notes.append(
+                        f"小游戏 {name}：{len(blob) // 1024} KB，超过单文件内联上限"
+                        f"（单个 {MINIGAME_MAX_BYTES // 1024} KB、合计 "
+                        f"{MINIGAME_TOTAL_BYTES // 1024} KB），成品里会直接跳过")
+                    continue
+                inline_total += len(blob)
+                item["html"] = blob.decode("utf-8", "replace")
+                item["entry"] = ""
+            pack["unsupported"].extend(notes)
 
         scripts = []
         for name in PLAYER_FILES:

@@ -78,6 +78,42 @@
   const MINIGAME_FAIL_TEXT = "小游戏加载失败，已跳过";
   const MINIGAME_TIMEOUT_TEXT = "等待超时，已跳过";
 
+  /* P294：小游戏结果写回变量的白名单（纯函数，可单测）。
+     规则故意收紧：**只能写剧本里已经 @set 过、且当前是数字的变量**。
+     这样小游戏没法凭空造变量（作者打错 `@if 通关` 不会被悄悄补上一个），
+     也没法把数字变量改成字符串；值必须有限、绝对值 ≤ 1e9；一次最多 32 个。 */
+  const MINIGAME_VARS_MAX = 32;
+  const MINIGAME_VAR_LIMIT = 1e9;
+  const MINIGAME_VAR_NAME = /^[^\s{}\[\].]{1,24}$/;   // 不许空、不许空白/花括号/下标/点
+  const MINIGAME_BAD_NAMES = ["__proto__", "constructor", "prototype"];
+
+  function applyVarsFromMinigame(vars, raw) {
+    const applied = [], rejected = [];
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {applied, rejected};
+    for (const key of Object.keys(raw)) {
+      const k = String(key);
+      if (!MINIGAME_VAR_NAME.test(k) || MINIGAME_BAD_NAMES.indexOf(k) >= 0) {
+        rejected.push({key: k, why: "变量名不合法"}); continue;
+      }
+      if (!Object.prototype.hasOwnProperty.call(vars, k)) {
+        rejected.push({key: k, why: "剧本里没有这个变量（先 @set " + k + " 一次）"}); continue;
+      }
+      if (typeof vars[k] !== "number") {
+        rejected.push({key: k, why: "这个变量不是数字，不收字符串/布尔"}); continue;
+      }
+      const v = Number(raw[key]);
+      if (typeof raw[key] === "boolean" || !isFinite(v) || Math.abs(v) > MINIGAME_VAR_LIMIT) {
+        rejected.push({key: k, why: "值必须是 ±" + MINIGAME_VAR_LIMIT + " 以内的数字"}); continue;
+      }
+      if (applied.length >= MINIGAME_VARS_MAX) {
+        rejected.push({key: k, why: "一次最多写 " + MINIGAME_VARS_MAX + " 个变量"}); continue;
+      }
+      vars[k] = v;
+      applied.push({key: k, value: v});
+    }
+    return {applied, rejected};
+  }
+
   /* 卡点会话状态机（纯对象，无 DOM / 无定时器）：
      idle → running → done（玩完，记 played）；任一阶段可 skip / fail / timeout
      （记 skipped，分流不混）。渲染层把 DOM 事件接到这几个方法上。 */
@@ -88,11 +124,13 @@
       line: Number((meta && meta.line) || 0),
       registered: !!(meta && meta.registered),
       entry: String((meta && meta.entry) || ""),
+      html: String((meta && meta.html) || ""),   // P294：单文件 / 试玩里内联的入口 html
       label: String((meta && meta.label) || ""),
       state: "idle",            // idle | running | done | skipped | failed | timeout
       reason: "",               // manual | error | timeout | ""
       note: "",                 // 回落说明文案（失败 / 超时）
       record: null,             // {kind:"played"} 或 {kind:"skipped", reason}
+      resultVars: null,         // P294：小游戏回传的 {变量: 数字}，原样留一手给调用层过滤
       timeoutMs: MINIGAME_TIMEOUT_MS,
     };
     s.start = function () { if (s.state === "idle") s.state = "running"; };
@@ -111,9 +149,11 @@
       s.state = "timeout"; s.reason = "timeout"; s.note = MINIGAME_TIMEOUT_TEXT;
       s.record = {kind: "skipped", reason: "timeout"};
     };
-    s.done = function () {
+    s.done = function (vars) {
       if (s.state !== "running" && s.state !== "idle") return;
       s.state = "done"; s.record = {kind: "played"};
+      // P294：完成信号可以带 {vars:{...}}；先原样收着，白名单过滤在 VM 里做
+      if (vars && typeof vars === "object" && !Array.isArray(vars)) s.resultVars = vars;
     };
     return s;
   }
@@ -368,9 +408,12 @@
             const line = Number(ins.line) || 0;
             const r = resolveMinigame(name, pack);
             const entry = r.entry ? String(r.entry.entry || "") : "";
+            // P294：单文件成品 / 编辑器试玩里没有「旁边的 html 文件」，入口 html 已内联在
+            // config.minigames[名].html 里；播放器有 html 就用 srcdoc，别去 src 相对路径找死
+            const html = r.entry ? String(r.entry.html || "") : "";
             return {type: "minigame", name: name, title: r.title, line: line,
                     registered: r.registered, label: minigameCardLabel(name, pack),
-                    entry: entry, sandbox: MINIGAME_SANDBOX,
+                    entry: entry, html: html, sandbox: MINIGAME_SANDBOX,
                     timeoutMs: MINIGAME_TIMEOUT_MS, doneType: MINIGAME_DONE_TYPE};
           }
           case "end":
@@ -414,6 +457,12 @@
             reason: session.record.reason || "manual"}));
         }
       }
+    }
+
+    /* P294：把会话收到的小游戏结果写进作品变量（过白名单，见 applyVarsFromMinigame）。
+       返回 {applied, rejected}，调用层打印一行日志就能看见哪些被拒了。 */
+    function applyMinigameVars(raw) {
+      return applyVarsFromMinigame(state.vars, raw);
     }
 
     function save() {
@@ -508,6 +557,7 @@
       load: load,
       restart: restart,
       applyMinigameRecord: applyMinigameRecord,
+      applyMinigameVars: applyMinigameVars,
       labels: labels,
       characters: chars,
       state: state,
@@ -517,6 +567,7 @@
   const api = {createVM: createVM, interpolate: interpolate, compare: compare,
                resolveMinigame: resolveMinigame, minigameCardLabel: minigameCardLabel,
                createMinigameSession: createMinigameSession,
+               applyVarsFromMinigame: applyVarsFromMinigame,
                MINIGAME_SANDBOX: MINIGAME_SANDBOX,
                MINIGAME_DONE_TYPE: MINIGAME_DONE_TYPE,
                MINIGAME_TIMEOUT_MS: MINIGAME_TIMEOUT_MS,

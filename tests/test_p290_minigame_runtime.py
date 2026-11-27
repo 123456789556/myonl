@@ -17,7 +17,8 @@ P289 落地注册表 / 解析 / 报错；P290 先补最小运行时（停住 + �
 纯函数口径：指令序列喂给 `web/myonl-core.js` 的 `createVM` + `createMinigameSession`
 （无 DOM / 无浏览器 / 无定时器实跑），node 驱动；本机没有 node 时跳过 JS 实跑。
 
-本轮**仍未做**（P1 大设计）：变量回传、结果写作品变量、`@minigame` 多参数。
+P294 起补了变量回传与单文件内联，见 `tests/test_p294_minigame_vars.py`；
+本文件仍只守「停住 / 记录分流 / 回落文案 / sandbox 属性」这几条。
 """
 import json
 import shutil
