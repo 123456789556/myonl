@@ -1967,6 +1967,10 @@
     if (!h) return;
     var modal = h.mask.querySelector(".modal");
     if (!modal) return;
+    // P293：中间栏不够宽就别搬进去。1024×768 那栏 281 宽 → 设置页被压成 237×2937 的竖条；
+    // 1280×800 是 437 宽 769 高塞进 634 高的容器，「保存/取消」掉到折线以下。整窗 <1360 时编辑区不足 560，
+    // 就留在遮罩里居中（宽 min(860px, 100vw-80px)，高照 max-height 内滚）。
+    if (!document.documentElement.classList.contains("m-shell") && window.innerWidth < 1360) return;
     if (modal.parentNode !== host) host.appendChild(modal);
     titleEl.textContent = title;
     page.classList.add("open");

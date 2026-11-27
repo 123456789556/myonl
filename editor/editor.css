@@ -225,7 +225,12 @@ textarea#source::selection { background: var(--surface1); }
 .flow-next { height: 30px; background: var(--mantle); border-top: 1px solid var(--surface0); display: flex; align-items: center; padding: 0 14px; font-size: 12px; color: var(--subtext1); gap: var(--sp-3); flex-shrink: 0; }
 .flow-next .fn-label { color: var(--blue-ink); font-size: 11px; letter-spacing: 1px; flex-shrink: 0; }
 .flow-next .fn-targets { color: var(--text); font-size: 12px; }
-.flow-next .fn-targets .tgt { color: var(--green); padding: 1px 6px; border-radius: var(--r-xs); background: var(--surface0); margin-right: var(--sp-2); }
+.flow-next .fn-targets .tgt { color: var(--green); padding: 1px 6px; border-radius: var(--r-xs); background: var(--surface0); margin-right: var(--sp-2); white-space: nowrap; flex-shrink: 0; }
+/* P293：预览栏收窄到 360 后，六个跳转目标在 30px 高的定高条里换行，末一个被压成竖排「尾/声」。
+   改成高度随内容、允许换行，chip 一律不缩。 */
+.flow-next { height: auto; min-height: 30px; flex-wrap: wrap; row-gap: 2px; padding-top: 4px; padding-bottom: 4px; }
+.flow-next .fn-targets { display: flex; flex-wrap: wrap; gap: 4px 0; min-width: 0; }
+.flow-next .fn-targets .tgt { margin-right: 0; }
 .preview-bar.err { color: var(--red); }
 
 /* 错误红底高亮覆盖层 */
@@ -1181,11 +1186,12 @@ body.col-resizing { cursor: col-resize; user-select: none; }
 .center-page { position: absolute; left: 0; right: 0; bottom: 0; z-index: 60; display: none; flex-direction: column; background: var(--base); border-top: 1px solid var(--surface1); }
 .center-page.open { display: flex; }
 .center-page.split { left: auto; width: 56%; border-left: 1px solid var(--surface1); box-shadow: none; }
-.cp-head { height: 34px; display: flex; align-items: center; gap: 10px; padding: 0 12px; background: var(--mantle); border-bottom: 1px solid var(--crust); flex-shrink: 0; }
-.cp-title { font-size: 13px; font-weight: 700; color: var(--text); }
-.cp-hint { font-size: 11px; color: var(--surface2); }
+.cp-head { height: auto; min-height: 34px; display: flex; align-items: center; flex-wrap: wrap; row-gap: 4px; gap: 10px; padding: 0 12px; background: var(--mantle); border-bottom: 1px solid var(--crust); flex-shrink: 0; }
+.cp-title { font-size: 13px; font-weight: 700; color: var(--text); white-space: nowrap; flex-shrink: 0; }
+/* P293：说明文字宁可省略号截断，也不许被压成一行一个字（角色页 280 宽时发生过：「可选模式…」竖排成 14px 一条） */
+.cp-hint { font-size: 11px; color: var(--surface2); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cp-spacer { flex: 1; }
-.cp-btn { height: 22px; padding: 0 9px; border-radius: var(--r-md); border: 1px solid var(--surface0); background: var(--surface0); color: var(--text); font-size: 11px; cursor: pointer; }
+.cp-btn { height: 22px; padding: 0 9px; border-radius: var(--r-md); border: 1px solid var(--surface0); background: var(--surface0); color: var(--text); font-size: 11px; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
 @media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.cp-btn:hover { background: var(--surface1); }}}}
 .cp-btn.on { background: var(--blue-ink); border-color: var(--blue-ink); color: #11111b; }
 .cp-body { flex: 1; overflow: auto; padding: 16px 20px; }
@@ -1375,7 +1381,7 @@ input[type="checkbox"] { accent-color: var(--blue-ink); }
 
 /* ---- 中心页面（设置/UI 设计） ---- */
 .center-page { background: var(--base); border-top: 1px solid var(--surface0); }
-.cp-head { height: 36px; background: var(--mantle); border-bottom: 1px solid var(--surface0); }
+.cp-head { height: auto; min-height: 36px; background: var(--mantle); border-bottom: 1px solid var(--surface0); }
 .cp-title { font-size: 12.5px; font-weight: 600; color: var(--text); }
 .cp-hint { color: var(--surface2); }
 .cp-btn { height: 24px; background: transparent; border: 1px solid var(--surface0); color: var(--subtext1); font-weight: 500; }
@@ -1589,6 +1595,16 @@ input[type="text"], input[type="search"], select { background: var(--input-bg); 
   html:not(.m-shell) .scene-body { flex-direction: column; }
   html:not(.m-shell) .scene-body .scene-list { width: auto; max-height: 38%; border-right: none; border-bottom: 1px solid var(--surface0); }
 }
+
+/* P293：窄桌面预览栏收窄。1280 时右预览 520 比编辑区 482 还宽，编辑区里「角色 ID」输入框只剩 35px、
+   设置页要并排就只能挤成一列；把预览压到 360，编辑区回到 642（跟 1440 一样宽），预览仍够看。
+   1280 以下才生效，1440/1680 的比例不动；用户自己拖过的宽度取较小值，不覆盖更窄的设置。 */
+@media (max-width: 1320px) {
+  html:not(.m-shell) .right-pane { width: min(360px, var(--right-w, 520px)); }
+  /* 素材面板原来是死宽 300 贴右缘：预览栏 520 时它盖住大半、留一条不碍事；收窄到 360 后
+     只剩 60px 缝，缝里露出半截被裁的预览文案，看着像渲染坏了。让它跟预览栏同宽，整块盖住。 */
+  html:not(.m-shell) .asset-pane { width: min(360px, var(--right-w, 520px)); }
+}
 .sf-scene { font-size: 13px; margin-bottom: 14px; }
 .sf-label { display: inline-block; min-width: 64px; color: var(--surface2); font-size: 12px; margin-right: 10px; }
 
@@ -1800,3 +1816,9 @@ input[type="color"] {
  .ui-design-preview .preview-img-wrap { min-height: 220px; }
 }
 
+
+/* ===== P293：桌面端「已保存 23:51」窄条压字 =====
+   这条是 position:fixed 挂在屏幕底部中间的，桌面状态栏左下角本来就写着「✓ 已保存」，
+   于是它只是重复一遍，却正好压在台词卡/舞台说明上（实测 1024 与 1280 都压到字）。
+   桌面端只在它真能点的时候才露：草稿/存失败/别处有未恢复草稿。 */
+html:not(.m-shell) #mDraftBar[data-state="saved"]:not([data-orphan]) { display: none !important; }

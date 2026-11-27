@@ -128,6 +128,7 @@
     // 本作品已保存、但另一个作品还压着一份没恢复的草稿：窄条改成这条，
     // 让"在工作台漏看了提示"的人还有第二个地方能捞回来。
     var orp = (state === "saved" || state === "draft") ? readOrphan() : null;
+    if (orp) el.setAttribute("data-orphan", "1"); else el.removeAttribute("data-orphan");
     if (orp) {
       var days = Math.max(1, Math.round((now() - (orp.at || 0)) / 86400000));
       text = "「" + orp.name + "」有未恢复草稿 · " + days + " 天前";
