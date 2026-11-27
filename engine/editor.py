@@ -183,6 +183,29 @@ def _write_editor_config(root: str, data: dict) -> str:
     return path
 
 
+def _probe_dir_writable(root: str) -> tuple[bool, str]:
+    """P288：运行时真写一次临时文件，探测配置目录到底能不能写。
+
+    不按平台名 / 环境变量猜：只读目录、ACL 拒绝、盘满都在这一步落成
+    `writable=False`，由界面如实告诉作者"已退回浏览器存储"。
+    返回 (writable, reason)；reason 是可给作者看的中文说明，可写时为空串。
+    """
+    fd = None
+    tmp = None
+    try:
+        fd, tmp = tempfile.mkstemp(prefix=".myonl-probe-", dir=root)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write("probe")
+        fd = None
+        os.remove(tmp)
+        tmp = None
+    except OSError as e:
+        if tmp:
+            _remove_quiet(tmp)
+        return False, _write_error_text("配置目录写入探测", e, root)
+    return True, ""
+
+
 def _load_project_config(root: str) -> dict:
     """读工程 config.json（只读游戏配置，非 .editor_config.json）；缺失/损坏返回 {}。"""
     try:
@@ -2953,6 +2976,7 @@ class EditorApp:
 
     def config_info(self) -> dict:
         """设置面板需要的全部字段（路径均为绝对路径，供展示）。"""
+        writable, reason = _probe_dir_writable(self.project_root)
         return {
             "ok": True,
             "project_root": self.project_root,
@@ -2961,6 +2985,12 @@ class EditorApp:
             "custom_data_root": self.data_root != self.project_root,
             "auto_insert": self.auto_insert,
             "config_path": os.path.join(self.project_root, _EDITOR_CONFIG),
+            # P288：以下三项是运行时探测结果，不写进配置文件、也不按平台名猜。
+            # 可写 → file（配置落 .editor_config.json，记事本可手改）；
+            # 探测失败 → 退回浏览器/内存默认，fallback_reason 带失败原因给界面展示。
+            "storage_mode": "file" if writable else "browser",
+            "writable": writable,
+            "fallback_reason": reason,
         }
 
     def _write_config(self) -> str:

@@ -328,6 +328,26 @@
           "line": 3
         }
       ]
+    },
+    {
+      "name": "minigame_basic",
+      "script": "@label start\n@minigame 密码锁\n@end\n",
+      "expect": [
+        {
+          "op": "label",
+          "name": "start",
+          "line": 1
+        },
+        {
+          "op": "minigame",
+          "name": "密码锁",
+          "line": 2
+        },
+        {
+          "op": "end",
+          "line": 3
+        }
+      ]
     }
   ]
 }

@@ -33,7 +33,7 @@ HOT_FILES: dict[str, int] = {
     "editor/mobile/editor_home.js": 1294,  # 首页 + 作品卡 + 上下文菜单的调用点
     "editor/mobile/editor_mobile.js": 721,
     "editor/mobile/editor_trash.js": 676,  # P257 一天内 131→676
-    "editor/mobile/editor_export.js": 653,
+    "editor/mobile/editor_export.js": 668,  # P287 命名标记块 + 导入/复制接入共享后缀规则（myonlSafeName/myonlKey/myonlUniqueName，+16，652→668）
     "editor/mobile/ui-layout.css": 634,   # P279 顶栏 auto 收进 :not(.m-chrome-on)（两 auto 平分空白的病根消掉）+ 删 #mlFab 死规则，647→634（-13）
     "editor/mobile/home.css": 348,
     "editor/mobile/ui_layout.js": 650,   # P276 竖横排合一枚「当前方向 ⇄」+7（636→643）；  # P275 撤顶栏缩放三颗 + 空白处点两下回全局 +7（629→636）；P267 竖横排 + 小总览 +45；P265 蓝图式流程图 + 页头并进顶栏 +270（新文件接线面大，故放这里）

@@ -647,21 +647,68 @@
     return sub;
   }
 
-  var SUB_STORAGE =
-    '<div class="m-sub-h">都存在哪</div>' +
-    '<div class="m-sub-p">剧本文字存在本机浏览器里（localStorage）；图片、音频、视频这些大块头存在 IndexedDB。</div>' +
-    '<div class="m-sub-h">什么时候会丢</div>' +
-    '<div class="m-sub-p">卸载 App、清浏览器数据、换手机 —— 这三件事都会让本机数据一次全没，恢复不了。</div>' +
-    '<div class="m-sub-h">怎么保住</div>' +
-    '<div class="m-sub-p">进作品 → 底部「导出」→「全部作品 .json」，存一份到网盘或电脑。要连素材一起带走就导 .gal。</div>';
+  // P288：存储方式 / 数据位置不再写死结论 —— 打开子页时拉一次 /api/config，
+  // 按后端返回的真实 storage_mode / writable / 路径渲染；拉取失败兜底成浏览器存储说法，
+  // 不能白屏。文案骨架沿用之前认可的三段，只把写死的结论换成按真实值生成。
+  function storageHtml(cfg) {
+    cfg = cfg || {};
+    var mode = cfg.storage_mode || "browser";
+    if (mode === "file" && cfg.writable !== false) {
+      return '<div class="m-sub-h">都存在哪</div>' +
+        '<div class="m-sub-p">配置写在工程文件夹里：' + esc(cfg.config_path || "（工程目录下的 .editor_config.json）") + '。这个文件可以直接用记事本改，改完重启编辑器生效。</div>' +
+        (cfg.data_root ? '<div class="m-sub-p">素材数据目录：' + esc(cfg.data_root) + '。</div>' : '') +
+        '<div class="m-sub-h">什么时候会丢</div>' +
+        '<div class="m-sub-p">卸载 / 手动删掉工程文件夹才会没；把工程文件夹拷到别处，配置跟着一起走。</div>' +
+        '<div class="m-sub-h">怎么保住</div>' +
+        '<div class="m-sub-p">要换电脑或备份时，把整个工程文件夹拷走一份；作品和素材都在里面。</div>';
+    }
+    if (mode === "file") {
+      return '<div class="m-sub-h">目录不可写</div>' +
+        '<div class="m-sub-p">这个目录不可写，已退回浏览器存储。原因：' + esc(cfg.fallback_reason || "目录没有写入权限") + '。</div>' +
+        '<div class="m-sub-h">什么时候会丢</div>' +
+        '<div class="m-sub-p">卸载 App、清浏览器数据、换手机 —— 这三件事都会让本机数据一次全没，恢复不了。</div>' +
+        '<div class="m-sub-h">怎么保住</div>' +
+        '<div class="m-sub-p">进作品 → 底部「导出」→「全部作品 .json」，存一份到网盘或电脑。要连素材一起带走就导 .gal。</div>';
+    }
+    return '<div class="m-sub-h">都存在哪</div>' +
+      '<div class="m-sub-p">这台设备没有可写目录，剧本文字存在本机浏览器里（localStorage）；图片、音频、视频这些大块头存在 IndexedDB。</div>' +
+      '<div class="m-sub-h">什么时候会丢</div>' +
+      '<div class="m-sub-p">卸载 App、清浏览器数据、换手机 —— 这三件事都会让本机数据一次全没，恢复不了。</div>' +
+      '<div class="m-sub-h">怎么保住</div>' +
+      '<div class="m-sub-p">进作品 → 底部「导出」→「全部作品 .json」，存一份到网盘或电脑。要连素材一起带走就导 .gal。</div>';
+  }
 
-  var SUB_PLACE =
-    '<div class="m-sub-h">在哪台设备</div>' +
-    '<div class="m-sub-p">就在你手上这台。具体文件夹看不到 —— 安卓把它关在应用私有目录里，别的 App 读不到，所以数据只能靠导出带走。</div>' +
-    '<div class="m-sub-h">换手机怎么办</div>' +
-    '<div class="m-sub-p">旧手机导出 .json 或 .gal → 传到新手机 → 导出页「粘贴导入」整段贴进去。同名作品不会互相覆盖。</div>' +
-    '<div class="m-sub-h">建议</div>' +
-    '<div class="m-sub-p">改得多的时候一周导一次 .json，几十 KB，不占地方，也不用想存在哪。</div>';
+  function placeHtml(cfg) {
+    cfg = cfg || {};
+    var mode = cfg.storage_mode || "browser";
+    if (mode === "file" && cfg.writable !== false) {
+      return '<div class="m-sub-h">在哪台设备</div>' +
+        '<div class="m-sub-p">就在你手上这台电脑上。工程目录：' + esc(cfg.project_root || "") + '。</div>' +
+        (cfg.data_root ? '<div class="m-sub-p">素材数据目录：' + esc(cfg.data_root) + '。</div>' : '') +
+        '<div class="m-sub-h">换电脑怎么办</div>' +
+        '<div class="m-sub-p">把整个工程文件夹拷到新电脑 → 编辑器里「打开工程」选这个文件夹即可。同名作品不会互相覆盖。</div>' +
+        '<div class="m-sub-h">建议</div>' +
+        '<div class="m-sub-p">改得多的时候把工程文件夹备份一份，几十 KB 到几 MB，也不用想存在哪。</div>';
+    }
+    return '<div class="m-sub-h">在哪台设备</div>' +
+      '<div class="m-sub-p">就在你手上这台。具体文件夹看不到 —— 安卓把它关在应用私有目录里，别的 App 读不到，所以数据只能靠导出带走。</div>' +
+      '<div class="m-sub-h">换手机怎么办</div>' +
+      '<div class="m-sub-p">旧手机导出 .json 或 .gal → 传到新手机 → 导出页「粘贴导入」整段贴进去。同名作品不会互相覆盖。</div>' +
+      '<div class="m-sub-h">建议</div>' +
+      '<div class="m-sub-p">改得多的时候一周导一次 .json，几十 KB，不占地方，也不用想存在哪。</div>';
+  }
+
+  function openStorageSub(kind) {
+    var title = kind === "place" ? "数据位置" : "存储方式";
+    var body = kind === "place" ? placeHtml(null) : storageHtml(null);
+    var sub = openSetSub(title, body);
+    fetch("/api/config").then(function (r) { return r.json(); }).then(function (cfg) {
+      if (!sub.parentNode) return;
+      sub.querySelector(".m-lib-body").innerHTML = kind === "place" ? placeHtml(cfg) : storageHtml(cfg);
+    }).catch(function () {
+      // 拉取失败：保留上面的 null 兜底（浏览器存储说法），不白屏、不抛错。
+    });
+  }
 
   // 这一版是哪一版：打包脚本把版本号烙进 <meta name="myonl-version">；
   // 直接开 index.html（没打包）时那里还是占位符，就写"开发版"。
@@ -847,9 +894,9 @@
     });
 
     var subStorage = sheet.querySelector("#mSetStorage");
-    if (subStorage) subStorage.addEventListener("click", function () { openSetSub("存储方式", SUB_STORAGE); });
+    if (subStorage) subStorage.addEventListener("click", function () { openStorageSub("storage"); });
     var subPlace = sheet.querySelector("#mSetPlace");
-    if (subPlace) subPlace.addEventListener("click", function () { openSetSub("数据位置", SUB_PLACE); });
+    if (subPlace) subPlace.addEventListener("click", function () { openStorageSub("place"); });
 
     // 「返回」那一行删了：抽屉点遮罩本来就能关，多一行「作品列表 / 返回」反而像在问"要回哪去"。
     // 现在只有一个入口——标题栏的「完成」，点它关抽屉，回哪儿去不用想。

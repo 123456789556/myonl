@@ -112,6 +112,7 @@ engine/timeline.py（镜头 / 转场 / 立绘补间 / 停留调度，不进 Game
 | `@if` | `@if 条件:` + 缩进块；`@elif 条件:`；`@else:` | `@if 好感 > 50:` | 条件分支；支持 `and`/`or`/`not`/比较 |
 | `@choice:` | `@choice:` + 缩进选项列表 | 见 2.6 | 暂停推进等待玩家选择 |
 | `@video` | `@video 视频名 [file] [fps=N] [loop=0\|1] [mute]` | `@video rain fps=24` / `@video op file loop=1 mute` | 视频背景，两条通道见 2.8 |
+| `@minigame` | `@minigame 小游戏名字` | `@minigame 密码锁` | 小游戏入口；名字在 config 的 `minigames` 注册表里登记。本轮只有壳，成品不演沙箱，见 [P289 说明](P289-小游戏插件-说明.md) |
 | `@plug:` | `@plug:插件指令名 [参数...]` | `@plug:shake 1.0` | 插件入口，见 [插件开发指南](desktop/插件开发指南.md) |
 | `@include` | `@include 相对路径.gal` | `@include 章节/第一章.gal` | 顶层内联展开另一个剧本；路径相对当前文件目录，禁止循环引用 |
 
@@ -164,7 +165,7 @@ engine/timeline.py（镜头 / 转场 / 立绘补间 / 停留调度，不进 Game
 手机端解析器遇到下列指令会抛清楚的中文错误并指出第几行，不静默走偏：
 `@plug` `@include`。
 手机端已覆盖：`@character` `@bg` `@music` `@sfx` `@show` `@hide` `@wait` `@chapter`
-`@label` `@jump` `@end` `@set` `@if` `@video` `@voice` `@cg` `@fg` `@camera` `@transition` `@anim`
+`@label` `@jump` `@end` `@set` `@if` `@video` `@voice` `@cg` `@fg` `@camera` `@transition` `@anim` `@minigame`
 + `@choice:` + 台词行。完整边界见 [手机端编游戏](mobile/手机端编游戏.md)。
 
 ---

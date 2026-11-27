@@ -1012,9 +1012,7 @@ body.col-resizing { cursor: col-resize; user-select: none; }
   background: var(--surface0); color: var(--text); font-size: 12px; cursor: pointer;
   transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
 }
-.editor-toolbar .tb-btn:hover { background: var(--surface1); border-color: var(--surface2); }
 .editor-toolbar .tb-btn.primary { background: var(--blue-ink); border-color: var(--blue-ink); color: #11111b; font-weight: 700; }
-.editor-toolbar .tb-btn.primary:hover { background: var(--lavender); border-color: var(--lavender); }
 .editor-toolbar .tb-spacer { flex: 1; }
 .editor-toolbar .tb-hint { font-size: 11px; color: var(--surface2); }
 @media (prefers-reduced-motion: reduce) {
@@ -1117,7 +1115,6 @@ body.col-resizing { cursor: col-resize; user-select: none; }
   background: none; border: none; border-bottom: 2px solid transparent;
   color: var(--subtext0); font-size: 12px; padding: 3px 8px 6px; cursor: pointer;
 }
-.right-tab:hover { color: var(--text); }
 .right-tab.active { color: var(--blue-ink); border-bottom-color: var(--blue-ink); }
 .right-pane[data-rtab="preview"] #inspector,
 .right-pane[data-rtab="preview"] #timeline { display: none !important; }
@@ -1154,7 +1151,6 @@ body.col-resizing { cursor: col-resize; user-select: none; }
 .set-body { display: flex; gap: 18px; margin-top: 10px; min-height: 320px; }
 .set-tabs { display: flex; flex-direction: column; gap: 2px; width: 132px; flex-shrink: 0; border-right: 1px solid var(--surface0); padding-right: 8px; }
 .set-tab { text-align: left; padding: 7px 10px; border: none; background: transparent; color: var(--subtext1); border-radius: var(--r-md); cursor: pointer; font-size: 13px; }
-.set-tab:hover { background: var(--surface0); color: var(--text); }
 .set-tab.active { background: var(--surface0); color: var(--text); font-weight: 600; }
 .set-content { flex: 1; min-width: 0; }
 .set-pane { display: block; }
@@ -1939,10 +1935,6 @@ input[type="color"] {
     transition: color .15s ease;
   }
   .m-tab.active { color: var(--blue-ink); font-weight: 600; }
-  .m-tab.active::after {
-    content: ""; position: absolute; left: 25%; right: 25%;
-    bottom: 6px; height: 2px; border-radius: 2px; background: var(--blue-ink);
-  }
   /* tab 栏和键盘快捷条占位：让正文能滚到最后一行 */
   .left-pane { padding-bottom: 84px; }
   .m-keybar.show { bottom: calc(82px + env(safe-area-inset-bottom)); }
@@ -2644,7 +2636,6 @@ input[type="color"] {
     color: var(--text); font-size: 14px; text-align: left; cursor: pointer;
     -webkit-tap-highlight-color: transparent;
   }
-  .m-group-row:active { opacity: .72; }
   .m-gr-name { flex: 0 0 auto; font-weight: 500; }
   .m-gr-val {
     flex: 1 1 auto; color: var(--subtext0); font-size: 12px;

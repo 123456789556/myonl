@@ -48,6 +48,18 @@
       "script": "@label start\n@camera pan 左 0\n@end\n",
       "line": 2,
       "message": "@camera pan 的秒数必须 > 0"
+    },
+    {
+      "name": "minigame_too_many_args",
+      "script": "@label start\n@minigame 密码锁 1.0\n@end\n",
+      "line": 2,
+      "message": "@minigame 需要 1 个参数（小游戏名字），实际给了 2 个"
+    },
+    {
+      "name": "minigame_no_name",
+      "script": "@label start\n@minigame\n@end\n",
+      "line": 2,
+      "message": "@minigame 需要 1 个参数（小游戏名字），实际给了 0 个"
     }
   ]
 }

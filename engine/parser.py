@@ -711,10 +711,18 @@ class _Parser:
             self._check_name(n, name, "插件指令名")
             return {"op": "plug", "plugin": name, "args": argstr.split(), "line": n}
 
+        if head == "minigame":
+            # P289：小游戏入口（本轮只有壳，不演沙箱；注册表校验在加载层，见 engine/minigame.py）。
+            # 本轮不允许额外参数；名字字符集与标签名同级。
+            (name,) = self._args(n, head, argstr, 1, "小游戏名字")
+            self._check_name(n, name, "小游戏名字")
+            return {"op": "minigame", "name": name, "line": n}
+
         raise self.error(
             n,
             f'未知指令 "@{head}"。支持的指令：@character @bg @music @sfx @voice @video @show @hide @anim @fg '
             f'@cg @camera @transition @wait "@[角色] 文本"（角色）/ "@ 文本"（旁白） @choice: @jump @label @if @set @end '
+            f'@minigame（作品注册的小游戏入口）'
             f'（角色台词用方括号，例：@[林晚] 你好。）；插件指令请用 "@plug:" 前缀，如 @plug:shake 1.0',
         )
 
@@ -1058,6 +1066,8 @@ def _dump(instrs: list[dict], out: list[str], level: int) -> None:
             args = ins.get("args") or []
             suffix = " " + " ".join(str(a) for a in args) if args else ""
             out.append(f'{pad}@plug:{ins["plugin"]}{suffix}')
+        elif op == "minigame":
+            out.append(f'{pad}@minigame {ins["name"]}')
         else:
             raise ValueError(f'未知指令类型 "{op}"，无法还原为 .gal 文本')
 

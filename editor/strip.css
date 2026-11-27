@@ -76,11 +76,9 @@
    这里用同一条 media 条件重排，桌面端不受影响。 */
 @media (max-width: 860px), (max-height: 520px), (pointer: coarse) and (hover: none) and (max-width: 1400px) {
   #scenePage #sceneForm > .sf-scene       { order: 0; }
-  #scenePage #sceneForm > .sf-stage-wrap  { order: 1; }
   #scenePage #sceneForm > .sf-fold        { order: 2; }
   #scenePage #sceneForm > .sf-sec-say     { order: 5; }
   #scenePage #sceneForm > #sfSays         { order: 6; }
   #scenePage #sceneForm > .sf-sec-opt     { order: 7; }
   #scenePage #sceneForm > #sfOpts         { order: 8; }
-  #scenePage #sceneForm > .sf-actions     { order: 20; }
 }

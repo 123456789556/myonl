@@ -671,6 +671,9 @@
   ROUTES["GET /api/orientation"] = function () { return jsonRes({ ok: true, orientation: readOrient() }); };
   ROUTES["POST /api/orientation"] = function (input, init) { var v = String((bodyOf(init) || {}).orientation || ""); if (v !== "portrait" && v !== "landscape") v = "any"; try { localStorage.setItem("myonl:off:orientation:v1", v); } catch (e) {} return jsonRes({ ok: true, orientation: v }); };
   ROUTES["GET /api/config"] = function () {
+    // P288：手机端如实返回退化路径。Android App 是 WebView 壳，应用数据被关在
+    // 私有目录里，JS 拿不到可写目录（<input type=file> 也弹不出选择器，多次真机验证），
+    // 所以 storage_mode 固定 browser、writable=false；作品/素材仍在 localStorage / IndexedDB。
     return jsonRes({
       ok: true,
       project_root: "浏览器本地",
@@ -678,7 +681,10 @@
       default_data_root: "浏览器本地",
       custom_data_root: false,
       auto_insert: true,
-      config_path: "（手机本地存储）"
+      config_path: "（手机本地存储）",
+      storage_mode: "browser",
+      writable: false,
+      fallback_reason: "这台设备没有可写目录：Android 把应用数据关在私有目录里，JS 写不进去"
     });
   };
 

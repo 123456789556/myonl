@@ -51,7 +51,7 @@ def _strip_file(node):
 
 def test_golden_file_exists_and_has_cases():
     assert GOLDEN.is_file(), "缺少 tests/golden/at_rules.json（跑 tools/gen_at_rules.py 生成）"
-    assert len(_cases()) >= 14
+    assert len(_cases()) >= 15
 
 
 def test_golden_matches_python_parser():
@@ -67,6 +67,9 @@ def test_parser_js_has_five_new_branches():
     js = _read("engine/parser.js")
     for op in ("voice", "cg", "fg", "camera", "transition"):
         assert f'head === "{op}"' in js, f"parser.js 缺 @{op} 的解析分支"
+    # P289：@minigame 两端都支持，分支与校验纯函数都在 JS 侧
+    assert 'head === "minigame"' in js, "parser.js 缺 @minigame 的解析分支"
+    assert "validateMinigame" in js, "parser.js 缺注册表校验纯函数"
     # 方向别名表与 parser.py 的 _DIR_ALIAS 同源
     assert "left: \"左\"" in js and "down: \"下\"" in js
 

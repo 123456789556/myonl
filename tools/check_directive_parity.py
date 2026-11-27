@@ -58,6 +58,7 @@ CASES = [
     ("if/elif/else", "@label x\n@if 进度 >= 2:\n    @ 旁白 甲。\n@elif 进度 >= 1:\n    @ 旁白 乙。\n@else:\n    @ 旁白 丙。\n@end\n"),
     ("choice", "@label x\n@choice:\n    > 走 -> x\n    > 停 -> x\n@end\n"),
     ("end", "@label x\n@end\n"),
+    ("minigame", "@label x\n@minigame 密码锁\n@end\n"),
     ("anim", "@anim 林晚 x=-100~0 1.0\n@label x\n@end\n"),
     ("plug", "@plug:shake 1.0\n@label x\n@end\n"),
     ("include", "@include script.gal\n@label x\n@end\n"),

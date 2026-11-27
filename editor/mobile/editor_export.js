@@ -186,12 +186,26 @@
     }).then(function (r) { return r.json().catch(function () { return {}; }); });
   }
 
+  // >>> P287 naming（与 engine/naming.py 同规则；改一边必须同步另一边 + 对拍测试 test_p287_name_suffix.py）
   // 桌面工程名要过 engine/newgame.py 的白名单：只许中文/字母/数字/下划线、最长 20。
   // 手机端能叫「我的作品 v1.0（2）」，桌面目录不行 —— 不洗一遍就是连点 9 次 400。
-  function safeName(n) {
-    var s = String(n || "").replace(/[^0-9A-Za-z_\u4e00-\u9fff]/g, "_").replace(/^_+|_+$/g, "");
+  function myonlSafeName(n) {
+    var s = String(n == null ? "" : n).replace(/^\s+|\s+$/g, "");
+    s = s.replace(/[^0-9A-Za-z_\u4e00-\u9fff]/g, "_").replace(/^_+|_+$/g, "");
     return s.slice(0, 18) || "导入的作品";
   }
+  function myonlKey(n) { return myonlSafeName(n).toLowerCase(); }
+  function myonlUniqueName(base, taken) {
+    var cand = myonlSafeName(base);
+    var keys = {};
+    (taken || []).forEach(function (t) { keys[myonlKey(t)] = 1; });
+    if (!keys[cand.toLowerCase()]) return cand;
+    var i = 2;
+    while (keys[(cand + "_" + i).toLowerCase()]) i++;
+    return cand + "_" + i;
+  }
+  // <<< P287 naming
+  function safeName(n) { return myonlSafeName(n); }
 
   function importProjDesk(obj) {
     var text = String(obj.text || "");
@@ -210,8 +224,8 @@
         return m ? m[1] : "";
       }).catch(function () { return ""; });
 
-    // 重名时 /api/new 会 400。换「名字_2」重试，不覆盖已有工程。
-    // 这里用下划线而不是手机端的「（2）」：工程名要过 newgame 的白名单，全角括号不合法。
+    // 重名时 /api/new 会 400。换「名字_2」…「名字_9」重试，不覆盖已有工程。
+    // P287：与手机端同一套 `_2` 后缀；工程名要过 newgame 白名单，全角括号/空格不合法。
     var tries = [base].concat([2, 3, 4, 5, 6, 7, 8, 9].map(function (i) { return base + "_" + i; }));
     var name = "", root = "";
     function mk(gdir, i) {
@@ -338,21 +352,21 @@
     if (!p) { if (window.toast) window.toast("找不到这个作品，刷新一下"); return; }
     var cur = localLib(), taken = {};
     (cur.projects || []).forEach(function (x) { if (x) taken[x.name] = 1; });
-    var base = name + " 副本", nm = base, i = 2;
-    while (taken[nm]) { nm = base + " " + i; i++; }
+    // P287：副本也走同一套 `_2` 后缀；基名里的空格先被洗成下划线
+    var nm = myonlUniqueName(name + "_副本", Object.keys(taken));
     var now = Math.round(Date.now() / 1000);
     mergeProj([{ name: nm, folder: "dup" + Date.now().toString(36), text: String(p.text || ""),
                  ctime: now, mtime: now }]);
   }
 
-  // 单作品包导入：素材先按原名进库，再建一条作品；同名不覆盖，改成「名字（2）」
+  // 单作品包导入：素材先按原名进库，再建一条作品；同名不覆盖，走统一 `_2` 后缀
   function importProj(obj) {
     var text = String(obj.text || "");
     if (!text.trim()) { if (window.toast) window.toast("这个包里没有剧本内容"); return; }
     var cur = localLib(), taken = {};
     (cur.projects || []).forEach(function (p) { if (p) taken[p.name] = 1; });
-    var name = String(obj.name || "").trim() || "导入的作品", base = name, i = 2;
-    while (taken[name]) { name = base + "（" + i + "）"; i++; }
+    // P287：与桌面同一套后缀（基名_2），不再用全角「（2）」；先洗名再判重
+    var name = myonlUniqueName(obj.name || "导入的作品", Object.keys(taken));
     var now = Math.round(Date.now() / 1000);
     var proj = { name: name, folder: "imp" + Date.now().toString(36),
       text: text, ctime: obj.ctime || now, mtime: now };
@@ -649,4 +663,6 @@
 
   // P249：设置页要一个能直接调「导入」的入口，把 openImport 也放出去。
   window.MYONLExport = { open: open, close: close, import: openImport, exportOne: exportOne, dupOne: dupOne };
+  // P287：命名规则纯函数挂出去，改名/后续新入口直接复用，不许再另写一套后缀
+  window.MYONLNaming = { safeName: myonlSafeName, uniqueName: myonlUniqueName };
 })();

@@ -569,6 +569,19 @@
     if (head === "choice:" || (head === "choice" && argstr === ":")) return this.choice(n, L.indent);
     if (head === "choice") throw synErr(n, '@choice 后面需要冒号，写法是单独一行 "@choice:"，后接缩进的选项列表');
 
+    // P289：小游戏入口（本轮只有壳，不演沙箱；注册表校验在加载层，与 Python 同口径，
+    // 见 engine/minigame.py）。本轮不允许额外参数；名字字符集与标签名同级（NAME 正则）。
+    if (head === "minigame") {
+      var mgArgs = argstr.split(/\s+/).filter(Boolean);
+      if (mgArgs.length !== 1 || !mgArgs[0]) {
+        throw synErr(n, "@minigame 需要 1 个参数（小游戏名字），实际给了 " + mgArgs.length + " 个");
+      }
+      if (!NAME.test(mgArgs[0])) {
+        throw synErr(n, '小游戏名字 "' + mgArgs[0] + '" 不合法：只能含中英文、数字和下划线');
+      }
+      return { op: "minigame", name: mgArgs[0], line: n };
+    }
+
     // 拒收名单单一来源（UNSUPPORTED_DIRECTIVES），但两条分开说，别用一句「暂不支持」糊：
     // include 是电脑端多文件写法，手机单文件用不上，引导删掉；plug 这台设备没有插件、成品也不演。
     var baseName = head.split(":")[0];
@@ -582,7 +595,7 @@
 
     var unsNames = UNSUPPORTED_DIRECTIVES.map(function (d) { return "@" + d; }).join(" / ");
     throw synErr(n, '未知指令 "@' + head + '"（手机端解析器支持：@character @bg @music @sfx @show @hide @wait '
-      + '@chapter @label @jump @end @set @if @video @voice @cg @fg @anim @camera @transition @choice: '
+      + '@chapter @label @jump @end @set @if @video @voice @cg @fg @anim @camera @transition @minigame @choice: '
       + '"@[角色] 文本" "@ 文本"；另外写不了的是 ' + unsNames + '）');
   };
 
@@ -704,6 +717,32 @@
     })(prog);
   };
 
+  /* ---- P289 注册表校验（与 engine/minigame.py 同一套规则，两端对拍兜着） ----
+     parser 只做语法检查；注册表命中/未命中由加载层拿到 config 后调 validateMinigame。
+     registry 为 null/空 → 放行纯解析；作品加载层一定有 config，会再过一遍这里。 */
+  function registeredNames(registry) {
+    if (registry && typeof registry === "object" && registry.minigames && typeof registry.minigames === "object") {
+      return Object.keys(registry.minigames);
+    }
+    if (registry && typeof registry === "object") return Object.keys(registry);
+    return [];
+  }
+
+  function validateMinigame(name, registry, line) {
+    line = line || 0;
+    if (!name) return "第 " + line + " 行 @minigame：缺少小游戏名字（写法如：@minigame 密码锁）";
+    if (!NAME.test(name)) return '第 ' + line + ' 行 @minigame "' + name + '" 不合法：只能含中英文、数字和下划线';
+    var names = registeredNames(registry);
+    if (!names.length) {
+      return "第 " + line + " 行 @minigame " + name + "：作品还没注册任何小游戏"
+        + '（在 config.json 的 minigames 里加一条，如 "密码锁": {"entry": "minigames/lock.html", "title": "密码锁"}）';
+    }
+    if (names.indexOf(name) < 0) {
+      return "第 " + line + " 行 @minigame " + name + "：作品里没有注册这个小游戏（已注册：" + names.join("、") + "）";
+    }
+    return null;
+  }
+
   function parseText(text) {
     try {
       var p = new Parser(text || "");
@@ -719,7 +758,7 @@
     }
   }
 
-  var API = { parseText: parseText, stripComment: stripComment };
+  var API = { parseText: parseText, stripComment: stripComment, validateMinigame: validateMinigame };
   if (typeof module === "object" && module.exports) module.exports = API;
   global.MYONLParser = API;
 })(typeof window !== "undefined" ? window : globalThis);

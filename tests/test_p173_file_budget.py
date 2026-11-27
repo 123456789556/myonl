@@ -40,7 +40,7 @@ FILE_BUDGET: dict[str, int] = {
     "editor/editor_main.js": 3395,   # P184b 素材列表改用缩略图 +2
     "editor/editor_pro.js": 2160,
     "editor/editor_uidesign.js": 1520,
-    "editor/gal_offline.js": 1769,   # P279 示范案例重做 5 幕 15 句 2 分支汇合、删 @music（随包无音频体，留着预览弹红条），1770→1769（-1）；P197d 两条写正文的路都拍快照并等快照提交（+18，1745→1763）；P184b 入库不缩、另存缩略图 +24；P188 +40 补 POST /api/import；P190 +3 /api/new 收 text 种子
+    "editor/gal_offline.js": 1775,   # P288 手机适配层 /api/config 如实返回 browser 退化（storage_mode/writable/fallback_reason，+6，1769→1775）；P279 示范案例重做 5 幕 15 句 2 分支汇合、删 @music（随包无音频体，留着预览弹红条），1770→1769（-1）；P197d 两条写正文的路都拍快照并等快照提交（+18，1745→1763）；P184b 入库不缩、另存缩略图 +24；P188 +40 补 POST /api/import；P190 +3 /api/new 收 text 种子
     "editor/editor_scene.js": 1152,  # P285 舞台预览段（背景/视频/角色贴片 + 拖动定位）整块拆到 editor_scene_stage.js，1282→1152（-130）；P279 场景列表改成一幕一行摘要 + 素材收进唯一 .sf-asset 区块，结构改造未涨行（1282→1282）；P274 场景页「底板」条 +8（背景/视频/音乐搬出折叠 + 补间默认值，1266→1274）；P273 演出面板钩子 +59
     "editor/editor_scene_stage.js": 160,  # P285 舞台预览段新文件：chipPercent/placeChip/renderStage + 拖动监听，宿主闭包经 window.__sceneHost 取活值
     "editor/editor_perf.js": 334,    # P274 第 6 条指令 @anim 的整套（scan/line/card/read + 22 条缓动中文标签 + 角色候选，+70，262→332）；P273 新文件（5 条指令）
@@ -57,8 +57,10 @@ FILE_BUDGET: dict[str, int] = {
     "editor/ui-fix.css": 341,   # P279 素材区块改一行一项、角色主行/副行收口，结构改造未涨行（341→341）；P277 空轨道收掉 + 分界线 +7（330→337）；   # P276 空态预览整块砍掉 -8（占位块/灰字/比例三行一起删，336→328）；     # P274 底板条样式 +9（.sf-base / .sf-base-cell / 44 高 select，327→336）；P186 手机外壳 + P188 主链路样式 + P189 结构两层（浮条/场景 order/外观预览置顶）+ P190 空舞台占位（宽度显式给，否则 padding 撑高的舞台会塌成 0），新文件；P268 空舞台改成跟真舞台同比例（+3 行：height:0/min-height:0/padding-bottom 一行落点 + 两行注释）
     "editor/perf.css": 21,        # P273 演出面板样式（新文件，不收进 3471 的 editor.css）
     "editor/editor.css": 3472,   # P279 删浮钮相关死规则，3478→3472（-6）；P278 逐句/源码两枚巨钮改成内容宽分段（+4）；   # P276 删掉 .m-gzoom 死规则 -3（3471→3468）；   # P267 小总览 / 竖横排开关 / 正文行距 +8；P265 流程图样式 / 预览顶边齐平 / 场景页头并进顶栏 +41；P264 横屏把预览挪到左、左栏宽度走 --m-rail、预览收起条 +12   # P179 首页去大卡后布局收口 +5；P185 顶部安全带（挖孔/侧边 cutout）+18；P190 +25 手机场景两态真正分开（#sceneForm 的 id 级 display 压过 class 级 none）+ 横屏列表不再被表单挤成 29px + 横屏右侧不留缝
-    "engine/editor.py": 3067,   # P285 加 /editor_scene_stage.js 路由与 _serve_scene_stage_js（+4，3063→3067）；P199a 加 /editor_lint.js /editor_find.js /i18n.js 三条路由与 serve 方法（+15，3043→3058）；P201 加 /editor_tryplay.js 路由与 _serve_tryplay_js（+5，3058→3063）；P198 新增 /editor_draft.js 路由与 _serve_draft_js（+5，3038→3043）；P184b asset_thumb.js 静态路由 +1；P188 ui_polish.js 路由 +1
-    "engine/parser.py": 1080,
+    "engine/editor.py": 3097,   # P288 _probe_dir_writable 运行时真写探测 + /api/config 增 storage_mode/writable/fallback_reason（+30，3067→3097）；P285 加 /editor_scene_stage.js 路由与 _serve_scene_stage_js（+4，3063→3067）；P199a 加 /editor_lint.js /editor_find.js /i18n.js 三条路由与 serve 方法（+15，3043→3058）；P201 加 /editor_tryplay.js 路由与 _serve_tryplay_js（+5，3058→3063）；P198 新增 /editor_draft.js 路由与 _serve_draft_js（+5，3038→3043）；P184b asset_thumb.js 静态路由 +1；P188 ui_polish.js 路由 +1
+    "engine/parser.py": 1087,   # P289 @minigame 解析分支 + 还原写回 + 支持清单文案（+7，1080→1087）
+    "engine/minigame.py": 100,   # P289 小游戏注册表校验纯函数（validate / validate_instructions），新文件
+    "engine/naming.py": 54,     # P287 跨端同名后缀纯规则（safe_name / unique_name），新文件
 }
 
 

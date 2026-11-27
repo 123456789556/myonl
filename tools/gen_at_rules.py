@@ -42,6 +42,7 @@ CASES = [
     ("transition_dissolve", ["@transition dissolve 0.4"]),
     ("transition_wipe", ["@transition wipe 左 0.4"]),
     ("transition_slide", ["@transition slide right 0.6"]),
+    ("minigame_basic", ["@minigame 密码锁"]),
 ]
 
 OUT = Path(__file__).resolve().parents[1] / "tests" / "golden" / "at_rules.json"
@@ -58,6 +59,8 @@ ERROR_CASES = [
     ("cg_too_many_args", "@cg a b"),
     ("transition_unknown_kind", "@transition fade 1"),
     ("camera_pan_zero_secs", "@camera pan 左 0"),
+    ("minigame_too_many_args", "@minigame 密码锁 1.0"),
+    ("minigame_no_name", "@minigame"),
 ]
 
 

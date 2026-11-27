@@ -536,7 +536,7 @@
     show: "立绘", hide: "隐藏", character: "角色", label: "标签", jump: "跳转",
     set: "变量", if: "条件", choice: "选项", end: "结束", cg: "CG",
     camera: "镜头", transition: "转场", plug: "插件",
-    fg: "前景", anim: "补间", chapter: "章节",
+    fg: "前景", anim: "补间", chapter: "章节", minigame: "小游戏",
   };
 
   function relOf(file) {
