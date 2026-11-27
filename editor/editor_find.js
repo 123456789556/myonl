@@ -251,7 +251,9 @@
   // 库是空的（还没导素材）就不传，避免新作品一打开满屏都是缺素材。
   function lintOpts() {
     var a = (window.MYONLAssets && MYONLAssets.list) ? MYONLAssets.list() : null;
-    return (a && a.length) ? { assets: a } : {};
+    var o = (a && a.length) ? { assets: a } : {};
+    o.mobile = isMobile();   // P291：手机端把 @plug / @include 报成错误并给行号，写在体检里就能看见
+    return o;
   }
 
   function refresh() {

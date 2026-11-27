@@ -729,6 +729,14 @@
       case "sfx":
         playSfx(ev.sound);
         break;
+      case "plug":
+        // P291：电脑端做的成品里带着 @plug。手机没有插件实现，以前这里落进 default 静默吞掉，
+        // 玩家跑到这一处什么都不发生、以为是卡死。现在只亮一次，说清是哪种缺失，然后照常往下走。
+        if (!state.plugNoticed) {
+          state.plugNoticed = 1;
+          notice("这处用了 @plug 插件，手机上演不了" + (ev.line ? "（第 " + ev.line + " 行）" : ""), false);
+        }
+        break;
       default:
         break;
     }

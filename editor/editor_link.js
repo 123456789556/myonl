@@ -154,9 +154,15 @@
       btn.disabled = true;
       btn.textContent = "正在问…";
       fetch("https://api.github.com/repos/123456789556/myonl/releases/latest")
-        .then(function (r) { return r.json(); })
+        .then(function (r) {
+          // P291：Release 全删之后这里拿到的是 404，以前笼统回「没问到，稍后再试」——
+          // 那句话在用户眼里就是「网坏了」。真相是「这仓一个版本都没发过」，得这么说。
+          if (r.status === 404) { btn.disabled = false; btn.textContent = "还没有发布过版本"; return null; }
+          return r.json();
+        })
         .then(function (j) {
-          var tag = String((j && j.tag_name) || "").replace(/^v/, "");
+          if (!j) return;
+          var tag = String(j.tag_name || "").replace(/^v/, "");
           btn.disabled = false;
           if (!tag) { btn.textContent = "没问到，稍后再试"; return; }
           if (cur && newer(tag, cur)) {

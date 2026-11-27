@@ -173,6 +173,16 @@
       }
     }
 
+    // P291：手机上写不进去的两条（@plug / @include）在体检里就按错误列出并带行号，
+    // 别等到点「出成品」被解析器退回才发现。桌面端这两条都合法，所以只在 opts.mobile 时开。
+    if (opts && opts.mobile) {
+      for (i = 0; i < rows.length; i++) {
+        var mu = rows[i];
+        if (mu.kind !== "cmd" || (mu.cmd !== "plug" && mu.cmd !== "include")) continue;
+        issues.push({ level: "error", code: mu.cmd + "-mobile", line: mu.no, scene: mu.scene });
+      }
+    }
+
     var order = { error: 0, warn: 1, info: 2 };
     issues.sort(function (a, b) { return (order[a.level] - order[b.level]) || (a.line - b.line); });
     return { lines: lines, rows: rows, chars: chars, labels: labels, jumps: jumps, issues: issues };

@@ -77,6 +77,14 @@
       zh: "素材「%s」不在素材库里，成品到这里会缺画面或缺声音",
       en: "Asset “%s” is not in the library — this spot will have no image or no sound"
     },
+    "lint.plug-mobile": {
+      zh: "@plug 是电脑端的插件指令：手机上写不进去也不演，留着这行出成品会被退回，请删掉或换成能演的写法",
+      en: "@plug is a desktop plugin command — the phone cannot write or play it; delete it here"
+    },
+    "lint.include-mobile": {
+      zh: "@include 是电脑端拆多文件的写法，手机作品只有一份文本：这行删掉就行（成品照样能演，电脑端打包时已内联展开）",
+      en: "@include splits scripts across files on desktop; a phone project is one text — delete this line"
+    },
     "lint.level.error": { zh: "错误", en: "error" },
     "lint.level.warn": { zh: "提醒", en: "warning" },
     "lint.level.info": { zh: "提示", en: "note" }

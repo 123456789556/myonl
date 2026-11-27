@@ -1,20 +1,27 @@
 # MYONL · 手机上的视觉小说编辑器
 
 [![tests](https://github.com/123456789556/myonl/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/123456789556/myonl/actions/workflows/tests.yml)
-![Release](https://img.shields.io/badge/release-新版本线-lightgrey)
+![Release](https://img.shields.io/badge/release-未发布-lightgrey)
 
 安卓 7.0+ / Windows 10+ / 网页 · 离线可用 · 没有账号 · 不联网 · MIT
 
 写台词、放图、放音乐，导出成一个文件，发给谁都能打开看。免费、离线、无账号，代码 MIT。
 
-## 下载（两端同一个版本号，一起发）
+## 下载
 
-每个 [Release](https://github.com/123456789556/myonl/releases/latest) 里挂着两个包，版本号一致：
+**现在还没有可下载的包。** 版本线已整体重置为四段补零制（`001.000.000.000` 起，见
+[版本号规则](docs/版本号规则-总纲.md)），旧的 `1.2.x` tag 与 Release 已全部删除，
+所以这里先不放下载链接——放一个点进去 404 的按钮比不放更糟。
+
+发布那天，每个 [Release](https://github.com/123456789556/myonl/releases) 里会挂两个包，版本号一致：
 
 | 包 | 装在哪 | 怎么用 |
 |---|---|---|
-| `MYONL-<版本>.apk` | 安卓 7.0+ 手机 / 平板 | 装上就是编辑器，不用电脑 |
-| `MYONL-<版本>-editor-win.zip` | Windows 10/11 | 解压后双击 `editor.exe`，不用装 Python |
+| `MYONL-001.000.000.000.apk` | 安卓 7.0+ 手机 / 平板 | 装上就是编辑器，不用电脑 |
+| `MYONL-001.000.000.000-editor-win.zip` | Windows 10/11 | 解压后双击 `editor.exe`，不用装 Python |
+
+等不及发布、想自己跑：仓库里的 `android/app` 加 `tools/pack_apk.py` 能打出 apk（要 JRE），
+或者在自己机器上跑 `editor.py` 打开网页版（要 Python + Pillow）。
 
 - 手机做的作品导出成 **`.myonl`**（剧本 + 它用到的素材，一个文件），电脑端能直接导入接着改；反过来也行。
 - 版本号只有一个来源（`engine/_version.py`），CI 会校验 git tag 与它一致，**不一致就发不出去**。以前出现过的「APK 是 1.2.x、exe 还是 1.0.0-rc」不会再发生。

@@ -48,8 +48,8 @@ FILE_BUDGET: dict[str, int] = {
     "editor/strip.css": 86,           # P279 清 sf-sec-char / #sfChars 死选择器（旧「底板」标签已删），100→86（-14）；P183 分镜带样式，新文件
     "editor/asset_thumb.js": 50,     # P184b 缩略图生成（240 边，只给列表看，不动原图），新文件
     "editor/editor_draft.js": 420,   # P198 静默草稿 + 恢复 + 保存状态窄条（含窄条只在自己那屏显示）；P198.1 加 orphan 挤槽（+40，303→408），新文件
-    "editor/editor_lint.js": 260,    # P199a 剧本体检（5 条规则）+ 查找替换（默认只动台词）+ 过滤，纯函数，新文件
-    "editor/editor_find.js": 463,    # P279 撤掉右下角 46×46 查找浮钮（生成与注入 CSS 全删，入口改走 ⋯「查找台词」），490→463（-27）；P199a 查找替换界面层：浮层 + chips + 结果列表 + 替换后即时体检 + 一次撤销 + 中英切换，新文件
+    "editor/editor_lint.js": 270,    # P291 手机端写不进去的两条（@plug / @include）在体检里按错误报行号，只在 opts.mobile 开（+10，260→270）；P199a 剧本体检（5 条规则）+ 查找替换（默认只动台词）+ 过滤，纯函数，新文件
+    "editor/editor_find.js": 465,    # P291 lintOpts() 带 mobile（+2，463→465）；P279 撤掉右下角 46×46 查找浮钮（生成与注入 CSS 全删，入口改走 ⋯「查找台词」），490→463（-27）；P199a 查找替换界面层：浮层 + chips + 结果列表 + 替换后即时体检 + 一次撤销 + 中英切换，新文件
     "editor/i18n.js": 130,           # 界面词典：按键按业界术语（Find/Replace All/Problems/Cast/Lines），一处收口，新文件
     "editor/editor_tryplay.js": 172, # P201 编辑器内整篇试玩：把导出的成品 HTML 塞进全屏 iframe（与导出共用一条构建），新文件
     "editor/editor_shell.js": 900,   # P197b 底栏「导出」收成导出页 + 素材先关覆盖层 +9（874→883）；P258 say() 加兜底提示条 +10（887→897）——单文件版没有 window.toast，菜单里的导出提示原本全部静默

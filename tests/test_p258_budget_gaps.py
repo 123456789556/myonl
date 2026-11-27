@@ -29,7 +29,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 # 记账日期：2026-11-22（P258）。数字 = 当天实测行数。
 HOT_FILES: dict[str, int] = {
-    "web/myonl-player.js": 4402,          # P290 最小沙箱：双按钮卡 + iframe overlay + 消息/超时/回落 + 回落期命中区清理（+117，4285→4402）；全仓最大代码文件
+    "web/myonl-player.js": 4410,          # P291 成品里 @plug 不再静默吞掉，亮一次提示（+8，4402→4410）；P290 最小沙箱：双按钮卡 + iframe overlay + 消息/超时/回落 + 回落期命中区清理（+117，4285→4402）；全仓最大代码文件
     "editor/mobile/editor_home.js": 1294,  # 首页 + 作品卡 + 上下文菜单的调用点
     "editor/mobile/editor_mobile.js": 721,
     "editor/mobile/editor_trash.js": 676,  # P257 一天内 131→676
@@ -42,14 +42,14 @@ HOT_FILES: dict[str, int] = {
     "web/myonl-layout.js": 150,
     "editor/editor_characters.js": 409,
     "editor/editor_snapshots.js": 242,
-    "editor/editor_link.js": 179,
+    "editor/editor_link.js": 185,   # P291 Release 全删后 /releases/latest 回 404，如实说「还没有发布过版本」而不是「没问到」（+6，179→185）
     "engine/webpack.py": 947,
 }
 
 # 区总量：允许区内互相搬行，区总不许涨。
 AREA_CAP: dict[str, int] = {
     "editor/mobile": 5675,   # P279 随 ui-layout.css -13（见上），5688→5675；P276 ui_layout +7（见上）；P275 ui_layout.js +7（见上）
-    "web": 5079,   # P290 最小沙箱：core +77 / player +117（+194，4885→5079），新能力非搬行
+    "web": 5087,   # P291 成品里 @plug 亮一次提示不静默吞（player +8，5079→5087）；P290 最小沙箱：core +77 / player +117（+194，4885→5079），新能力非搬行
 }
 
 # 超过这个行数的 js/css 必须出现在某张预算表里，不许有「没人管的巨型文件」。
