@@ -33,7 +33,7 @@
       ".m-dlg-b.cancel{background:var(--surface0,#2c2f38);color:var(--subtext1,#c3c6cf)}" +
       ".m-dlg-b.go{background:var(--blue,#4f8cff);color:#fff}" +
       ".m-dlg-b.go.danger{background:#e05555;color:#fff}" +
-      ".m-dlg-b:active{filter:brightness(.92)}" +
+      ".m-dlg-b:active{opacity:.72}" +
       ".m-tst{position:fixed;left:50%;bottom:96px;transform:translate(-50%,8px);z-index:720;" +
         "max-width:82vw;padding:11px 16px;border-radius:4px;background:rgba(20,22,28,.92);" +
         "color:#fff;font-size:13.5px;line-height:1.5;text-align:center;" +

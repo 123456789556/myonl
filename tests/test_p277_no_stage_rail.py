@@ -14,14 +14,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 FIX = (ROOT / "editor" / "ui-fix.css").read_text(encoding="utf-8")
 SCENE = (ROOT / "editor" / "editor_scene.js").read_text(encoding="utf-8")
+STAGE = (ROOT / "editor" / "editor_scene_stage.js").read_text(encoding="utf-8")
 
 
 def test_empty_track_collapses():
     assert "html.m-shell #scenePage.m-detail.m-no-stage #sceneForm { grid-template-columns: minmax(0, 1fr) !important; column-gap: 0 !important; }" in FIX
     # 舞台不在才算空；有背景图 / 视频 / 缺图提示 / 角色贴片，四种之一就不空
-    assert '.sf-stage-bg, .sf-stage-video, .sf-stage-missing, .sf-sprite' in SCENE
-    assert 'wr.classList.toggle("m-stage-empty", empty);' in SCENE
-    assert 'sp.classList.toggle("m-no-stage", empty);' in SCENE
+    assert '.sf-stage-bg, .sf-stage-video, .sf-stage-missing, .sf-sprite' in STAGE
+    assert 'wr.classList.toggle("m-stage-empty", empty);' in STAGE
+    assert 'sp.classList.toggle("m-no-stage", empty);' in STAGE
 
 
 def test_divider_is_a_line_not_a_pill():

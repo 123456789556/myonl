@@ -221,7 +221,7 @@ html.kb-open .m-sheet-body { bottom: var(--kb-h, 0px) !important; }
     width: 36px; height: 36px; display: flex; align-items: center; justify-content: center;
     border-radius: 4px; color: rgba(255,255,255,.82); font-size: 16px; user-select: none;
   }
-  .pv-rail .pv-btn:active { background: rgba(79,140,255,.3); color: #fff; }
+  .pv-rail .pv-btn:active { opacity: .8; }
   .pv-sep { height: 1px; margin: 3px 7px; background: rgba(255,255,255,.14); }
   /* 浮条挂在 .preview-wrap 上（previewWrap 每帧被 innerHTML 重写，挂不进去） */
   .preview-wrap.pv-rail-host { position: relative; }
@@ -234,7 +234,7 @@ html.kb-open .m-sheet-body { bottom: var(--kb-h, 0px) !important; }
     border: 1px solid var(--surface0); background: var(--mantle); color: var(--text);
     font-size: 13.5px; font-family: inherit; cursor: pointer;
   }
-  .m-top-preview:active { background: var(--surface0); }
+  .m-top-preview:active { opacity: .72; }
   /* 作品卡不挂实心「继续编辑」胶囊：整卡可点 + 右侧 › 足够表达"点它就进"（P193c）。 */
   .m-quick-item {
     min-height: 58px; background: transparent; border-color: var(--surface0);
@@ -272,8 +272,8 @@ html.kb-open .m-sheet-body { bottom: var(--kb-h, 0px) !important; }
   /* 舞台预览只是确认画面，不要占掉半屏 */
   /* 宽度必须显式给：这一列是 flex，`.sf-stage` 用 padding-bottom 百分比撑高度，
      宽度一塌高度就跟着变 0 —— 竖屏实测 wrap 是 0×96，画面那块直接消失。 */
-  #scenePage .sf-stage-wrap { width: 100%; max-width: 100%; box-sizing: border-box; max-height: 170px; }
-  #scenePage .sf-stage { max-height: 150px; }
+  #scenePage .sf-stage-wrap { width: 100%; max-width: 100%; box-sizing: border-box; }
+  #scenePage .sf-stage { max-height: none; padding-bottom: min(var(--sf-pad, 36%), 170px); }  /* P283：170 的顶落到 padding 上——max-height 管不住 padding，768 竖屏舞台 186 比 wrap 170 多出 16px 压住「台词」小标 */
   #scenePage .sf-stage-hint { display: none; }
   /* 还没选背景时舞台是空的（hint 又被藏了），整块会塌成一个点：
      台词卡顶上突然什么都没有，看不出这里本来该有画面。撑一块占位并把话说清楚。 */

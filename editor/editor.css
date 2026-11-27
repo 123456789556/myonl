@@ -1239,7 +1239,7 @@ html, body {
   background: transparent; border: 1px solid transparent; border-radius: var(--r-sm);
 }
 .menubar .mb-act:hover { background: var(--surface0); color: var(--text); border-color: var(--surface0); }
-.menubar .mb-act:active { background: var(--surface1); }
+.menubar .mb-act:active { opacity: .72; }
 :root[data-theme="light"] .menubar .mb-act { color: var(--subtext0); }
 
 /* ---- E9：编辑器三档模式 Level 1–3（状态在 editor_level.js，裁剪在这里） ---- */
@@ -1865,7 +1865,7 @@ input[type="color"] {
     background: #222a38; color: #cfe0ff; border: 1px solid #2f3a4d;
     font-size: 13px; font-family: "Consolas", "Courier New", monospace; cursor: pointer;
   }
-  .m-kb:active { background: #2b3648; }
+  .m-kb:active { filter: brightness(.9); }
   .m-kb.act { background: #4f8cff; border-color: #4f8cff; color: #fff;
     font-family: inherit; }
   /* 键盘弹起来时，浮动按钮和状态栏让位，别跟快捷条叠 */
@@ -1965,7 +1965,7 @@ input[type="color"] {
   background: var(--mantle); color: var(--subtext1); display: flex; align-items: center;
   justify-content: center; padding: 0; cursor: pointer;
 }
-.m-home-gear:active { background: var(--surface0); color: var(--text); }
+.m-home-gear:active { opacity: .72; }
 .m-home-list { flex: 1 1 auto; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
 .m-home-card {
   display: flex; flex-direction: column; gap: 8px; line-height: 1.45; width: 100%; text-align: left;
@@ -1973,7 +1973,7 @@ input[type="color"] {
   padding: 18px; margin-bottom: 0; color: var(--text); position: relative;
   font-family: inherit; cursor: pointer;
 }
-.m-home-card:active { background: var(--surface0); transform: scale(.995); }
+.m-home-card:active { transform: scale(.995); }
 .m-card-name { display: block; font-size: 16px; font-weight: 500; line-height: 1.4; }
 .m-card-meta { display: block; font-size: 12px; color: var(--subtext0); line-height: 1.5; }
 .m-card-go { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); color: var(--overlay0); font-size: 18px; }
@@ -2644,7 +2644,7 @@ input[type="color"] {
     color: var(--text); font-size: 14px; text-align: left; cursor: pointer;
     -webkit-tap-highlight-color: transparent;
   }
-  .m-group-row:active { background: var(--surface0); }
+  .m-group-row:active { opacity: .72; }
   .m-gr-name { flex: 0 0 auto; font-weight: 500; }
   .m-gr-val {
     flex: 1 1 auto; color: var(--subtext0); font-size: 12px;
@@ -2787,7 +2787,7 @@ input[type="color"] {
     background: rgba(255, 255, 255, .04); border-radius: 4px;
   }
   .m-group-row:active {
-    background: linear-gradient(90deg, rgba(79, 140, 255, .22), rgba(79, 140, 255, .06) 70%);
+    opacity: .72;
   }
 }
 
@@ -2913,11 +2913,11 @@ input[type="color"] {
     color: var(--subtext0); font-size: 14px; font-weight: 600;
     transition: background .16s, border-color .16s, color .16s;
   }
-  .m-modebar .m-mode.on {
-    background: rgba(79, 140, 255, .14); border-color: rgba(79, 140, 255, .5); color: #cfe0ff;
-  }
+  .m-modebar .m-mode.on { background: transparent; border-color: transparent;
+    color: var(--blue-ink); box-shadow: inset 0 -2px 0 var(--blue-ink); }
+  .m-modebar .m-mode:active { opacity: .8; }
   :root[data-theme="light"] .m-modebar .m-mode.on {
-    background: rgba(79, 140, 255, .1); color: #2b5fd0;
+    background: transparent; color: #2b5fd0;
   }
 
   /* 场景页：两栏 -> 一栏堆叠，一次只显示一页 */
@@ -2963,7 +2963,7 @@ input[type="color"] {
     display: block; width: 100%; text-align: left; height: 42px; padding: 0 12px;
     background: none; border: 0; color: var(--text); font-size: 14px; border-radius: 4px; cursor: pointer;
   }
-  .scene-page .scn-pop button:active { background: var(--surface0); }
+  .scene-page .scn-pop button:active { opacity: .72; }
 
   /* 表单：标签单独一行、控件满宽满高 —— 手指点得到 */
   .scene-page .scene-form { padding: 12px 13px calc(76px + env(safe-area-inset-bottom)); font-size: 14px; }
@@ -3227,7 +3227,7 @@ body.m-home-open .m-tabbar { display: none !important; }
   color: var(--subtext1); font-family: inherit; font-size: 12.5px;
   -webkit-tap-highlight-color: transparent;
 }
-.m-home-set:active { background: var(--surface0); color: var(--text); }
+.m-home-set:active { opacity: .72; }
 
 /* 列表段：作品卡按内容排，不留空白带 */
 /* P176：原来是 flex:0 0 auto —— 列表按内容高度，剩下的空间全留在它和动作区之间。
@@ -3283,7 +3283,7 @@ body.m-few-projects .m-home-side { margin-top: 0 !important; }
 }
 .m-quick-item b { font-size: 17px; line-height: 1; color: var(--blue-ink); font-weight: 600; }
 .m-quick-item span { font-size: 12.5px; color: var(--subtext1); }
-.m-quick-item:active { background: var(--surface0); }
+.m-quick-item:active { opacity: .72; }
 .m-quick-item:active b { color: var(--blue-ink); }
 
 .m-home-note {

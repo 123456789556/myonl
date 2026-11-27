@@ -1,16 +1,8 @@
-/* 演出指令面板 —— @voice / @cg / @fg / @camera / @transition 的参数表单（P273）
- *
- * 为什么单独一个文件：editor_scene.js 已经顶到 1207 行预算上限。
- *
- * 这几年这 5 条只能在源码里整行改：卡片视图给个中文名和一句摘要，
- * 想改 x= / alpha= / 秒数 就得切走去看语法。这个文件把参数拆成输入框。
- *
- * 契约：
- *   scan(line)        一行文本 → 对象（认不出返回 null，绝不吃掉别人的行）
- *   line(p)           对象 → 一行文本（缺省值不写进命令，保持原文干净）
- *   render(model, t)  只产出 DOM，不接管事件
- *   read(formEl, m)   从 DOM 取值，空名字的整条丢弃（等于删掉）
- *   fixVoices(lines)  @voice 必须紧跟台词：位置不对的搬到上一个台词后面，前面没有台词就丢掉并计数
+/* 演出指令面板 —— @voice/@cg/@fg/@camera/@transition/@anim 的参数表单（P273）。
+ * 单独成文件的原因：editor_scene.js 顶到 1207 行预算上限，塞不进去了。
+ * 契约：scan(line)→对象（认不出回 null）/ line(p)→一行（缺省值不写）/ render(model,t)→只产 DOM /
+ *       read(host,m)→取值（host 传单张 .sf-perf 卡也认）/ fixVoices(lines)→@voice 归位并计数。
+ * P283：输入/改选项即回显命令原文（以前只在增删卡时重画，改完参数下面那行还是旧字）。
  */
 (function () {
   "use strict";
@@ -23,8 +15,7 @@
   var LABEL = { voice: "配音", cg: "CG", fg: "前景", camera: "镜头", transition: "转场", anim: "补间" };
   var OPS = ["voice", "cg", "fg", "camera", "transition", "anim"];
 
-  // P274：@anim 的缓动曲线名字来自 engine/timeline.py（22 条），这里只给中文短标签，
-  // 写回源码永远是英文名 —— 用户看中文，剧本里存英文。
+  // P274：@anim 缓动名取自 engine/timeline.py（22 条），这里只给中文短标签；写回源码永远是英文名
   var EASE_LABEL = {
     linear: "匀速", ease_in: "慢起", ease_out: "慢收", none: "直达",
     ease_in_quad: "二次·慢起", ease_out_quad: "二次·慢收", ease_in_out_quad: "二次·慢起慢收",
@@ -254,7 +245,7 @@
   function read(host, model) {
     var out = [];
     model.perf = model.perf || [];
-    var els = host.querySelectorAll(".sf-perf");
+    var els = (host.matches && host.matches(".sf-perf")) ? [host] : host.querySelectorAll(".sf-perf");
     for (var i = 0; i < els.length; i++) {
       var el = els[i];
       var idx = parseInt(el.getAttribute("data-i"), 10);
@@ -304,6 +295,15 @@
     }
     return out;
   }
+
+  // P283：改参数 → 命令原文马上跟着变（读的是这张卡自己的 DOM，所以不用重画整块面板）
+  function refresh(card) {
+    var p = read(card, { perf: [] })[0], box = card.querySelector(".sf-pcmd");
+    if (box) box.textContent = p ? line(p) : "";
+  }
+  function onEdit(ev) { var c = ev.target && ev.target.closest && ev.target.closest(".sf-perf"); if (c) refresh(c); }
+  // node 里跑这份文件做契约测试时没有 document，所以监听只挂在浏览器里
+  if (typeof document !== "undefined") { document.addEventListener("input", onEdit, true); document.addEventListener("change", onEdit, true); }
 
   // ---------- @voice 归位 ----------
   // 归位规则：每条配音挂到它最近的台词上（先看前一句，前面没有就挂到后面第一句）；

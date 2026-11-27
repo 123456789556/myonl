@@ -32,7 +32,7 @@ html.m-shell.m-wide .menubar .menu-item[data-menu="file"],
 html.m-shell.m-wide #mTopPreview { min-width: 36px; padding: 0 8px; text-align: center; }
 /* 作品名可点改名：给一点可点的暗示，但不加文字 */
 html.m-shell .m-title2 { cursor: pointer; text-decoration: underline dotted transparent; }
-html.m-shell .m-title2:active { text-decoration-color: var(--surface2); }
+html.m-shell .m-title2:active { opacity: .8; }
 
 /* 查找浮层贴顶是错的：状态栏时间会压在输入框上 */
 html.m-shell #mlRoot {
@@ -65,17 +65,18 @@ html.m-shell.m-wide .center-page {
 }
 .p202-box h4 { margin: 0 0 10px; font-size: 15px; font-weight: 600; color: var(--text); }
 .p202-in {
-  width: 100%; height: 42px; box-sizing: border-box; padding: 0 12px;
-  border: 1px solid var(--surface1); border-radius: 4px; background: var(--mantle);
-  color: var(--text); font-size: 15px; font-family: inherit;
+  width: 100%; height: 44px !important; box-sizing: border-box; padding: 0 2px !important;
+  border: 0 !important; border-bottom: 1px solid var(--surface1) !important; border-radius: 0 !important;
+  background: transparent !important; color: var(--text); font-size: 16px; font-family: inherit;
 }
-.p202-row { display: flex; gap: 8px; margin-top: 12px; }
+.p202-in:focus { outline: none; border-bottom-color: var(--blue-ink) !important; box-shadow: none !important; }
+.p202-row { display: flex; justify-content: space-between; gap: 8px; margin-top: 14px; }
 .p202-row button {
-  flex: 1 1 0; height: 40px; border-radius: 4px; font-size: 14.5px;
+  flex: 0 0 auto; height: 40px; padding: 0 12px; border-radius: 4px; font-size: 15px;
   font-family: inherit; cursor: pointer; white-space: nowrap;
 }
-.p202-cancel { border: 1px solid var(--surface1); background: var(--mantle); color: var(--subtext0); }
-.p202-ok { border: none; background: var(--blue-ink); color: #fff; font-weight: 600; }
+.p202-cancel { border: 0; background: transparent; color: var(--subtext0); }
+.p202-ok { border: 0; background: transparent; color: var(--blue-ink); font-weight: 600; }
 
 /* ===== P203 作品卡「⋯」/ 垃圾箱 / 素材库 / 教程两版 =====
    卡从 <button> 改成 <div>（button 里不能再套 button），所以这里把原来靠
@@ -93,7 +94,7 @@ html.m-shell .m-card-more {
   font-size: 19px; line-height: 1; font-family: inherit; cursor: pointer;
   display: flex; align-items: center; justify-content: center;
 }
-html.m-shell .m-card-more:active { background: var(--surface0); }
+html.m-shell .m-card-more:active { opacity: .72; }
 /* 页头垃圾桶：home.css 给 .m-home-find 定了 display:flex，会把 hidden 属性顶掉 */
 html.m-shell .m-home-find[hidden] { display: none; }
 html.m-shell .m-home-bin { margin-left: 8px; }
@@ -116,7 +117,7 @@ html.m-shell .m-home-hid { flex: 1 1 auto; min-width: 0; }
   margin-bottom: 6px; background: var(--mantle); color: var(--text); text-align: center;
   font-size: 15.5px; font-family: inherit; cursor: pointer;
 }
-.m-more-row:active { filter: brightness(.95); }
+.m-more-row:active { opacity: .72; }
 .m-more-danger { color: var(--red); border-color: rgba(224, 85, 85, .35); }
 .m-more-plain { background: transparent; border-color: transparent; color: var(--subtext0); }
 
@@ -326,7 +327,7 @@ html.m-shell .m-home-card.m-card-sel::after {
   width: 26px; height: 26px; flex: 0 0 auto; padding: 0; border: 0; border-radius: 4px;
   background: transparent; color: var(--overlay0); font-size: 14px; line-height: 1; cursor: pointer;
 }
-.m-profile-pen:active { background: var(--surface0); }
+.m-profile-pen:active { opacity: .72; }
 /* ===== P206 导出页：体积先摆出来，两条路一条条排（发给别人 / 留后路） ===== */
 .m-exp-size { flex: 0 0 auto; padding: 4px 18px 14px; font-size: 13px; line-height: 1.5; color: var(--subtext0); }
 .m-exp-sec { margin: 10px 0 8px; font-size: 12.5px; color: var(--overlay0); }
@@ -346,7 +347,7 @@ html.m-shell .m-home-card.m-card-sel::after {
 .m-exp-b b { font-size: 14.5px; font-weight: 600; }
 .m-exp-b span { font-size: 12px; color: var(--subtext0); line-height: 1.5; }
 .m-exp-row em { font-style: normal; color: var(--overlay0); font-size: 15px; }
-.m-exp-row:active { background: var(--surface0); }
+.m-exp-row:active { opacity: .72; }
 
 /* ===== P209 设置页「存储方式 / 数据位置」可点进去，子页左上 ‹ 回来 ===== */
 html.m-shell .m-set-row.m-set-link {
@@ -523,7 +524,7 @@ html.m-shell #sceneClose::before, html.m-shell #cpClose::before, html.m-shell #c
 }
 @media (hover: none) and (pointer: coarse) {
   html.m-shell #sceneClose:active, html.m-shell #cpClose:active, html.m-shell #charClose:active {
-    background: var(--surface0) !important;
+    opacity: .7;
   }
 }
 
@@ -573,7 +574,7 @@ html.m-shell .m-note-row {
   display: flex; align-items: center; gap: 10px;
   padding: 12px 14px; border-bottom: 1px solid var(--surface0);
 }
-html.m-shell .m-note-row:active { background: var(--surface0); }
+html.m-shell .m-note-row:active { opacity: .72; }
 html.m-shell .m-note-b { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 html.m-shell .m-note-b b {
   font-size: 14px; font-weight: 600; color: var(--text);
@@ -631,3 +632,18 @@ html.m-shell .snap-panel {
   background: #0c111a !important;
   padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)) !important;
 }
+
+/* P284：平板竖屏（768×1024 这一类）—— 模式栏以前横跨整屏，左边压在流程图顶上，
+   看着像一条浮在左栏上方的横条。这里把它交给右栏，左栏顶到顶栏下面自己长高，
+   右栏内容仍从模式栏下沿开始（scene-body 上提 54、form 再下压 54，两者抵消）。 */
+@media (min-width: 700px) and (min-height: 700px) and (orientation: portrait) {
+  html.m-shell #scenePage .m-modebar { margin-left: var(--m-rail, 232px); }
+  html.m-shell #scenePage .scene-body { margin-top: -54px; }
+  html.m-shell #scenePage #sceneForm { margin-top: 54px; }
+  /* 舞台在右栏，收起舞台那颗 × 也要 anchor 回舞台左上角（原来锚在整页，跑到左栏顶去了） */
+  html.m-shell #scenePage #sceneForm > .sf-stage-wrap { position: relative; top: 0; }
+}
+
+/* P284：安卓 WebView 默认给每个能点的元素盖一层灰（tap-highlight），点一下整块变色闪一下。
+   全站关掉它，按压反馈只由元素自己的 :active 给（透明度 / 轻微缩放，不铺底色）。 */
+html.m-shell, html.m-shell * { -webkit-tap-highlight-color: transparent; }

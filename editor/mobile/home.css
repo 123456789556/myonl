@@ -23,7 +23,7 @@
   border: 1px solid var(--surface0); background: var(--mantle); color: var(--subtext1);
   -webkit-tap-highlight-color: transparent;
 }
-.m-home-find:active { background: var(--surface0); color: var(--text); }
+.m-home-find:active { opacity: .72; }
 .m-home-findbox { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; }
 .m-home-findbox[hidden] { display: none !important; }
 .m-home-findbox input {
@@ -58,7 +58,7 @@ body.m-has-projects .m-home-list { flex: 1 1 auto !important; }
 
 /* 只有一个作品时列表末尾那张虚线卡 */
 .m-card-ghost { border-style: dashed; background: transparent; }
-.m-card-ghost:active { background: var(--mantle); }
+.m-card-ghost:active { opacity: .72; }
 .m-card-ghost .m-card-name { color: var(--subtext1); font-weight: 500; }
 
 /* 「更早」的作品缩略图收小一点：一屏多露两条，但还点得开 */
@@ -76,7 +76,7 @@ body.m-has-projects .m-home-list { flex: 1 1 auto !important; }
   box-shadow: none;
 }
 .m-nav-main-ic svg { width: 18px; height: 18px; stroke: #fff; }
-.m-nav-item.m-nav-main:active .m-nav-main-ic { filter: brightness(.92); }
+.m-nav-item.m-nav-main:active .m-nav-main-ic { opacity: .72; }
 .m-nav-item.m-nav-main span:last-child { margin-top: 2px; }
 
 /* ---------------- 横屏（平板 / 横过来的手机）：左列表 + 右详情 ----------------

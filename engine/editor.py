@@ -756,6 +756,7 @@ class _EditorHandler(BaseHTTPRequestHandler):
         ("GET", "/editor_pro.js"): "_serve_pro_js",
         # 场景视图（可视化编辑）：独立模块，源码/场景互不覆盖
         ("GET", "/editor_scene.js"): "_serve_scene_js",
+        ("GET", "/editor_scene_stage.js"): "_serve_scene_stage_js",
         ("GET", "/editor_strip.js"): "_serve_js", ("GET", "/editor_perf.js"): "_serve_js", ("GET", "/editor_setup.js"): "_serve_js",  # 预算不允许涨行，转发合并一行
         ("GET", "/asset_thumb.js"): "_serve_js", ("GET", "/gal_offline_seed.js"): "_serve_js",
         ("GET", "/ui_polish.js"): "_serve_js",
@@ -1105,6 +1106,9 @@ class _EditorHandler(BaseHTTPRequestHandler):
 
     def _serve_scene_js(self, parsed=None) -> None:
         self._serve_editor_file("editor_scene.js", "application/javascript; charset=utf-8")
+
+    def _serve_scene_stage_js(self, parsed=None) -> None:
+        self._serve_editor_file("editor_scene_stage.js", "application/javascript; charset=utf-8")
 
     def _serve_level_js(self, parsed=None) -> None:
         self._serve_editor_file("editor_level.js", "application/javascript; charset=utf-8")
