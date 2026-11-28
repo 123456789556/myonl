@@ -2,7 +2,7 @@ name: 安卓 APK
 
 # 自建 WebView 壳 + 固定签名，不依赖 node / 第三方壳框架。
 # 触发：Actions 页面手动跑，或推版本 tag。
-# 新版本线 tag = v + 四段版本号（v001.000.000.000）；apk-* 留着兼容旧包与旧链接。
+# 新版本线 tag = v + 四段版本号（v001.000.000.001）；apk-* 留着兼容旧包与旧链接。
 on:
   workflow_dispatch:
   push:
@@ -71,7 +71,7 @@ jobs:
 
       - name: 推出版本号（tag 走四段映射；手动/分支构建走运行号）
         run: |
-          # 新版本线：tag = v + 四段版本号（v001.000.000.000）。
+          # 新版本线：tag = v + 四段版本号（v001.000.000.001）。
           # versionCode = b*1000000 + c*1000 + d + 1（a 段不参与，+1 给起点留位）；不是 v 开头的 tag（apk-xx 之类）退回运行号。
           RAW="$GITHUB_REF_NAME"
           VER="${RAW#v}"

@@ -4,12 +4,14 @@
 以前非 tag 触发不注入版本，gradle 兜底恒为 1，每个手动包系统都当同一版。
 本机不跑 Gradle/CI，这里守工作流脚本与 gradle 兜底口径。
 
-新版本线（四段补零）：tag 发版路径 versionCode = b*1000000 + c*1000 + d（a 段不参与）。
+新版本线（四段补零）：tag 发版路径 versionCode = b*1000000 + c*1000 + d + 1（a 段不参与）。
 """
 import re
 from pathlib import Path
 
 import pytest
+
+from engine._version import VERSION, version_code
 
 pytestmark = [pytest.mark.unit]
 
@@ -36,9 +38,10 @@ def test_tag_path_keeps_mapping_code():
 
 def test_gradle_fallback_still_safe_when_env_missing():
     gradle = GRADLE.read_text(encoding="utf-8")
-    # 本地裸跑没有 CI 环境变量时仍要有兜底，不能直接崩
+    # 本地裸跑没有 CI 环境变量时仍要有兜底，不能直接崩；兜底必须跟当前版本真源同号
     assert 'MYONL_VERSION_CODE' in gradle
-    assert '?: "1"' in gradle
+    assert f'?: "{version_code(VERSION)}"' in gradle
+    assert f'MYONL_VERSION_NAME") ?: "{VERSION}"' in gradle
 
 
 def test_version_code_formula_matches_python_reference():

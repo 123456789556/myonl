@@ -2,7 +2,7 @@
 """P290：四段补零版本线契约。
 
 口径（见 docs/版本号规则-总纲.md）：
-  - 格式 `NNN.NNN.NNN.NNN`，四段三位补零，起点 `001.000.000.000`；
+  - 格式 `NNN.NNN.NNN.NNN`，四段三位补零；`001.000.000.000` 是未发布占位，首个公开发布 `001.000.000.001`；
   - 小改 d 段 +1，大改 +5，满 1000 进位到高位（997+5 → 001.000.001.002）；
   - tag = `v` + 原文；产物名 `MYONL-<版本>.apk` / `MYONL-<版本>-editor-win.zip`（不带 v）；
   - versionCode = `b*1000000 + c*1000 + d + 1`（a 段不参与），上限 2100000000。
@@ -27,8 +27,8 @@ from engine._version import (
 pytestmark = [pytest.mark.unit]
 
 
-def test_起点格式是四段三位补零():
-    assert VERSION == "001.000.000.000"
+def test_当前版本是首个公开发布版():
+    assert VERSION == "001.000.000.001"
     assert format_version(*parse(VERSION)) == VERSION
 
 
@@ -73,8 +73,8 @@ def test_tag名是v加原文():
 
 
 def test_产物名不带v():
-    assert f"MYONL-{VERSION}.apk" == "MYONL-001.000.000.000.apk"
-    assert f"MYONL-{VERSION}-editor-win.zip" == "MYONL-001.000.000.000-editor-win.zip"
+    assert f"MYONL-{VERSION}.apk" == "MYONL-001.000.000.001.apk"
+    assert f"MYONL-{VERSION}-editor-win.zip" == "MYONL-001.000.000.001-editor-win.zip"
 
 
 def test_versionCode映射():
