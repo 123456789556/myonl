@@ -88,6 +88,7 @@
      也没法把数字变量改成字符串；值必须有限、绝对值 ≤ 1e9；一次最多 32 个。 */
   const MINIGAME_VARS_MAX = 32;
   const MINIGAME_VAR_LIMIT = 1e9;
+  const MINIGAME_STR_MAX = 64;                       // P302：字符串变量的上限（一个字两个字节也不算错，按字符数算）
   const MINIGAME_VAR_NAME = /^[^\s{}\[\].]{1,24}$/;   // 不许空、不许空白/花括号/下标/点
   const MINIGAME_BAD_NAMES = ["__proto__", "constructor", "prototype"];
 
@@ -102,12 +103,32 @@
       if (!Object.prototype.hasOwnProperty.call(vars, k)) {
         rejected.push({key: k, why: "剧本里没有这个变量（先 @set " + k + " 一次）"}); continue;
       }
-      if (typeof vars[k] !== "number") {
-        rejected.push({key: k, why: "这个变量不是数字，不收字符串/布尔"}); continue;
-      }
-      const v = Number(raw[key]);
-      if (typeof raw[key] === "boolean" || !isFinite(v) || Math.abs(v) > MINIGAME_VAR_LIMIT) {
-        rejected.push({key: k, why: "值必须是 ±" + MINIGAME_VAR_LIMIT + " 以内的数字"}); continue;
+      // P302：数字变量只收数字、字符串变量只收字符串 —— 类型不许被小游戏改掉，
+      // 不然 `@if 分数 > 3` 会因为「分数」变字符串而静默走错分支。
+      const cur = vars[k];
+      let v;
+      if (typeof cur === "string") {
+        if (typeof raw[key] !== "string") {
+          rejected.push({key: k, why: "这个变量是字符串，只收字符串"}); continue;
+        }
+        v = raw[key];
+        if (v.length > MINIGAME_STR_MAX) {
+          rejected.push({key: k, why: "字符串最长 " + MINIGAME_STR_MAX + " 个字"}); continue;
+        }
+        if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(v)) {
+          rejected.push({key: k, why: "字符串里有控制字符"}); continue;
+        }
+      } else {
+        if (typeof cur !== "number") {
+          rejected.push({key: k, why: "这个变量不是数字，不收字符串/布尔"}); continue;
+        }
+        if (typeof raw[key] === "boolean" || typeof raw[key] !== "number") {
+          rejected.push({key: k, why: "这个变量是数字，只收数字"}); continue;
+        }
+        v = Number(raw[key]);
+        if (!isFinite(v) || Math.abs(v) > MINIGAME_VAR_LIMIT) {
+          rejected.push({key: k, why: "值必须是 ±" + MINIGAME_VAR_LIMIT + " 以内的数字"}); continue;
+        }
       }
       if (applied.length >= MINIGAME_VARS_MAX) {
         rejected.push({key: k, why: "一次最多写 " + MINIGAME_VARS_MAX + " 个变量"}); continue;
@@ -131,6 +152,10 @@
       const k = String(key);
       if (!MINIGAME_VAR_NAME.test(k) || MINIGAME_BAD_NAMES.indexOf(k) >= 0) continue;
       const v = vars[k];
+      if (typeof v === "string") {
+        if (v.length > MINIGAME_STR_MAX) continue;
+        out[k] = v; n++; continue;
+      }
       if (typeof v !== "number" || !isFinite(v) || Math.abs(v) > MINIGAME_VAR_LIMIT) continue;
       out[k] = v; n++;
     }

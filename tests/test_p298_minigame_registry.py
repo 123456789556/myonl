@@ -179,7 +179,8 @@ def test_title_is_saved_and_falls_back_to_name(server):
 def test_menu_and_panel_are_wired():
     src = (__import__("pathlib").Path(__file__).resolve().parents[1]
            / "editor" / "editor_shell.js").read_text(encoding="utf-8")
-    assert "小游戏（外链 / 文件入口）" in src, "菜单里得有这一项，不然等于没做"
+    assert "更多…（进阶）" in src, "一级菜单只留「更多…」，小游戏收在二级里"
+    assert "小游戏（剧本里嵌 HTML5）" in src
     assert "function openMinigameDialog" in src
     assert 'fetch("/api/minigames"' in src and 'method: "POST"' in src
     assert 'action: "remove"' in src and 'action: "add"' in src
@@ -187,14 +188,21 @@ def test_menu_and_panel_are_wired():
     assert "mgRegTitle" in src, "标题可以不填，但输入框得在（不然名字就只能当标题）"
 
 
-def test_menu_item_sits_in_file_menu():
-    """手机壳把整个菜单栏收成了一颗「菜单」，点的就是 file 那一组。
-    这一项若只放在「视图」里，手机上永远摸不到。"""
+def test_menu_item_is_one_level_deeper():
+    """P302：用户要求「小游戏藏深一点」。手机壳把整个菜单栏收成了一颗「菜单」，
+    点的就是 file 那一组，所以「更多…」必须在 file 里；小游戏本体挪到 fileMore，
+    一级菜单不许再出现「小游戏」三个字。"""
     src = (__import__("pathlib").Path(__file__).resolve().parents[1]
            / "editor" / "editor_shell.js").read_text(encoding="utf-8")
     file_start = src.index("    file: [")
     file_end = src.index("    edit: [")
-    assert "小游戏（外链 / 文件入口）" in src[file_start:file_end]
+    assert "更多…（进阶）" in src[file_start:file_end]
+    import re
+    assert not re.search(r'label:\s*"小游戏', src[file_start:file_end]), "一级菜单还露着小游戏"
+    more_start = src.index("    fileMore: [")
+    more_end = src.index("    ]", more_start)
+    assert "小游戏（剧本里嵌 HTML5）" in src[more_start:more_end]
+    assert 'if (key === "fileMore") return;' in src, "命令面板不该直接列出二级项"
 
 
 # ---------- 4：手机端离线内核 ----------

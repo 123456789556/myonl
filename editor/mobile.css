@@ -165,6 +165,13 @@
 }
 .m-home-gear:active { opacity: .72; }
 .m-home-list { flex: 1 1 auto; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+/* P304 下拉刷新提示：一行小字，不铺底、不描边。只在拉的时候浮出来，平时完全不吃位置。 */
+.m-pull-hint {
+  position: absolute; left: 0; right: 0; top: 0; height: 22px; line-height: 22px;
+  text-align: center; font-size: 12px; color: var(--subtext0);
+  opacity: 0; pointer-events: none; transform: translateY(-26px);
+  transition: opacity .16s ease; will-change: transform;
+}
 .m-home-card {
   display: flex; flex-direction: column; gap: 8px; line-height: 1.45; width: 100%; text-align: left;
   background: var(--mantle); border: 1px solid var(--surface0); border-radius: 8px;

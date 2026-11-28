@@ -33,9 +33,10 @@ def _init(vars_obj, extra=None):
     return json.loads(out.stdout)
 
 
-def test_only_numeric_legal_vars_are_sent():
-    got = _init({"分数": 3, "名字": "阿", "坏 名": 1, "翻倍": 2.5})
-    assert got == {"分数": 3, "翻倍": 2.5}, "字符串变量和非法名字都不发"
+def test_only_legal_vars_are_sent():
+    # P302 起字符串也发（长度 ≤64），数组/对象仍然不发
+    got = _init({"分数": 3, "名字": "阿", "坏 名": 1, "翻倍": 2.5, "列表": [1]})
+    assert got == {"分数": 3, "名字": "阿", "翻倍": 2.5}, "数组和非法名字不发"
 
 
 def test_proto_keys_and_huge_values_are_skipped():

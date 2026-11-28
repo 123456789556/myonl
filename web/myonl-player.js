@@ -2878,9 +2878,12 @@
       if (r.applied.length) {
         // P295 衔接：玩完把结果当场告诉玩家。这里不能走 notice() —— 那是设置面板里
         // 的一行字，游戏正文中没有面板，玩家根本看不见（P295 实测踩过）。
+        // 数字带正负号（「分数 +5」一眼看出涨没涨），字符串带等号（「名字 = 阿明」）
+        const fmtVar = (x) => (typeof x.value === "number"
+          ? x.key + " " + (x.value >= 0 ? "+" + x.value : String(x.value))
+          : x.key + " = " + x.value);
         state.mgToast = {
-          text: "小游戏结果：" + r.applied.map((x) => x.key + " " +
-            (x.value >= 0 ? "+" + x.value : String(x.value))).join("，"),
+          text: "小游戏结果：" + r.applied.map(fmtVar).join("，"),
           t0: performance.now(), dur: 2400,
         };
       }

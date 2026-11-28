@@ -162,6 +162,7 @@
         'enterkeyhint="search">' +
       '<button type="button" id="mHomeFindClear">取消</button>' +
     '</div>' +
+    '<div class="m-pull-hint" id="mPullHint" aria-hidden="true">下拉刷新</div>' +
     '<div class="m-home-list" id="mHomeList"></div>' +
     // P193d：横屏（平板 / 横过来的手机）右侧的「最近在改」详情。
     // 竖屏不显示（CSS 收掉）—— 竖屏一屏只放一个主角，列表就是主角。
@@ -1047,19 +1048,86 @@
     });
   }
 
-  fetch("/api/home").then(function (r) { return r.json(); }).then(function (res) {
-    if (!res.ok) throw new Error("读不到作品列表");
-    orient = res.orientation || "any";
-    render(res.projects || []);
-    // P260：删完落回收箱（标记由 editor_trash.delMany 写，读完即清）；刚删的东西得当场看得见。
-    if (localStorage.getItem("myonl:off:goto:v1") === "bin") { localStorage.removeItem("myonl:off:goto:v1"); if (window.MYONLTrash) window.MYONLTrash.openBin(); }
-  }).catch(function (e) {
-    var list = $("mHomeList");
-    if (list) list.innerHTML = '<div class="m-home-err">' + (e.message || "读不到作品列表") + '</div>' +
-      '<button type="button" class="m-home-card" id="mHomeSkip">还是直接进编辑器</button>';
-    var sk = $("mHomeSkip");
-    if (sk) sk.addEventListener("click", enterEditor);
-  });
+  // P304：作品列表是最常打开的页。之前只有杀进程重进才能看到别处新建的作品，
+  // 所以补一个下拉刷新 —— 只在下拉这个动作上接管，正常上滑一行都不碰。
+  var homeReload = null;
+  function loadHome(fromPull) {
+    return fetch("/api/home").then(function (r) { return r.json(); }).then(function (res) {
+      if (!res.ok) throw new Error("读不到作品列表");
+      orient = res.orientation || "any";
+      render(res.projects || []);
+      // P260：删完落回收箱（标记由 editor_trash.delMany 写，读完即清）；刚删的东西得当场看得见。
+      if (localStorage.getItem("myonl:off:goto:v1") === "bin") { localStorage.removeItem("myonl:off:goto:v1"); if (window.MYONLTrash) window.MYONLTrash.openBin(); }
+      return true;
+    }).catch(function (e) {
+      var list = $("mHomeList");
+      if (list) list.innerHTML = '<div class="m-home-err">' + (e.message || "读不到作品列表") + '</div>' +
+        '<button type="button" class="m-home-card" id="mHomeSkip">还是直接进编辑器</button>';
+      var sk = $("mHomeSkip");
+      if (sk) sk.addEventListener("click", enterEditor);
+      return false;
+    });
+  }
+  homeReload = loadHome;
+  loadHome(false);
+
+  // P304：下拉刷新本体。阈值 64px，跟手距离最多 72px（再拉也不动，省得把列表拽出屏）。
+  // 只在 scrollTop 为 0 的竖直单指下拉里接管；其他情况一律不 preventDefault，滚动照旧。
+  (function pullToRefresh() {
+    var list = $("mHomeList"), hint = $("mPullHint"), home = layer;
+    if (!list || !hint) return;
+    var TRIGGER = 64, MAX = 72, startY = 0, dy = 0, pulling = false, busy = false, doneTimer = 0;
+    function paintHint(d) {
+      hint.style.opacity = d > 0 ? "1" : "0";
+      hint.style.transform = "translateY(" + (d - 26) + "px)";
+      hint.textContent = d >= TRIGGER ? "松开刷新" : "下拉刷新";
+    }
+    function reset() {
+      pulling = false; dy = 0;
+      list.style.transition = "transform .2s cubic-bezier(.2,.9,.25,1)";
+      list.style.transform = "";
+      hint.style.opacity = "0";
+      setTimeout(function () { list.style.transition = ""; }, 200);
+    }
+    list.addEventListener("touchstart", function (e) {
+      if (busy || pulling || e.touches.length !== 1 || list.scrollTop > 0) return;
+      // 提示条锚到列表头顶：.m-home 是 fixed，hint 的 offsetParent 就是它
+      if (home) hint.style.top = (list.getBoundingClientRect().top - home.getBoundingClientRect().top - 22) + "px";
+      startY = e.touches[0].clientY; dy = 0; pulling = true;
+    }, { passive: true });
+    list.addEventListener("touchmove", function (e) {
+      if (!pulling || busy) return;
+      dy = e.touches[0].clientY - startY;
+      // 往上滑 / 列表已经不在顶 —— 立刻交还给滚动，不抢手势
+      if (dy <= 0 || list.scrollTop > 0) { if (dy <= 0) reset(); return; }
+      e.preventDefault();
+      var d = Math.min(MAX, dy * 0.7);
+      list.style.transition = "";
+      list.style.transform = "translateY(" + d + "px)";
+      paintHint(d);
+    }, { passive: false });
+    list.addEventListener("touchend", function () {
+      if (!pulling || busy) return;
+      var fire = dy * 0.7 >= TRIGGER;
+      pulling = false;
+      if (!fire) { reset(); return; }
+      busy = true;
+      hint.textContent = "正在刷新";
+      hint.style.opacity = "1";
+      if (navigator.vibrate) navigator.vibrate(8);   // 一次就够，别连发
+      clearTimeout(doneTimer);
+      homeReload(true).then(function (ok) {
+        busy = false;
+        hint.textContent = ok ? "已刷新" : "没刷新成功";
+        list.style.transition = "transform .2s cubic-bezier(.2,.9,.25,1)";
+        list.style.transform = "";
+        doneTimer = setTimeout(function () {
+          hint.style.opacity = "0";
+          hint.style.transform = "translateY(-26px)";
+        }, 1200);
+      });
+    });
+  })();
 
   // 搜作品：点放大镜展开输入框，打字就把卡片筛掉；「取消」收起并恢复全部。
   // 真过滤，不是摆个假框 —— 作品一多，这是第一个会用到的功能。

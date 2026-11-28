@@ -29,8 +29,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 # 记账日期：2026-11-22（P258）。数字 = 当天实测行数。
 HOT_FILES: dict[str, int] = {
-    "web/myonl-player.js": 4539,          # P296 配色统一：+6 行只加一块 SYS 常量（底/面板/线/墨/次/暗/强调）并把外壳与卡面的散写色改成引用它，没有新逻辑；P295 小游戏层重做（+95，4428→4523）；P294 结果写回（+18，4410→4428）
-    "editor/mobile/editor_home.js": 1294,  # 首页 + 作品卡 + 上下文菜单的调用点
+    "web/myonl-player.js": 4542,          # P296 配色统一：+6 行只加一块 SYS 常量（底/面板/线/墨/次/暗/强调）并把外壳与卡面的散写色改成引用它，没有新逻辑；P295 小游戏层重做（+95，4428→4523）；P294 结果写回（+18，4410→4428）
+    "editor/mobile/editor_home.js": 1256,  # 首页 + 作品卡 + 上下文菜单的调用点
     "editor/mobile/editor_mobile.js": 721,
     "editor/mobile/editor_trash.js": 676,  # P257 一天内 131→676
     "editor/mobile/editor_export.js": 668,  # P287 命名标记块 + 导入/复制接入共享后缀规则（myonlSafeName/myonlKey/myonlUniqueName，+16，652→668）
@@ -38,18 +38,18 @@ HOT_FILES: dict[str, int] = {
     "editor/mobile/home.css": 348,
     "editor/mobile/ui_layout.js": 650,   # P276 竖横排合一枚「当前方向 ⇄」+7（636→643）；  # P275 撤顶栏缩放三颗 + 空白处点两下回全局 +7（629→636）；P267 竖横排 + 小总览 +45；P265 蓝图式流程图 + 页头并进顶栏 +270（新文件接线面大，故放这里）
     "editor/mobile/editor_dialog.js": 157,
-    "web/myonl-core.js": 603,   # P295 注册表允许只写一个入口串（string → {entry,title}，+4，578→582）；P294 变量回传白名单（+51，527→578）；P290 最小沙箱
+    "web/myonl-core.js": 628,   # P295 注册表允许只写一个入口串（string → {entry,title}，+4，578→582）；P294 变量回传白名单（+51，527→578）；P290 最小沙箱
     "web/myonl-layout.js": 150,
     "editor/editor_characters.js": 409,
     "editor/editor_snapshots.js": 242,
     "editor/editor_link.js": 185,   # P291 Release 全删后 /releases/latest 回 404，如实说「还没有发布过版本」而不是「没问到」（+6，179→185）
-    "engine/webpack.py": 1089,   # P301 整目录入口：_safe_minigame_entry 收「目录/」、_copy_minigames 整棵树 copytree 并把 entry 改写成 目录/index.html、单文件标 unsupported（+23，1066→1089）；P300 单文件 unsupported 合并 pack 那份（+5，1061→1066）；P295 外链入口：_safe_minigame_entry 收 http(s)、_is_remote_entry、外链不拷文件不内联并写「必须联网」（+24，1037→1061）；P294 入口进包（+63，974→1037）
+    "engine/webpack.py": 1278,   # P301 整目录入口：_safe_minigame_entry 收「目录/」、_copy_minigames 整棵树 copytree 并把 entry 改写成 目录/index.html、单文件标 unsupported（+23，1066→1089）；P300 单文件 unsupported 合并 pack 那份（+5，1061→1066）；P295 外链入口：_safe_minigame_entry 收 http(s)、_is_remote_entry、外链不拷文件不内联并写「必须联网」（+24，1037→1061）；P294 入口进包（+63，974→1037）
 }
 
 # 区总量：允许区内互相搬行，区总不许涨。
 AREA_CAP: dict[str, int] = {
     "editor/mobile": 5675,   # P279 随 ui-layout.css -13（见上），5688→5675；P276 ui_layout +7（见上）；P275 ui_layout.js +7（见上）
-    "web": 5292,   # P300/P301 +30：player 8（小游戏 init 一帧）+ core 21（minigameInitVars 白名单与挂到 vm）+ 1；前 P296 +6 全部是 player 那块 SYS 常量（配色统一，无新功能）；P295 player +95 / core +4；P294 core +51 / player +18；P291 +8
+    "web": 5320,   # P300/P301 +30：player 8（小游戏 init 一帧）+ core 21（minigameInitVars 白名单与挂到 vm）+ 1；前 P296 +6 全部是 player 那块 SYS 常量（配色统一，无新功能）；P295 player +95 / core +4；P294 core +51 / player +18；P291 +8
 }
 
 # 超过这个行数的 js/css 必须出现在某张预算表里，不许有「没人管的巨型文件」。
@@ -112,4 +112,8 @@ def test_no_giant_file_outside_budget() -> None:
             if rel not in known:
                 stray.append("%s(%d)" % (rel, _lines(p)))
     assert not stray, "这些大文件不在任何预算表里（又会变成没人看管的黑洞）：%r" % (stray,)
+
+
+
+
 

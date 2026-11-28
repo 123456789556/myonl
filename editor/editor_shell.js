@@ -380,8 +380,9 @@
       { label: "换作品（切到另一部工程）", action: () => window.__openProjectSwitch && window.__openProjectSwitch() },
       { label: "保存", shortcut: "Ctrl+S", action: () => $("btnSave").click() },
       { label: "新建章节", action: () => $("btnNewChapter").click() },
-      // P298：放在「文件」里 —— 手机壳把整个菜单栏收成了一颗「菜单」，只有 file 那一组在手机上点得到
-      { label: "小游戏（外链 / 文件入口）", action: openMinigameDialog },
+      // P302：小游戏不是主线功能（作品里九成用不到），放进「更多」二级菜单，
+      // 一级菜单不再露这个词；手机壳只收 file 一组，所以「更多」必须在 file 里。
+      { label: "更多…（进阶）", keepOpen: true, action: () => openMenu(_menuBtn, "fileMore") },
       { label: "打包发布", shortcut: "Ctrl+P", action: () => $("btnPack").click() },
       { label: "导出一个 HTML（手机能直接打开）", action: exportSingleHtml },
       { label: "打成 APK（能直接装到手机上）", action: exportApk },
@@ -414,6 +415,12 @@
     run: [
       { label: "运行游戏", shortcut: "F5", action: () => $("btnRun").click() },
     ],
+    // P302：二级菜单。小游戏这类「偶尔才用、一用就要填路径」的东西放这里，
+    // 一级菜单不被它占位，也不至于藏到找不着。
+    fileMore: [
+      { label: "‹ 返回上一层", keepOpen: true, action: () => openMenu(_menuBtn, "file") },
+      { label: "小游戏（剧本里嵌 HTML5）", action: openMinigameDialog },
+    ],
     help: [
       { label: "教程 / 说明书", shortcut: "F1", action: () => toggleHelp() },
       { label: "新手引导", action: () => $("btnGuide").click() },
@@ -444,7 +451,9 @@
     return !item.minLevel || _levelNow() >= item.minLevel;
   }
 
+  let _menuBtn = null;   // P302：二级菜单要沿用同一个按钮定位，不然下拉会飘
   function openMenu(btn, key) {
+    _menuBtn = btn;
     document.querySelectorAll(".menu-item").forEach(m => m.classList.remove("active"));
     btn.classList.add("active");
     const items = (MENUS[key] || []).filter(_menuVisible);
@@ -455,8 +464,18 @@
     const rect = btn.getBoundingClientRect();
     dropdown.style.left = rect.left + "px";
     dropdown.classList.add("open");
+    // P302：窄屏上锚在右边那颗「菜单」上会整块溢出屏外（二级项最长的一句被截断），
+    // 打开之后按真实宽度夹一次，右边永远留 8px。
+    const w = dropdown.offsetWidth || 180;
+    dropdown.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - w - 8)) + "px";
     dropdown.querySelectorAll(".menu-dd-item").forEach((el, i) => {
-      el.addEventListener("click", () => { items[i].action(); closeMenu(); });
+      // P302：跳到二级菜单的项不能顺手 closeMenu —— 它开着，关了就白跳了；
+      // 还要挡住冒泡，否则 document 上的 closeMenu 会在下一拍把它关掉（实测踩过）。
+      el.addEventListener("click", (e) => {
+        e.stopPropagation();
+        items[i].action();
+        if (!items[i].keepOpen) closeMenu();
+      });
     });
   }
   function closeMenu() {
@@ -472,7 +491,10 @@
   let _cmdSel = 0;
   function _flattenCmds() {
     const flat = [];
-    Object.values(MENUS).forEach(arr => arr.filter(_menuVisible).forEach(it => flat.push(it)));
+    Object.entries(MENUS).forEach(([key, arr]) => {
+      if (key === "fileMore") return;   // 二级菜单只从「更多…」进，命令面板不直接列
+      arr.filter(_menuVisible).forEach(it => flat.push(it));
+    });
     return flat;
   }
   function _fuzzyMatch(text, q) {

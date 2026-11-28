@@ -137,13 +137,14 @@ def test_no_vars_keeps_original_branch():
 
 
 def test_whitelist_rejects_unknown_and_non_numeric():
-    r = _pure({"分数": 7, "新变量": 1, "名字": "阿", "分数2": True},
+    # P302 起字符串变量也收，但只收字符串：这里给「名字」塞数字，必须拒
+    r = _pure({"分数": 7, "新变量": 1, "名字": 123, "分数2": True},
               {"分数": 0, "名字": "阿"})
     keys = [x["key"] for x in r["r"]["applied"]]
-    assert keys == ["分数"], "只该写已声明且当前是数字的变量"
+    assert keys == ["分数"], "只该写已声明且类型对得上的变量"
     why = {x["key"]: x["why"] for x in r["r"]["rejected"]}
     assert "剧本里没有这个变量" in why["新变量"]
-    assert "不是数字" in why["名字"]
+    assert "字符串，只收字符串" in why["名字"]
     assert "剧本里没有这个变量" in why["分数2"]
     assert r["vars"]["分数"] == 7
 
