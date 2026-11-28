@@ -230,11 +230,11 @@ body.m-has-projects .m-home-list { flex: 1 1 auto !important; }
   /* grid 子项默认 min-height:auto，内容一高就顶出视口；给它可收缩 */
   html.m-shell .m-home-list > .m-home-card { min-width: 0; margin-bottom: 0 !important; }
 }
-
 /* P309：换封面页（3 列素材格 + 封面预览） */
 .m-cover-hero{width:100%;aspect-ratio:16/9;border-radius:10px;background:var(--crust,#1b1b26) center/cover no-repeat;border:1px solid var(--surface0);margin:0 0 10px}
 .m-cover-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:0 0 18px}
 .m-cover-cell{width:100%;height:auto;display:block;align-self:start;aspect-ratio:1/1;border-radius:8px;border:1px solid var(--surface0);background:var(--crust,#1b1b26) center/cover no-repeat;position:relative;padding:0;overflow:hidden}
 .m-cover-cell.on{outline:2px solid var(--blue-ink,#0e639c);outline-offset:-2px}
+.m-cover-cell.on::after{content:"当前";position:absolute;top:4px;right:4px;font-size:10px;line-height:1.5;padding:0 5px;border-radius:4px;background:var(--blue-ink,#0e639c);color:#fff}
 .m-cover-cell span{position:absolute;left:0;right:0;bottom:0;font-size:10px;line-height:1.3;padding:2px 4px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.72));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .m-cover-empty{grid-column:1/-1;color:var(--overlay0,#7f849c);font-size:12px;padding:10px 0}

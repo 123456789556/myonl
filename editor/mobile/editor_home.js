@@ -275,8 +275,8 @@
       });
     } catch (e) {}
     if (!cur) cur = window.MYONLRefs.coverIn(lib, folder);   // 自动封面也标出当前那张
-    var grid = page.querySelector("#mCoverGrid");
-    if (!names.length) {
+    if (!p.cover) { var ab = page.querySelector("#mCoverAuto"); ab.disabled = true; ab.lastChild.textContent = "当前就是自动封面"; }
+    var grid = page.querySelector("#mCoverGrid"); if (!names.length) {
       var empty = document.createElement("div");
       empty.className = "m-cover-empty";
       empty.textContent = "素材库还没有图片；从相册选一张就会进来";
