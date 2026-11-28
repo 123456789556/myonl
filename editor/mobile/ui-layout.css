@@ -8,10 +8,14 @@ html.m-shell .menubar {
   flex-wrap: nowrap !important; overflow-x: clip;
   padding-top: max(var(--safe-top, 0px), env(safe-area-inset-top, 0px));
 }
-html.m-shell .menubar > *, html.m-shell .menubar .menu-item,
+/* P302：下拉菜单也是 .menubar 的子项，被下面的 44px 钉成一行高，10 项只看得到第一项；排除它 */
+html.m-shell .menubar > *:not(.menu-dropdown), html.m-shell .menubar .menu-item,
 html.m-shell .m-top-preview, html.m-shell #mHomeBack, html.m-shell #mFullscreen {
   flex: 0 0 auto !important; white-space: nowrap !important; height: 44px !important;
 }
+/* P302：手机上「菜单」贴着右边缘，下拉按左边距夹会跟宽度实测抢帧（实测左夹 174、
+   宽度下一帧涨到 216，右边界又顶到 390）。改成钉右边、左边自适应，永远留 8px */
+html.m-shell .menu-dropdown { left: auto !important; right: 8px; }
 /* P259：顶栏几颗原来两种底 —— 「‹ 作品」「菜单」是 surface0 灰块，「查找」「预览」是
    mantle 底 + 描边，一排里灰白混着。统一到 mantle，跟顶栏底色只差一档。 */
 html.m-shell .menubar #mHomeBack, html.m-shell .menubar .menu-item { background: var(--mantle) !important; }

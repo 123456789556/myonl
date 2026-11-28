@@ -462,12 +462,12 @@
       (it.shortcut ? `<span class="shortcut">${it.shortcut}</span>` : "") + `</div>`
     ).join("");
     const rect = btn.getBoundingClientRect();
-    dropdown.style.left = rect.left + "px";
+    dropdown.style.top = Math.round(rect.bottom) + "px"; dropdown.style.left = rect.left + "px";
     dropdown.classList.add("open");
-    // P302：窄屏上锚在右边那颗「菜单」上会整块溢出屏外（二级项最长的一句被截断），
-    // 打开之后按真实宽度夹一次，右边永远留 8px。
-    const w = dropdown.offsetWidth || 180;
-    dropdown.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - w - 8)) + "px";
+    // P302：窄屏锚右边缘会溢出屏外，按真实宽度夹一次；宽度下一帧才稳，再补一帧
+    const fit = () => { const w = dropdown.offsetWidth || 180;
+      dropdown.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - w - 8)) + "px"; };
+    fit(); requestAnimationFrame(fit);
     dropdown.querySelectorAll(".menu-dd-item").forEach((el, i) => {
       // P302：跳到二级菜单的项不能顺手 closeMenu —— 它开着，关了就白跳了；
       // 还要挡住冒泡，否则 document 上的 closeMenu 会在下一拍把它关掉（实测踩过）。

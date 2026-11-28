@@ -649,11 +649,11 @@ body.col-resizing { cursor: col-resize; user-select: none; }
 @media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.menu-item:hover { background: var(--surface0); }}}}
 .menu-item.active { background: var(--surface1); }
 .menu-dropdown {
-  position: absolute; top: 30px; left: 0; z-index: 500;
-  background: var(--base); border: 1px solid var(--surface1); border-radius: var(--r-md);
-  box-shadow: none; min-width: 200px; display: none;
-  padding: 6px 0;
-}
+  /* P302：手机顶栏是 72px 高、overflow 截断的横条，绝对定位的下拉只剩第一项可见 → 改视口定位 */
+  position: fixed; top: 0; left: 0; z-index: 500; border: 1px solid var(--surface1);
+  background: var(--base); border-radius: var(--r-md); box-shadow: none; min-width: 200px; display: none;
+  padding: 6px 0; max-height: min(70vh, 520px); max-width: calc(100vw - 16px);
+  overflow-y: auto; overscroll-behavior: contain; }
 .menu-dropdown.open { display: block; }
 .menu-dd-item {
   padding: 7px 16px; font-size: 13px; color: var(--text); cursor: pointer;
