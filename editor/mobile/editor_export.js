@@ -616,9 +616,8 @@
   function close() { if (el) { el.remove(); el = null; } }
 
   function paint(size) {
-    var mb = size < 0 ? 0 : size / 1048576;
     var sizeTxt = size < 0 ? "体积待算" :
-      ("现在约 " + fmtMB(size) + (mb > 30 ? " · 超过 30 MB，建议走 APK" : " · 能单文件发"));
+      ("现在约 " + fmtMB(size) + " · 体积不设上限，功能优先");
     var rows = ROWS.map(function (r, i) {
       var sec = "";
       if (i === 0) sec = '<div class="m-exp-sec">发给别人</div>';
@@ -655,9 +654,8 @@
     estimate().then(function (n) {
       var s = el && el.querySelector("#mExpSize");
       if (!s) return;
-      var mb = n < 0 ? 0 : n / 1048576;
       s.textContent = n < 0 ? "体积待算" :
-        ("现在约 " + fmtMB(n) + (mb > 30 ? " · 超过 30 MB，建议走 APK" : " · 能单文件发"));
+        ("现在约 " + fmtMB(n) + " · 体积不设上限，功能优先");
     });
   }
 

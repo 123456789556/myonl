@@ -4,7 +4,7 @@
 守护点：
 1. webpack.py 与 pack.js 阈值同为 40MB / 80MB，并各自给出 soft/hard 等级；
 2. editor.py 接口把告警文案 + 等级原样透传；
-3. 两条前端路径（UI 设计中心页、菜单壳层）都显示告警，硬线是强提示；
+3. 两条前端路径（UI 设计中心页、菜单壳层）都显示告警，超 80 MB 是强提示（只讲打开风险，不要求压小）；
 4. 离线打包（gal_offline.js）用打包器返回的体积/告警，不再自己拿字符串长度瞎算。
 
 本机无浏览器，前端只做源码断言；打包逻辑用 node 直接跑（没装 node 就跳过 JS 侧）。
@@ -49,6 +49,16 @@ def test_js_emits_warning_level():
     assert 'fileWarningLevel = "hard"' in js
     assert 'fileWarningLevel = "soft"' in js
     assert "fileWarningLevel: rep.fileWarningLevel" in js
+
+
+def test_体积告警不要求作者压小():
+    """P307 用户改口径：体积不设上限、功能优先。告警只讲载体事实，不许叫作者删素材。"""
+    py = _read("engine/webpack.py")
+    js = _read("engine/pack.js")
+    for bad in ("别再加素材", "建议删素材", "先缩图"):
+        assert bad not in py, bad
+        assert bad not in js, bad
+    assert "功能优先" in py and "功能优先" in js
 
 
 # ---------- 2：后端接口透传 ----------

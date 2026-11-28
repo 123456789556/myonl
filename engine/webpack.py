@@ -929,15 +929,15 @@ def build_single(project_root: str, out_file: str, *, title: str = "") -> dict:
     if size > FILE_HARD_WARN:
         file_warning_level = "hard"
         file_warning = (
-            f"单文件 {file_mb:.0f} MB，超过 {FILE_HARD_WARN // (1024 * 1024)} MB 硬线。"
-            f"手机要先把整个文件读进内存才显示第一句，这个体积大概率白屏或闪退。"
-            f"视频内联成 base64 会再胖约 37%，建议删素材，或者拆成多个章节包分开出。"
+            f"单文件 {file_mb:.0f} MB：这个量级浏览器很可能打不开。"
+            f"功能不砍、素材不压，改打 APK 更稳（APK 几百 MB 也能装，只是安装慢）。"
+            f"如果一定要单文件，得接受打开很慢或白屏的事实。"
         )
     elif size > FILE_SOFT_WARN:
         file_warning_level = "soft"
         file_warning = (
-            f"单文件 {file_mb:.0f} MB。低端机打开会明显慢一拍，还能用，但别再加素材了"
-            f"（视频内联成 base64 会再胖约 37%）。"
+            f"单文件 {file_mb:.0f} MB：低端机打开会慢。功能优先，不用为这条线删素材或缩图；"
+            f"嫌慢就改打 APK（视频内联成 base64 会再胖约 37%，这是事实不是配额）。"
         )
     else:
         file_warning_level = ""

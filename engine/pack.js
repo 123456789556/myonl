@@ -102,16 +102,17 @@
     });
     var fileMb = Math.round(bytes / (1024 * 1024) * 10) / 10;
     var fileWarning = "";
-    // 告警等级与电脑端 webpack.py 同一口径：soft=超 40MB 提醒，hard=超 80MB 硬线。
+    // 等级与电脑端 webpack.py 同口径；但文案不再要求作者缩素材：
+    // 功能优先，单文件太大就改打 APK（几百 MB 也能装）。
     var fileWarningLevel = "";
     if (bytes > FILE_HARD_WARN) {
       fileWarningLevel = "hard";
-      fileWarning = "单文件约 " + fileMb + " MB，超过 80 MB 硬线。手机要先把整个文件读进内存才显示第一句，"
-        + "这个体积大概率白屏或闪退；视频内联成 base64 还会再胖约 37%，建议删素材或拆章。";
+      fileWarning = "单文件约 " + fileMb + " MB：这个量级浏览器很可能打不开。"
+        + "功能不砍、素材不压，改打 APK 更稳；一定要单文件就得接受打开很慢或白屏。";
     } else if (bytes > FILE_SOFT_WARN) {
       fileWarningLevel = "soft";
-      fileWarning = "单文件约 " + fileMb + " MB。低端机打开会明显慢一拍，还能用，但别再加素材了"
-        + "（视频内联成 base64 会再胖约 37%）。";
+      fileWarning = "单文件约 " + fileMb + " MB：低端机打开会慢。功能优先，不用为这条线删素材或缩图；"
+        + "嫌慢就改打 APK（base64 会再胖约 37%，这是事实不是配额）。";
     }
     return { bytes: bytes, fileMb: fileMb, fileWarning: fileWarning,
              fileWarningLevel: fileWarningLevel };

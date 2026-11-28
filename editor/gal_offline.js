@@ -1433,8 +1433,7 @@
         var n = 0, o = Object.assign({}, sp.assets || {}, sp.audio || {});
         Object.keys(o).forEach(function (k) { n += String(o[k] || "").length; });
         var mb = n / 1048576;
-        sizeLine.textContent = "现在约 " + mb.toFixed(1) + " MB · " +
-          (mb > 30 ? "超过 30 MB，走 APK" : "能单文件发");
+        sizeLine.textContent = "现在约 " + mb.toFixed(1) + " MB · 体积不设上限，功能优先；嫌打开慢就改打 APK";
       })
       .catch(function () { sizeLine.textContent = ""; });
 
