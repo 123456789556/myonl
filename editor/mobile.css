@@ -889,15 +889,19 @@
     border-radius: 50%; border: 0; background: rgba(10, 12, 20, .62); color: #fff;
     font-size: 12px; line-height: 26px; text-align: center; padding: 0; cursor: pointer;
   }
-  .m-sheet-mask { position: fixed; inset: 0; z-index: 402; background: rgba(0, 0, 0, .72); display: none; }
-  .m-sheet-mask.on { display: block; }
+  /* P299：遮罩不再 display:none 硬切 —— 关的时候整块"啪"一下消失，抽屉还在往下滑，
+     露出的是页面底色。改成常驻 + 透明度过渡（pointer-events 管能不能点）。 */
+  .m-sheet-mask { position: fixed; inset: 0; z-index: 402; background: rgba(0, 0, 0, .72);
+    opacity: 0; pointer-events: none; transition: opacity .18s ease; }
+  .m-sheet-mask.on { opacity: 1; pointer-events: auto; }
   .m-sheet {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 404;
     background: var(--mantle); border-radius: 14px 14px 0 0;
-    transform: translateY(110%); transition: transform .24s ease-out;
+    /* 关：短一点、加速离场（.2s ease-in）；开：QQ 那种先快后缓，落到位轻轻一顿 */
+    transform: translateY(110%); transition: transform .2s cubic-bezier(.4, 0, 1, 1);
     padding: 12px 14px calc(14px + env(safe-area-inset-bottom));
   }
-  .m-sheet.on { transform: none; }
+  .m-sheet.on { transform: none; transition: transform .28s cubic-bezier(.2, .9, .25, 1); }
   .m-sheet img {
     width: 100%; max-height: 56dvh; object-fit: contain;
     border-radius: 8px; background: var(--crust); display: block;
@@ -1687,3 +1691,18 @@ html.m-shell .center-page:not(.scene-page):not(.mode-export) { padding-top: 0 !i
 html.m-shell .center-page:not(.scene-page):not(.mode-export) > .cp-head {
   padding-top: calc(6px + var(--safe-top)); padding-bottom: 6px;
 }
+
+/* ===== P299：滚动不加"串场"，列表说到顶就到顶 =====
+   QQ 里一个列表滚到头，手指继续拖，动的是列表自己的橡皮筋，不会把整页跟着推走。
+   默认是 chain —— 内层滚到头会把拖动传给外层，看上去整屏在飘。
+   -webkit-overflow-scrolling: touch 让 iOS 的滚动手感更接近原生（衰减不是瞬停）。 */
+.m-home-list, .m-home-detail, .m-home-side, .m-subbody, .cp-body, .scene-form,
+.m-sheet-body, .asset-pane, .m-vars-body { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+
+/* ===== P299：底部浮层（.m-set-sheet 这套骨架，教程等）开的时候滑上来，不是"凭空出现" =====
+   .m-set-sheet 的 transform 被 !important 钉成 none（防它藏到视口外），
+   所以进场只能走 keyframes；遮罩跟着一起淡，不然先黑一下再看到抽屉。 */
+@keyframes mSetSheetIn { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes mSetMaskIn { from { opacity: 0; } to { opacity: 1; } }
+.m-set-sheet.on { animation: mSetSheetIn .28s cubic-bezier(.2, .9, .25, 1); }
+.m-set-sheet.on .m-sheet-mask { animation: mSetMaskIn .18s ease; }

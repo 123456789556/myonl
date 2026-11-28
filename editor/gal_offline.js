@@ -1284,7 +1284,8 @@
         );
       }).then(function (apk) {
         downloadBinary(apk, p.name + ".apk", "application/vnd.android.package-archive");
-        toast("APK 好了：" + (apk.length / 1048576).toFixed(2) + " MB，传到手机上点开就能装");
+        toast("APK 好了：" + (apk.length / 1048576).toFixed(2) + " MB，传到手机上点开就能装"
+          + (Object.keys(mgOf(p)).length ? "（含 " + Object.keys(mgOf(p)).length + " 个小游戏）" : ""));
       });
     }).catch(function (e) {
       toast("打 APK 失败：" + ((e && e.message) || e), true);
@@ -1310,6 +1311,7 @@
         html: window.MYONLPack.renderSingle(r.pack, src), mb: r.fileMb || 0, bytes: r.bytes || 0,
         warn: r.fileWarning || "", warnLevel: r.fileWarningLevel || "",
         images: Object.keys(assets).length, audio: Object.keys(audio).length, movies: Object.keys(moviesPack).length,
+        minigames: Object.keys(mgOf(p)).length,
       };
     });
   }
@@ -1325,6 +1327,9 @@
       if (r.images) parts.push(r.images + " 张图");
       if (r.movies) parts.push(r.movies + " 段视频");
       if (r.audio) parts.push(r.audio + " 段音频");
+      // P299：注册了小游戏就得在成品报告里说出来 —— 手机上注册表存在作品记录里，
+      // 作者看不到 config.json 有没有生效，只能靠这一句确认。
+      if (r.minigames) parts.push(r.minigames + " 个小游戏");
       if (r.warnLevel === "soft") toast("体积提醒：" + r.warn, true);
       toast(parts.length ? ("成品好了：带了 " + parts.join(" + ") + "，约 " + r.mb + " MB")
                          : "成品好了（还没有素材，画面是渐变色）");
