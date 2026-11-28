@@ -1146,13 +1146,16 @@ def test_release_readme_只讲双击即用():
 def test_工作台_列出工程并拒绝越界切换(server):
     port, root = server
     # 造两个工程：games/甲、games/乙，各有一份剧本
-    for name, ins in (("甲", "@ 一\n@ 二\n"), ("乙", "@ 一\n")):
+    for name, ins in (("甲", "@bg a\n@ 一\n@ 二\n"), ("乙", "@ 一\n")):
         d = os.path.join(root, "games", name)
         os.makedirs(d, exist_ok=True)
         with open(os.path.join(d, "script.gal"), "w", encoding="utf-8") as f:
             f.write(ins)
         os.makedirs(os.path.join(d, "images"), exist_ok=True)
         with open(os.path.join(d, "images", "a.png"), "wb") as f:
+            f.write(b"x")
+        # P307：乙多放一张没人引用的图，卡片上的素材数不能跟着涨
+        with open(os.path.join(d, "images", "unused.png"), "wb") as f:
             f.write(b"x")
 
     status, _, raw = _get(port, "/api/home")
@@ -1161,8 +1164,10 @@ def test_工作台_列出工程并拒绝越界切换(server):
     assert body["ok"] is True
     folders = {p["folder"]: p for p in body["projects"]}
     assert "甲" in folders and "乙" in folders
-    assert folders["甲"]["ins"] == 2          # 只数 @ 开头的行
-    assert folders["甲"]["assets"] == 1       # images/ 下的文件也算素材
+    assert folders["甲"]["ins"] == 3          # 只数 @ 开头的行
+    # P307：素材数按剧本引用算，不按文件夹里有几个文件（乙有两张图但一句没引）
+    assert folders["甲"]["assets"] == 1
+    assert folders["乙"]["assets"] == 0
 
     # 切换：正常切换成功，且服务端当前工程真的变了
     status, raw = _post(port, "/api/project", {"folder": "甲"})

@@ -228,6 +228,21 @@
     return new Date(ts * 1000).toLocaleDateString();
   }
 
+  // P307：封面用 fetch 取回再转 blob URL，离线壳里也能出图（Image 不经过 fetch 拦截层）
+  function paintThumb(el, folder) {
+    if (!el || !folder) return;
+    window.fetch("/api/thumb?folder=" + encodeURIComponent(folder)).then(function (r) {
+      return r.ok ? r.blob() : null;
+    }).then(function (b) {
+      if (!b) return;
+      var u = URL.createObjectURL(b);
+      el.style.backgroundImage = 'url("' + u + '")';
+      el.classList.add("has");
+      var hero = el.closest ? el.closest(".m-home-hero") : null;
+      if (hero) hero.classList.add("cover-on");
+    }).catch(function () {});
+  }
+
   function card(p, old) {
     var folder = p.folder.replace(/"/g, "&quot;");
     var name = p.name.replace(/</g, "&lt;");
@@ -375,17 +390,10 @@
       list.innerHTML += ghostCard();
     }
     // 缩略图单独请求：拿不到就留个空底，不阻塞列表
+    // P307：走 fetch 而不是 new Image()。离线壳里 /api/* 是 fetch 拦下来现做的，
+    // Image 请求不经过这层，封面在手机上永远是空的。
     list.querySelectorAll(".m-card-thumb[data-folder], .m-hero-cover[data-folder]").forEach(function (th) {
-      var f = th.dataset.folder;
-      var img = new Image();
-      img.onload = function () {
-        th.style.backgroundImage = 'url("/api/thumb?folder=' + encodeURIComponent(f) + '")';
-        th.classList.add("has");
-        // 有真封面才让大卡长起来（空工程铺满一整屏渐变像没加载完）
-        var hero = th.closest ? th.closest(".m-home-hero") : null;
-        if (hero) hero.classList.add("cover-on");
-      };
-      img.src = "/api/thumb?folder=" + encodeURIComponent(f);
+      paintThumb(th, th.dataset.folder);
     });
     list.querySelectorAll(".m-home-card[data-folder], .m-home-hero[data-folder]").forEach(function (b) {
       b.addEventListener("click", function (e) {
@@ -481,14 +489,9 @@
         '<div><b>' + p.assets + '</b><span>个素材</span></div>' +
       '</div>' +
       '<button type="button" class="m-det-go">继续编辑</button>';
-    // 封面单独请求：拿不到就留空底，不阻塞
+    // 封面单独请求：拿不到就留空底，不阻塞（P307：走 fetch，离线壳也能出图）
     var hero = box.querySelector(".m-det-thumb");
-    var img = new Image();
-    img.onload = function () {
-      hero.style.backgroundImage = 'url("/api/thumb?folder=' + encodeURIComponent(p.folder) + '")';
-      hero.classList.add("has");
-    };
-    img.src = "/api/thumb?folder=" + encodeURIComponent(p.folder);
+    if (hero) paintThumb(hero, p.folder);
     box.querySelector(".m-det-go").addEventListener("click", function () { openProject(p.folder, null, "script"); });
     // 选中态：左列表里同目录的那张卡描一圈，人一眼知道右边这块说的是谁
     var list = $("mHomeList");

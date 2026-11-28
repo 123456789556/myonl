@@ -31,6 +31,7 @@ from urllib.parse import parse_qs, quote, unquote, urlparse
 import urllib.error
 import urllib.request
 from . import packaging
+from .asset_refs import used_asset_names as _used_asset_names
 from .newgame import create_game
 from . import characters as characters_api
 from .parser import GalSyntaxError, dump_text, parse_text
@@ -791,6 +792,8 @@ class _EditorHandler(ProjectApiMixin, BaseHTTPRequestHandler):
         ("GET", "/editor_utils.js"): "_serve_utils_js",
         # 手机离线内核：没有 Python 时由它顶替全部 /api/*（自带探测，有后端就退出）
         ("GET", "/gal_offline.js"): "_serve_offline_js",
+        # P307：离线层的素材引用口径（作品卡素材数 / 封面 / 导出缺口）单独一个文件
+        ("GET", "/offline_refs.js"): "_serve_js",
         ("GET", "/parser.js"): "_serve_parser_js",
         ("GET", "/pack.js"): "_serve_pack_js",
         # E9：编辑器三档模式 Level 1–3（前端档位开关，状态存 localStorage）
@@ -2566,13 +2569,8 @@ class _EditorHandler(ProjectApiMixin, BaseHTTPRequestHandler):
                 except OSError:
                     text = ""
                 ins = sum(1 for ln in text.splitlines() if (s := ln.strip()).startswith("@") and not s.startswith("@label"))  # P219：@label 是分幕用的，不算一句（与 gal_offline.js countIns 同口径）
-                # 素材按现有工程的目录约定统计（images/ 是图片，audio/ 是音频）
-                assets = 0
-                for sub in ("images", "audio", "fonts", "video"):
-                    ap = os.path.join(d, sub)
-                    if os.path.isdir(ap):
-                        for _root, _dirs, files in os.walk(ap):
-                            assets += len(files)
+                # P307：素材按「这个剧本引用了几个」算，不按文件夹里有几个文件
+                assets = len(_used_asset_names(text))
                 rows.append({
                     "folder": child,
                     "name": child,

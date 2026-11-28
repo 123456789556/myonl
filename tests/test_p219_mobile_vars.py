@@ -55,7 +55,9 @@ def test_取消起名不建作品():
 
 
 def test_指令数不把label算成一句():
-    m = re.search(r"function countIns\(text\)[^\n]*", OFF)
+    # P307：指令数搬进 offline_refs.js（gal_offline.js 行数到顶），两处都算
+    refs = (ROOT / "editor" / "offline_refs.js").read_text(encoding="utf-8")
+    m = re.search(r"function countIns\(text\)[^\n]*", OFF + "\n" + refs)
     assert m, "找不到 countIns"
     assert "@label" in m.group(0), "零台词作品卡片上原来写着「1 句」"
     # 电脑端同口径

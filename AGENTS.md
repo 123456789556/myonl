@@ -26,7 +26,7 @@ python tools/myonl_cli.py <命令> --project <作品目录>
   config.json   配置（窗口标题、主题、小游戏注册表……只写要覆盖的键）
   images/       图片，按名字引用：@bg 教室 → images/教室.png（也认 .jpg/.webp）
   audio/        音频：@music 主题 → audio/主题.ogg（也认 .mp3/.wav）
-  movies/       真视频：@video 片头 file → movies/片头.mp4
+  videos/       真视频：@video 片头 file → videos/片头.mp4
 ```
 
 ## 命令

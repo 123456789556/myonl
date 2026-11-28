@@ -656,9 +656,7 @@
     return out;
   }
 
-  // 指令数（跟电脑端 _home 同口径：以 @ 开头的行，但不含 @label）。P219：@label 是分幕用的，
-  // 不是"一句内容" —— 零台词的新作品卡片上原来写着「1 句」，点进去一句话都没有。
-  function countIns(text) { return String(text || "").split("\n").filter(function (l) { var t = l.trim(); return t.charAt(0) === "@" && !/^@label(?:\s|$)/.test(t); }).length; }
+  // P307：指令数/素材引用口径都在 offline_refs.js（这个文件行数已到顶）
 
   // ---------- 4. 路由表 ----------
   var ROUTES = {};
@@ -772,8 +770,8 @@
       return {
         folder: p.name,
         name: p.name,
-        ins: countIns(p.text),
-        assets: idxRead().length,
+        ins: window.MYONLRefs.countIns(p.text),
+        assets: window.MYONLRefs.countRefs(p.text),
         mtime: p.mtime || 0,
         current: p.name === lib.current
       };
@@ -986,8 +984,11 @@
     });
   };
   ROUTES["GET /api/thumb"] = function (input) {
-    var n = queryOf(input).name || "";
-    if (!n) return jsonRes({ ok: false, message: "没给素材名" });
+    var q = queryOf(input);
+    var n = q.name || "";
+    // P307：首页卡片按「这个作品的封面」取图；以前只认 name，?folder= 被当成没给名字
+    if (!n && q.folder) n = window.MYONLRefs.coverIn(readLib(), q.folder);
+    if (!n) return jsonRes({ ok: false, message: "这条素材没有缩略图" });
     return window.MYONLAssets.thumbOf(n).then(function (u) {
       return u ? dataUrlToResponse(u) : jsonRes({ ok: false, message: "这条素材没有缩略图" });
     });
@@ -1420,7 +1421,14 @@
     sizeLine.style.cssText = "font-size:12px;line-height:1.6;color:" + (light ? "#6b7787" : "#8fa3bf") + ";margin:0 0 4px";
     sizeLine.textContent = "正在算体积…";
     bar.appendChild(sizeLine);
-    (window.MYONLAssets ? window.MYONLAssets.allSplit() : Promise.resolve({ assets: {}, audio: {} }))
+    // P307：导出前先说「准备够不够」。以前只报体积，缺图缺声也照样导，
+    // 导出去那几屏是空的，发人才发现。这行由 offline_refs.js 挂，共用同一次读库。
+    var splitP = window.MYONLAssets ? window.MYONLAssets.allSplit() : Promise.resolve({ assets: {}, audio: {} });
+    window.MYONLRefs.attachPrep(bar, light, splitP, function () {
+      var p = curProject();
+      return p ? p.text : "";
+    });
+    splitP
       .then(function (sp) {
         var n = 0, o = Object.assign({}, sp.assets || {}, sp.audio || {});
         Object.keys(o).forEach(function (k) { n += String(o[k] || "").length; });

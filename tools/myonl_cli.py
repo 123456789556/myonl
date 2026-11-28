@@ -9,7 +9,7 @@
 3. **可失败**：所有错误是 `{"ok":false,"code":...,"msg":...}` + 退出码 1，
    AI 一次就能改对，不用猜中文。
 
-默认输出 JSON；人类调试加 `--human`。项目是目录（script.gal + config.json + images/audio/movies），
+默认输出 JSON；人类调试加 `--human`。项目是目录（script.gal + config.json + images/audio/videos），
 手机作品库（`myonl-作品库.json`）能 `library list` 看、`unpack` 解成电脑工程、`pack` 编回去 ——
 手机上作品在 localStorage/IndexedDB 里，没有可写文件系统，所以只能靠这份 JSON 搬运，这是载体边界。
 """
@@ -37,6 +37,7 @@ _SPEAKER_RE = re.compile(r"^@\s+(\S+)")
 _SET_RE = re.compile(r"^@set\s+([^\s=+\-]+)")
 _ASSET_RE = re.compile(r"^@(bg|music|sound|video)\s+(\S+)")
 _COMMENT_RE = re.compile(r"^\s*#")
+from engine.asset_refs import scene_gaps as _scene_gaps  # noqa: E402（先补 sys.path 再 import）
 
 
 class CliError(Exception):
@@ -126,6 +127,14 @@ def _digest(p: Path) -> dict:
     vars_ = sorted({m.group(1) for ln in lines if (m := _SET_RE.match(ln))})
     mg = (cfg.get("minigames") or {}) if isinstance(cfg.get("minigames"), dict) else {}
     dialogue = sum(1 for ln in lines if _is_dialogue(ln))
+    gaps = []
+    for sc in scenes:
+        # start 是「@label 行的绝对行号(1-based)」；幕体从下一行 0-based 开始
+        body_start = sc["start"]
+        body_end = body_start + sc["lines"]
+        g = _scene_gaps(p, lines, body_start, body_end)
+        if g:
+            gaps.append({"label": sc["label"], "missing": g})
     return {
         "ok": True,
         "project": p.name,
@@ -136,6 +145,7 @@ def _digest(p: Path) -> dict:
         "characters": chars,
         "variables": vars_,
         "minigames": sorted(mg),
+        "gaps": gaps,
         "labels": [s["label"] for s in scenes],
     }
 
