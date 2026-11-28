@@ -663,10 +663,17 @@ def _find_asset_file(root: str, category: str, name: str) -> str | None:
         d, pats = os.path.join(root, "fonts"), [name + e for e in _FONT_EXTS]
     else:
         return None
+    base = os.path.realpath(root)
     for fn in pats:
         p = os.path.join(d, fn)
-        if os.path.isfile(p):
-            return p
+        if not os.path.isfile(p):
+            continue
+        try:
+            if os.path.commonpath([base, os.path.realpath(p)]) != base:
+                continue    # 素材符号链接指到工程外，不认
+        except ValueError:
+            continue
+        return p
     return None
 
 

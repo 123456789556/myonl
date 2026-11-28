@@ -5,12 +5,13 @@ from __future__ import annotations
 import base64
 import http.client
 import json
+import os
 import socket
 import threading
 
 import pytest
 
-from engine.editor import EditorApp, ThreadingHTTPServer
+from engine.editor import EditorApp, ThreadingHTTPServer, _find_asset_file
 
 pytestmark = [pytest.mark.integration]
 
@@ -113,6 +114,19 @@ def test_借素材拒绝路径穿越(server):
     status, data = _post(port, "/api/assets/borrow",
                          {"project": "乙", "category": "images", "name": "../x"})
     assert status == 400 and not data["ok"]
+
+
+def test_素材定位_不跟随工程外符号链接(tmp_path):
+    root = tmp_path / "作品"
+    (root / "images").mkdir(parents=True)
+    outside = tmp_path / "外面.png"
+    outside.write_bytes(_PNG)
+    link = root / "images" / "偷偷.png"
+    try:
+        os.symlink(outside, link)
+    except (OSError, NotImplementedError):
+        pytest.skip("当前系统不允许建符号链接，跳过 containment 断言")
+    assert _find_asset_file(str(root), "images", "偷偷") is None
 
 
 def test_借素材缩略图(server):
