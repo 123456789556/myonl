@@ -285,8 +285,8 @@
     names.slice(0, 200).forEach(function (n) {
       var cell = document.createElement("button");
       cell.type = "button";
-      cell.className = "m-cover-cell" + (n === cur ? " on" : "");
-      cell.title = n;
+      cell.className = "m-cover-cell" + (n === cur ? " on" : ""); if (n === cur) cell.setAttribute("aria-current", "true");
+      cell.title = n; cell.setAttribute("aria-label", "把「" + n + "」设为封面");
       grid.appendChild(cell);
       var tag = document.createElement("span");
       tag.textContent = n;
