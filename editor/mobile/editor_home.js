@@ -268,13 +268,13 @@
     document.documentElement.appendChild(page);
     var now = page.querySelector("#mCoverNow");
     paintThumb(now, folder);
-    var cur = p.cover || "";
-    var names = [];
+    var cur = p.cover || "", names = [];
     try {
       names = window.MYONLAssets.list().filter(function (n) {
         return window.MYONLAssets.kindOf(n) === "image";
       });
     } catch (e) {}
+    if (!cur) cur = window.MYONLRefs.coverIn(lib, folder);   // 自动封面也标出当前那张
     var grid = page.querySelector("#mCoverGrid");
     if (!names.length) {
       var empty = document.createElement("div");
