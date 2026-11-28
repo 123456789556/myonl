@@ -242,6 +242,40 @@
     if (window.__myonlHomeReload) window.__myonlHomeReload(false);
   }
 
+  function frameFromVideo(file, done) {
+    var v = document.createElement("video"), url = URL.createObjectURL(file), once = false;
+    function end(err, out) {
+      if (once) return;
+      once = true;
+      try { URL.revokeObjectURL(url); } catch (e) {}
+      v.removeAttribute("src");
+      done(err, out);
+    }
+    v.muted = true; v.playsInline = true; v.preload = "metadata"; v.src = url;
+    v.onerror = function () { end(new Error("这个视频格式手机解不开")); };
+    v.onloadeddata = function () {
+      var d = Number(v.duration);
+      var t = isFinite(d) && d > 0.2 ? Math.min(1, Math.max(0.1, d * 0.2)) : 0.1;
+      if (Math.abs(v.currentTime - t) < 0.02) draw(); else v.currentTime = t;
+    };
+    v.onseeked = draw;
+    function draw() {
+      try {
+        var w = v.videoWidth || 1280, h = v.videoHeight || 720;
+        var k = Math.min(1, 1280 / Math.max(w, h));
+        var cv = document.createElement("canvas");
+        cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k));
+        cv.getContext("2d").drawImage(v, 0, 0, cv.width, cv.height);
+        cv.toBlob(function (blob) {
+          if (!blob) { end(new Error("取不到这一帧")); return; }
+          var stamp = new Date().toISOString().replace(/\D/g, "").slice(0, 14);
+          end(null, new File([blob], "封面_" + stamp + ".png", { type: "image/png" }));
+        }, "image/png");
+      } catch (e) { end(e); }
+    }
+    v.load();
+  }
+
   function openCoverPicker(folder) {
     var lib = window.__myonlLib.read();
     var ps = lib.projects || [];
@@ -260,6 +294,8 @@
         '<div class="m-cover-hero" id="mCoverNow"></div>' +
         '<button type="button" class="m-exp-row" id="mCoverPhone">' +
           '<span class="m-exp-ic">▣</span>从手机相册选一张</button>' +
+        '<button type="button" class="m-exp-row" id="mCoverVideo">' +
+          '<span class="m-exp-ic">▶</span>从视频取一帧当封面</button>' +
         '<button type="button" class="m-exp-row" id="mCoverAuto">' +
           '<span class="m-exp-ic">↺</span>恢复自动封面（优先用背景图）</button>' +
         '<div class="m-exp-sec" style="margin-top:10px">素材库里挑一张</div>' +
@@ -322,6 +358,30 @@
           page.remove();
           openCoverPicker(folder);
         }).catch(function (e) { inp.remove(); toast("导入失败：" + (e.message || e)); });
+      });
+      inp.click();
+    });
+    page.querySelector("#mCoverVideo").addEventListener("click", function () {
+      var inp = document.createElement("input");
+      inp.type = "file";
+      inp.accept = "video/*";
+      inp.style.display = "none";
+      document.documentElement.appendChild(inp);
+      inp.addEventListener("change", function () {
+        var f = inp.files && inp.files[0];
+        if (!f) { inp.remove(); return; }
+        toast("正在取一帧…");
+        frameFromVideo(f, function (err, frame) {
+          if (err) { inp.remove(); toast(err.message || String(err), true); return; }
+          window.MYONLAssets.add([frame]).then(function (added) {
+            inp.remove();
+            if (!added || !added[0]) { toast("这一帧没能收进来"); return; }
+            coverApply(folder, added[0]);
+            toast("封面换成视频这一帧了");
+            page.remove();
+            openCoverPicker(folder);
+          }).catch(function (e) { inp.remove(); toast("导入失败：" + (e.message || e)); });
+        });
       });
       inp.click();
     });

@@ -67,9 +67,72 @@
       if (!f) return;
       uploadCover(f);
     });
+    var videoBtn = document.createElement("button");
+    videoBtn.type = "button";
+    videoBtn.className = "icon-btn";
+    videoBtn.id = "assetCoverVideoBtn";
+    videoBtn.title = "从视频取一帧当封面（取 1/5 处，不经过后端）";
+    videoBtn.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2.4" y="3.6" width="11.2" height="8.8" rx="1.4"/><path d="M6 6.4l4 1.6-4 1.6z"/></svg>';
+    var video = document.createElement("input");
+    video.type = "file";
+    video.accept = "video/*";
+    video.style.display = "none";
+    videoBtn.addEventListener("click", function () { video.click(); });
+    video.addEventListener("change", function () {
+      var f = video.files && video.files[0];
+      video.value = "";
+      if (!f) return;
+      toast("正在从视频取一帧…");
+      grabVideoFrame(f, function (err, frame) {
+        if (err) { toast(err.message || String(err), true); return; }
+        uploadCover(frame);
+      });
+    });
     head.insertBefore(btn, document.getElementById("assetCollapse"));
+    head.insertBefore(videoBtn, document.getElementById("assetCollapse"));
     head.insertBefore(auto, document.getElementById("assetCollapse"));
     head.appendChild(file);
+    head.appendChild(video);
+  }
+
+  function grabVideoFrame(file, done) {
+    var v = document.createElement("video");
+    var url = URL.createObjectURL(file);
+    var once = false;
+    function end(err, out) {
+      if (once) return;
+      once = true;
+      try { URL.revokeObjectURL(url); } catch (e) {}
+      v.removeAttribute("src");
+      done(err, out);
+    }
+    v.muted = true;
+    v.playsInline = true;
+    v.preload = "metadata";
+    v.src = url;
+    v.onerror = function () { end(new Error("这个视频格式浏览器解不开")); };
+    v.onloadeddata = function () {
+      var d = Number(v.duration);
+      var t = isFinite(d) && d > 0.2 ? Math.min(1, Math.max(0.1, d * 0.2)) : 0.1;
+      if (Math.abs(v.currentTime - t) < 0.02) draw(); else v.currentTime = t;
+    };
+    v.onseeked = draw;
+    function draw() {
+      try {
+        var w = v.videoWidth || 1280, h = v.videoHeight || 720;
+        var k = Math.min(1, 1280 / Math.max(w, h));
+        var cv = document.createElement("canvas");
+        cv.width = Math.max(1, Math.round(w * k));
+        cv.height = Math.max(1, Math.round(h * k));
+        cv.getContext("2d").drawImage(v, 0, 0, cv.width, cv.height);
+        cv.toBlob(function (blob) {
+          if (!blob) { end(new Error("取不到这一帧")); return; }
+          var stamp = new Date().toISOString().replace(/\D/g, "").slice(0, 14);
+          end(null, new File([blob], "封面_" + stamp + ".png", { type: "image/png" }));
+        }, "image/png");
+      } catch (e) { end(e); }
+    }
+    v.load();
   }
 
   function uploadCover(file) {

@@ -30,7 +30,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # 记账日期：2026-11-22（P258）。数字 = 当天实测行数。
 HOT_FILES: dict[str, int] = {
     "web/myonl-player.js": 4542,          # P296 配色统一：+6 行只加一块 SYS 常量（底/面板/线/墨/次/暗/强调）并把外壳与卡面的散写色改成引用它，没有新逻辑；P295 小游戏层重做（+95，4428→4523）；P294 结果写回（+18，4410→4428）
-    "editor/mobile/editor_home.js": 1369, # P309 作品封面：换封面页（素材库/相册/自动三来源）+ 首字占位在图到了就撤（+113，1256→1369）；P307 素材数按引用算（+3，1253→1256）
+    "editor/mobile/editor_home.js": 1429, # P323 视频抽帧当封面：换封面页加「从视频取一帧」（+60，1369→1429）；P309 作品封面：换封面页（素材库/相册/自动三来源）+ 首字占位在图到了就撤（+113，1256→1369）；P307 素材数按引用算（+3，1253→1256）
     "editor/mobile/editor_mobile.js": 721,
     "editor/mobile/editor_trash.js": 679,  # P309「⋯」菜单加一行「换封面」（+3，676→679）；P257 一天内 131→676
     "editor/mobile/editor_export.js": 668,  # P287 命名标记块 + 导入/复制接入共享后缀规则（myonlSafeName/myonlKey/myonlUniqueName，+16，652→668）
@@ -48,7 +48,7 @@ HOT_FILES: dict[str, int] = {
 
 # 区总量：允许区内互相搬行，区总不许涨。
 AREA_CAP: dict[str, int] = {
-    "editor/mobile": 5764,   # P309 作品封面页 +113（editor_home）/+3（editor_trash）/+16（home.css 封面格子），同时把 P302 遗留的 100 行并入记账：5675→5764
+    "editor/mobile": 5824,   # P323 视频抽帧当封面 +60（editor_home 1429）；P309 作品封面页 +113（editor_home）/+3（editor_trash）/+16（home.css 封面格子），同时把 P302 遗留的 100 行并入记账：5675→5764
     "web": 5320,   # P300/P301 +30：player 8（小游戏 init 一帧）+ core 21（minigameInitVars 白名单与挂到 vm）+ 1；前 P296 +6 全部是 player 那块 SYS 常量（配色统一，无新功能）；P295 player +95 / core +4；P294 core +51 / player +18；P291 +8
 }
 
