@@ -688,6 +688,85 @@
     });
   };
 
+  // ---------- P298：小游戏注册表（手机端） ----------
+  // 桌面版以前只能手改 config.json 才能注册小游戏；手机端连 config.json 都没有
+  // （作品记录只有 {name,text,mtime}），所以这里单独给每个作品存一份 `mg`，
+  // 再在打 APK / 导出网页时把它塞进打包器的 config.minigames。
+  // 校验口径与 engine/minigame.py::entry_problem 一致，谁改窄了那边也要跟着改。
+  function mgNameOk(name) {
+    // 注意：JS 的 \w 是 ASCII 的，写 /\w/ 会把「密码锁」判成非法（Python 的 \w 认中文）。
+    // 这里按 Unicode 属性算：字母 / 数字 / 下划线，和引擎 _NAME 同口径。
+    if (!name) return false;
+    try { return /^[\p{L}\p{N}_]+$/u.test(name); }
+    catch (e) { return /^[A-Za-z0-9_\u4e00-\u9fa5]+$/.test(name); }
+  }
+  function mgEntryProblem(entry) {
+    var s = String(entry || "").trim();
+    if (!s) return "入口不能空：填 https://… 或者 minigames/xxx.html";
+    if (s.indexOf("http://") === 0 || s.indexOf("https://") === 0) {
+      var rest = s.split("://")[1] || "";
+      if (!rest.split("/")[0]) return "外链要写到主机名（…://example.com/quiz.html）";
+      return null;
+    }
+    if (s.charAt(0) === "/" || s.charAt(0) === "\\") return "只收相对路径（minigames/x.html），不要以 / 开头";
+    var parts = s.replace(/\\/g, "/").split("/");
+    for (var i = 0; i < parts.length; i++) if (parts[i] === "..") return "不能往上跳目录（不能出现 ..）";
+    if (!/\.html$/i.test(parts[parts.length - 1])) return "文件入口要以 .html 结尾";
+    return null;
+  }
+  function mgOf(p) {
+    var m = (p && p.mg) || {};
+    return (m && typeof m === "object" && !Array.isArray(m)) ? m : {};
+  }
+  function mgRows() {
+    var m = mgOf(curProject()), out = [];
+    Object.keys(m).forEach(function (k) {
+      var v = m[k], entry = "", title = "";
+      if (typeof v === "string") entry = v;
+      else if (v && typeof v === "object") { entry = String(v.entry || ""); title = String(v.title || ""); }
+      out.push({ name: k, entry: entry, title: title || k, remote: /^https?:\/\//i.test(entry) });
+    });
+    return out;
+  }
+  function mgSave(p, m) {
+    var lib = readLib();
+    for (var i = 0; i < lib.projects.length; i++) {
+      if (lib.projects[i].name === p.name) { lib.projects[i].mg = m; lib.projects[i].mtime = now(); break; }
+    }
+    writeLib(lib);
+  }
+  /** 打 APK / 导出网页时要塞给打包器的 config（目前只有 minigames 一项） */
+  function mgConfig() {
+    var m = mgOf(curProject());
+    return Object.keys(m).length ? { minigames: m } : {};
+  }
+
+  ROUTES["GET /api/minigames"] = function () {
+    return jsonRes({ ok: true, list: mgRows() });
+  };
+  ROUTES["POST /api/minigames"] = function (input, init) {
+    var d = bodyOf(init) || {};
+    var act = String(d.action || "");
+    var name = String(d.name || "").trim();
+    var p = curProject();
+    var m = mgOf(p);
+    if (act === "remove") {
+      if (m[name]) { delete m[name]; mgSave(p, m); }
+      return jsonRes({ ok: true, list: mgRows() });
+    }
+    if (act !== "add") return jsonRes({ ok: false, message: "action 只能是 add 或 remove" }, 400);
+    if (!name) return jsonRes({ ok: false, message: "小游戏名字不能空" }, 400);
+    if (!mgNameOk(name)) return jsonRes({ ok: false, message: "小游戏名字只能含中英文、数字和下划线" }, 400);
+    var bad = mgEntryProblem(d.entry);
+    if (bad) return jsonRes({ ok: false, message: bad }, 400);
+    var item = { entry: String(d.entry || "").trim() };
+    var t = String(d.title || "").trim();
+    if (t) item.title = t;
+    m[name] = item;
+    mgSave(p, m);
+    return jsonRes({ ok: true, list: mgRows() });
+  };
+
   ROUTES["GET /api/home"] = function () {
     var lib = readLib();    var rows = lib.projects.map(function (p) {
       return {
@@ -1168,7 +1247,7 @@
       var r = window.MYONLPack.buildPack({
         title: p.name, scriptText: p.text,
         assets: assets, audio: audio, videos: {}, movies: moviesPack,
-        config: {}, orientation: readOrient(),
+        config: mgConfig(), orientation: readOrient(),
       });
       if (!r.ok) { toast("剧本第 " + r.error.line + " 行：" + r.error.message, true); return; }
 
@@ -1224,7 +1303,7 @@
       var assets = sp.assets || {}, audio = sp.audio || {}, moviesPack = moviesOf(sp, assets);
       var r = window.MYONLPack.buildPack({
         title: p.name, scriptText: p.text, assets: assets, audio: audio,
-        videos: {}, movies: moviesPack, config: {}, orientation: readOrient(),
+        videos: {}, movies: moviesPack, config: mgConfig(), orientation: readOrient(),
       });
       if (!r.ok) { var err = new Error(r.error.message || "剧本有问题"); err.line = r.error.line; throw err; }
       return {

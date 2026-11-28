@@ -835,6 +835,9 @@ class _EditorHandler(ProjectApiMixin, BaseHTTPRequestHandler):
         ("GET", "/api/script"): "_get_script",
         ("GET", "/api/assets"): "_get_assets",
         ("GET", "/api/config"): "_get_config",
+        # P298：小游戏注册表（以前只能手改 config.json，编辑器里没入口）
+        ("GET", "/api/minigames"): "_get_minigames",
+        ("POST", "/api/minigames"): "_set_minigames",
         # P51：UI 设计区——读/写项目 config.json 的 ui + dialogue 几何段，独立预览
         ("GET", "/api/ui-design"): "_ui_design_get",
         ("POST", "/api/ui-design"): "_ui_design_set",
@@ -1322,6 +1325,62 @@ class _EditorHandler(ProjectApiMixin, BaseHTTPRequestHandler):
     def _get_config(self, parsed=None) -> None:
         """当前工程/数据目录与配置（设置面板读取）。"""
         self._send_json(200, self.app.config_info())
+
+    def _get_minigames(self, parsed=None) -> None:
+        """当前作品注册了哪些小游戏（编辑器「小游戏」面板读）。"""
+        from . import minigame as mg
+
+        cfg = _load_project_config(self._current_project_root())
+        self._send_json(200, {"ok": True,
+                              "list": mg.entries(cfg.get("minigames") if isinstance(cfg, dict) else None)})
+
+    def _set_minigames(self, parsed=None) -> None:
+        """加一条 / 删一条小游戏注册，写回工程 config.json 的 minigames。
+
+        请求：{action: "add"|"remove", name, entry?, title?}
+        - 名字与入口都过校验（引擎/打包/播放器同一口径），不合法直接 400 说清怎么改；
+        - 写盘只碰 minigames 这一个键，ui / theme / orientation 原样保留。
+        """
+        from . import minigame as mg
+
+        data = self._read_json()
+        action = str(data.get("action") or "add").strip().lower()
+        name = str(data.get("name") or "").strip()
+        if action not in ("add", "remove"):
+            self._send_json(400, {"ok": False, "message": "action 只支持 add / remove"})
+            return
+        root = self._current_project_root()
+        cfg = _load_project_config(root)
+        if not isinstance(cfg, dict):
+            cfg = {}
+        old = cfg.get("minigames")
+        try:
+            if action == "add":
+                cfg["minigames"] = mg.add_entry(old, name, str(data.get("entry") or ""),
+                                                data.get("title"))
+            else:
+                cfg["minigames"] = mg.drop_entry(old, name)
+        except ValueError as exc:
+            self._send_json(400, {"ok": False, "message": str(exc)})
+            return
+        if not cfg["minigames"]:
+            cfg.pop("minigames", None)
+        try:
+            _write_project_config(root, cfg)
+        except OSError as exc:
+            self._send_json(500, {"ok": False, "message": f"写配置失败：{exc}"})
+            return
+        # 注册成功但文件还没放进去：这不是错误，是「现在点开始会直接跳过」。
+        # 与其等人跑一遍才发现，不如注册时就说明白。
+        warn = None
+        entry = str(data.get("entry") or "").strip()
+        if action == "add" and entry and not mg.entry_problem(entry):
+            if not entry.startswith(("http://", "https://")):
+                target = os.path.join(root, entry.replace("\\", "/"))
+                if not os.path.isfile(target):
+                    warn = f"注册好了，但文件还没放：{entry}（打包时会原样拷进去，缺文件的那一条会被跳过）"
+        self._send_json(200, {"ok": True, "list": mg.entries(cfg.get("minigames")),
+                              **({"warning": warn} if warn else {})})
 
     def _set_config(self, parsed=None) -> None:
         """修改工程/数据目录或自动插指令偏好；配置写回工程 .editor_config.json。"""

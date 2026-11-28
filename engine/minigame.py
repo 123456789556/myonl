@@ -98,3 +98,75 @@ def validate_instructions(instructions: list[dict], registry: Any) -> None:
                 if isinstance(ins.get(key), list):
                     walk(ins[key])
     walk(instructions)
+
+
+# ---------- P298：注册表的写入口（编辑器 UI 用，以前只能手改 config.json） ----------
+
+def entry_problem(entry: str) -> str | None:
+    """检查入口串能不能收：要么 http(s) 外链，要么作品目录内的相对 .html。
+
+    返回 None 表示通过，否则给一句能照着改的话。规则和打包侧
+    `engine/webpack.py::_safe_minigame_entry` 同口径，谁改窄了这边也要跟着改。
+    """
+    s = (entry or "").strip()
+    if not s:
+        return "入口不能空：填 https://… 或者 minigames/xxx.html"
+    if s.startswith(("http://", "https://")):
+        rest = s.split("://", 1)[1]
+        host = rest.split("/", 1)[0]
+        if not host:
+            return "外链要写到主机名（…://example.com/quiz.html）"
+        return None
+    if s.startswith("/") or s.startswith("\\"):
+        return "只收相对路径（minigames/x.html），不要以 / 开头"
+    parts = s.replace("\\", "/").split("/")
+    if ".." in parts:
+        return "不能往上跳目录（不能出现 ..）"
+    if not parts[-1].lower().endswith(".html"):
+        return "文件入口要以 .html 结尾"
+    return None
+
+
+def add_entry(registry: Any, name: str, entry: str, title: str | None = None) -> dict:
+    """往注册表里加一条（同名覆盖）。返回新的注册表 dict，不修改入参。"""
+    name = (name or "").strip()
+    if not name:
+        raise ValueError("小游戏名字不能空")
+    if not _NAME.fullmatch(name):
+        raise ValueError("小游戏名字只能含中英文、数字和下划线")
+    bad = entry_problem(entry)
+    if bad:
+        raise ValueError(bad)
+    out: dict[str, Any] = {}
+    if isinstance(registry, Mapping):
+        out = {str(k): v for k, v in registry.items()}
+    item: dict[str, Any] = {"entry": (entry or "").strip()}
+    t = (title or "").strip()
+    item["title"] = t or name
+    out[name] = item
+    return out
+
+
+def drop_entry(registry: Any, name: str) -> dict:
+    """从注册表删一条；名字不存在时原样返回（幂等）。"""
+    if not isinstance(registry, Mapping):
+        return {}
+    return {str(k): v for k, v in registry.items() if str(k) != str(name)}
+
+
+def entries(registry: Any) -> list[dict]:
+    """把注册表摊成编辑器能直接画的一行行：名字 / 入口 / 标题 / 是不是外链。"""
+    rows: list[dict] = []
+    if not isinstance(registry, Mapping):
+        return rows
+    for name, item in registry.items():
+        entry = ""
+        title = str(name)
+        if isinstance(item, Mapping):
+            entry = str(item.get("entry") or "")
+            title = str(item.get("title") or name)
+        else:
+            entry = str(item or "")
+        rows.append({"name": str(name), "entry": entry, "title": title,
+                     "remote": entry.startswith(("http://", "https://"))})
+    return rows

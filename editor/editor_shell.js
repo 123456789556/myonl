@@ -52,6 +52,121 @@
       .catch((e) => say("导出失败：" + e + "（双击打开的单文件版没有后端，导成品请用手机版或桌面版）"));
   }
 
+  // P298：小游戏注册表的入口。以前只能手改 config.json 的 minigames，
+  // 编辑器里一个字都填不了 —— 现在给一张小面板：列出已注册的、能加、能删。
+  // 入口规则（引擎/打包/播放器同口径）：https://… 外链，或者作品目录内的 .html。
+  function openMinigameDialog() {
+    if (document.getElementById("mgRegMask")) return;
+    // 手机上 358px 宽的一行塞不下「名字 + 入口 + 添加」，入口会被压成一小截；
+    // 窄屏就让入口单独占一行（QQ 里这种表单也是一行一个）。
+    const narrow = window.innerWidth < 460;
+    const entryStyle = narrow ? "flex:1 1 100%;" : "flex:1 1 140px;";
+    const nameStyle = narrow ? "flex:1 1 100%;" : "flex:0 0 auto;width:110px;";
+    const mask = document.createElement("div");
+    mask.id = "mgRegMask";
+    mask.style.cssText = "position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.45);"
+      + "display:flex;align-items:center;justify-content:center";
+    mask.innerHTML = ''
+      + '<div id="mgRegBox" style="width:460px;max-width:calc(100vw - 32px);background:#252526;'
+      + 'border:1px solid #3c3c3c;border-radius:4px;padding:18px 18px 14px;color:#e6e6e6;'
+      + 'font:13px/1.5 system-ui,sans-serif">'
+      + '  <div style="font:600 15px system-ui,sans-serif">小游戏</div>'
+      + '  <div style="margin-top:4px;color:#9d9d9d">剧本里写 <b style="color:#e6e6e6">@minigame 名字</b>，'
+      + '名字就在这里登记。'
+      // 手机上 localStorage 是唯一存储，没有文件选择器，本地 x.html 根本传不进来 —— 先说清楚，别让人白填
+      + (narrow ? '入口填 https://… 外链（手机上没有文件选择器，本地 .html 选不了，那种入口请在电脑上填）。'
+               : '入口填 https://… 或 minigames/xxx.html。') + '</div>'
+      + '  <div id="mgRegList" style="margin:12px 0 4px;max-height:220px;overflow:auto"></div>'
+      + '  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">'
+      + '    <input id="mgRegName" placeholder="名字" autocomplete="off" style="' + nameStyle + 'height:34px;'
+      + 'padding:0 10px;background:#1e1e1e;border:1px solid #3c3c3c;border-radius:4px;color:#e6e6e6;'
+      + 'font:inherit;outline:none">'
+      + '    <input id="mgRegEntry" placeholder="https://… 或 minigames/x.html" autocomplete="off" '
+      + 'style="' + entryStyle + 'min-width:0;height:34px;padding:0 10px;background:#1e1e1e;border:1px solid #3c3c3c;'
+      + 'border-radius:4px;color:#e6e6e6;font:inherit;outline:none">'
+      + '    <button type="button" id="mgRegAdd" style="flex:0 0 auto;height:34px;padding:0 14px;border:0;border-radius:4px;'
+      + 'background:#0e639c;color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer">添加</button>'
+      + '  </div>'
+      + '  <div id="mgRegMsg" style="margin-top:8px;min-height:18px;color:#ff9d9d;font-size:12.5px"></div>'
+      + '  <div style="display:flex;justify-content:flex-end;margin-top:2px">'
+      + '    <button type="button" id="mgRegClose" style="height:30px;padding:0 12px;border:1px solid #3c3c3c;'
+      + 'border-radius:4px;background:transparent;color:#cccccc;font:inherit;cursor:pointer">关闭</button>'
+      + '  </div>'
+      + '</div>';
+    document.body.appendChild(mask);
+    const box = mask.querySelector("#mgRegBox");
+    const listEl = mask.querySelector("#mgRegList");
+    const msg = mask.querySelector("#mgRegMsg");
+    const nameEl = mask.querySelector("#mgRegName");
+    const entryEl = mask.querySelector("#mgRegEntry");
+
+    function close() { mask.remove(); document.removeEventListener("keydown", onKey, true); }
+    function onKey(e) { if (e.key === "Escape") { e.stopPropagation(); close(); } }
+    document.addEventListener("keydown", onKey, true);
+    mask.addEventListener("mousedown", (e) => { if (e.target === mask) close(); });
+    mask.querySelector("#mgRegClose").addEventListener("click", close);
+
+    function draw(rows) {
+      if (!rows || !rows.length) {
+        listEl.innerHTML = '<div style="color:#9d9d9d;padding:8px 0">还没注册。填名字和入口，按「添加」。</div>';
+        return;
+      }
+      listEl.innerHTML = rows.map((r) =>
+        '<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #2f2f2f">'
+        + '<b style="flex:0 0 auto">' + esc(r.name) + '</b>'
+        + '<span style="flex:1;min-width:0;color:#9d9d9d;overflow:hidden;text-overflow:ellipsis;'
+        + 'white-space:nowrap">' + esc(r.entry) + '</span>'
+        + (r.remote ? '<span style="color:#4da3e6;font-size:11px">外链</span>' : '')
+        + '<button type="button" data-del="' + esc(r.name) + '" style="border:0;background:transparent;'
+        + 'color:#ccc;cursor:pointer;padding:2px 4px">删</button></div>').join("");
+    }
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;",
+        '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function load() {
+      fetch("/api/minigames", { cache: "no-store" })
+        .then((r) => r.json())
+        .then((d) => {
+          if (!d || !d.ok) { msg.textContent = (d && d.message) || "读不到注册表"; return; }
+          draw(d.list);
+        })
+        .catch(() => { msg.textContent = "读不到注册表（双击打开的单文件版没有后端，请在编辑器里改）"; });
+    }
+
+    function post(body) {
+      fetch("/api/minigames", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+      })
+        .then((r) => r.json())
+        .then((d) => {
+          if (!d || !d.ok) { msg.style.color = "#ff9d9d"; msg.textContent = (d && d.message) || "没写进去"; return; }
+          // 注册成功但文件没就位：不是错，只是要提醒，所以换成提示色而不是红
+          if (d.warning) { msg.style.color = "#d7ba7d"; msg.textContent = d.warning; }
+          else { msg.style.color = "#ff9d9d"; msg.textContent = ""; }
+          draw(d.list);
+        })
+        .catch(() => { msg.textContent = "写不进去：这个打开方式没有后端"; });
+    }
+
+    mask.querySelector("#mgRegAdd").addEventListener("click", () => {
+      const n = nameEl.value.trim();
+      const e = entryEl.value.trim();
+      if (!n) { msg.textContent = "先写名字（剧本里 @minigame 后面那个）"; nameEl.focus(); return; }
+      if (!e) { msg.textContent = "还要一个入口：https://… 或 minigames/x.html"; entryEl.focus(); return; }
+      post({ action: "add", name: n, entry: e });
+      nameEl.value = ""; entryEl.value = "";
+    });
+    listEl.addEventListener("click", (ev) => {
+      const b = ev.target.closest ? ev.target.closest("[data-del]") : null;
+      if (!b) return;
+      post({ action: "remove", name: b.getAttribute("data-del") });
+    });
+    load();
+    nameEl.focus();
+  }
+
   // P171：打 APK —— 换壳 + 在浏览器里自己算 v2 签名，不需要 Java。
   // 规则见 editor/apk_sign.js 顶部注释（1 MB 分块，三段连成一条链）。
   function ensureSigner() {
@@ -259,6 +374,8 @@
       { label: "换作品（切到另一部工程）", action: () => window.__openProjectSwitch && window.__openProjectSwitch() },
       { label: "保存", shortcut: "Ctrl+S", action: () => $("btnSave").click() },
       { label: "新建章节", action: () => $("btnNewChapter").click() },
+      // P298：放在「文件」里 —— 手机壳把整个菜单栏收成了一颗「菜单」，只有 file 那一组在手机上点得到
+      { label: "小游戏（外链 / 文件入口）", action: openMinigameDialog },
       { label: "打包发布", shortcut: "Ctrl+P", action: () => $("btnPack").click() },
       { label: "导出一个 HTML（手机能直接打开）", action: exportSingleHtml },
       { label: "打成 APK（能直接装到手机上）", action: exportApk },
@@ -282,7 +399,7 @@
       { label: "场景编辑（可视化）", action: () => window.__openSceneEditor && window.__openSceneEditor() },
       { label: "角色库（角色与立绘）", action: () => window.__openCharacterManager && window.__openCharacterManager() },
       { label: "UI 设计区", minLevel: 3, action: () => $("btnUIDesign").click() },
-          { label: "设置中心", shortcut: "Ctrl+,", action: () => $("btnSettings").click() },
+      { label: "设置中心", shortcut: "Ctrl+,", action: () => $("btnSettings").click() },
       // E9：档位切换（命令面板 / 视图菜单都能改）
       { label: "档位：Level 1 新手", action: () => window.__editorLevel && window.__editorLevel.set(1) },
       { label: "档位：Level 2 默认", action: () => window.__editorLevel && window.__editorLevel.set(2) },
