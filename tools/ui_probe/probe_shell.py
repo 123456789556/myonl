@@ -14,7 +14,7 @@
     python tools/ui_probe/probe_shell.py --base http://127.0.0.1:8877
 
 覆盖：
-    手机 390×844  10 条   浮层不压卡片/不出屏/六项齐/四路收起/导出不串整页/删除先关菜单
+    手机 390×844  10 条   浮层不压卡片/不出屏/七项齐/四路收起/导出不串整页/删除先关菜单
     手机 844×390   2 条   横屏落点
     桌面 1440×900  4 条   三栏起来/文件菜单条目/导出出 toast/零 JS 异常
 """
@@ -145,7 +145,7 @@ def probe_mobile(pg, rep: Report, shots: Path, base: str) -> None:
     def c_rows() -> bool:
         n = count(pg, ".m-more-pop [id^=mMore]")
         ids = pg.eval_on_selector_all(".m-more-pop [id^=mMore]", "els=>els.map(e=>e.id)")
-        return rep.add("浮层六项齐", n == 6, "rows=%d ids=%s" % (n, ",".join(ids)))
+        return rep.add("浮层七项齐", n == 7 and "mMoreCover" in ids, "rows=%d ids=%s" % (n, ",".join(ids)))
 
     def c_no_overlap() -> bool:
         pop = rect(pg, ".m-more-pop")

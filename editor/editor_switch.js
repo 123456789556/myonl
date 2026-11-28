@@ -69,6 +69,18 @@
     maskEl = boxEl = listEl = tipEl = null;
   }
 
+  function coverBox(p) {
+    var box = el("span", "flex:0 0 auto;width:44px;height:44px;border-radius:4px;overflow:hidden;" +
+      "background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;" +
+      "color:#6b7a90;font-size:16px;font-weight:600", String(p.name || p.folder || "?").slice(0, 1));
+    var img = new Image();
+    img.alt = "";
+    img.style.cssText = "width:100%;height:100%;object-fit:cover;display:block";
+    img.onload = function () { box.textContent = ""; box.appendChild(img); };
+    img.src = "/api/thumb?folder=" + encodeURIComponent(p.folder || "");
+    return box;
+  }
+
   function row(p) {
     var on = !!p.current;
     var r = el("button", "display:flex;align-items:center;gap:10px;width:100%;text-align:left;" +
@@ -76,6 +88,7 @@
       (on ? "background:rgba(14,99,156,.14);border-color:rgba(14,99,156,.45);" : "background:transparent;") +
       "color:var(--fg,#e8eefc)");
     r.type = "button";
+    r.appendChild(coverBox(p));
     var name = el("span", "flex:1;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap",
       String(p.name || p.folder || ""));
     r.appendChild(name);

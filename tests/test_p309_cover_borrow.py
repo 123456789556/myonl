@@ -56,6 +56,7 @@ def server(tmp_path):
         (games / name / "script.gal").write_text("@bg 画面\n", encoding="utf-8")
     (games / "乙" / "images" / "bg_共享.png").write_bytes(_PNG)
     (games / "乙" / "images" / "封面_乙.png").write_bytes(_PNG)
+    (games / "乙" / ".editor_config.json").write_text('{"cover":"封面_乙"}', encoding="utf-8")
     port = _free_port()
     app = EditorApp(str(games / "甲"))
     srv = ThreadingHTTPServer(("127.0.0.1", port), app.make_handler())
@@ -122,3 +123,14 @@ def test_作品封面_不存在拒绝(server):
     port, _ = server
     status, data = _post(port, "/api/cover", {"name": "没有这张"})
     assert status == 400 and not data["ok"]
+
+
+def test_首页清单带封面_桌面换作品能出图(server):
+    port, _ = server
+    status, _, body = _get(port, "/api/home")
+    assert status == 200
+    rows = {p["folder"]: p for p in json.loads(body.decode("utf-8"))["projects"]}
+    assert rows["乙"]["cover"] == "封面_乙"
+    assert rows["甲"]["cover"] == ""
+    status, ctype, body = _get(port, "/api/thumb?folder=%E4%B9%99")
+    assert status == 200 and ctype.startswith("image/") and body == _PNG

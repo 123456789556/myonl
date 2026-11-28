@@ -32,7 +32,7 @@ import urllib.error
 import urllib.request
 from . import packaging
 from .asset_refs import used_asset_names as _used_asset_names
-from .asset_share import AssetShareMixin
+from .asset_share import AssetShareMixin, cover_name
 from .newgame import create_game
 from . import characters as characters_api
 from .parser import GalSyntaxError, dump_text, parse_text
@@ -2585,6 +2585,7 @@ class _EditorHandler(AssetShareMixin, ProjectApiMixin, BaseHTTPRequestHandler):
                     "name": child,
                     "ins": ins,
                     "assets": assets,
+                    "cover": cover_name(d),   # P311：换作品弹窗要看到封面，不再只是一行名字
                     "mtime": os.path.getmtime(script),
                     "current": child == cur,
                 })
