@@ -68,7 +68,7 @@
     font-size: 13px; font-family: "Consolas", "Courier New", monospace; cursor: pointer;
   }
   .m-kb:active { filter: brightness(.9); }
-  .m-kb.act { background: #4f8cff; border-color: #4f8cff; color: #fff;
+  .m-kb.act { background: #0e639c; border-color: #0e639c; color: #fff;
     font-family: inherit; }
   /* 键盘弹起来时，浮动按钮和状态栏让位，别跟快捷条叠 */
   body.m-kb-open .statusbar { display: none; }
@@ -609,7 +609,7 @@
 .m-hero-text { position: absolute; left: 16px; right: 112px; bottom: 16px; text-align: left; }
 .m-hero-tag {
   display: inline-block; font-size: 11px; line-height: 1; padding: 4px 8px; margin-bottom: 8px;
-  border-radius: 4px; background: rgba(79,140,255,.9); color: #fff; font-weight: 600;
+  border-radius: 4px; background: rgba(14,99,156,.9); color: #fff; font-weight: 600;
 }
 .m-hero-name {
   display: block; font-size: 20px; font-weight: 700; line-height: 1.25; color: #f4f6ff;

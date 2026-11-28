@@ -278,7 +278,7 @@
     g.lineWidth = 1;
     g.stroke();
     // 名字牌 + 两行假台词
-    g.fillStyle = "rgba(79,140,255,.85)";
+    g.fillStyle = "rgba(14,99,156,.85)";
     stageRound(g, pmx + 14, py - 26 * k + 6, 74, 26 * k, 8);
     g.fill();
     g.fillStyle = "#fff";
@@ -316,7 +316,7 @@
       g.strokeStyle = "rgba(255,255,255,.16)";
       g.lineWidth = 1;
       g.stroke();
-      g.fillStyle = "#4f8cff";
+      g.fillStyle = "#0e639c";
       g.fillRect(bx + 1, y + bh * 0.28, 2, bh * 0.44);
       g.fillStyle = chFg;
       g.font = "500 " + Math.max(9, Math.round(BASE.fs * k * 0.92)) + "px system-ui, sans-serif";
@@ -363,7 +363,7 @@
       : uidScene === "dialog" ? "dialog"
         : uidScene === "quickbar" ? "qb" : "";
     g.lineWidth = 1.4;
-    g.strokeStyle = "rgba(79,140,255,.95)";
+    g.strokeStyle = "rgba(14,99,156,.95)";
     if (hot === "choice") {
       stageRound(g, bx - 6, by - 6, bw + 12, total + 12, (v.radius * k) + 4);
       g.stroke();
@@ -1171,11 +1171,11 @@
     if ($("uidSelStyle")) return;
     const css = [
       ".uid-sel{position:absolute;pointer-events:none;box-sizing:border-box;",
-      "border:1px dashed #4f8cff;border-radius:2px;z-index:3;display:none}",
+      "border:1px dashed #0e639c;border-radius:2px;z-index:3;display:none}",
       ".uid-sel.on{display:block}",
       // 手柄必须整块落在框内：预览区 overflow:hidden，压在框外的那半会被裁掉，
       // 结果「看得见但点不到」——所以用负 margin 把 12px 手柄往里收，而不是往外悬。
-      ".uid-sel-h{position:absolute;width:12px;height:12px;background:#4f8cff;",
+      ".uid-sel-h{position:absolute;width:12px;height:12px;background:#0e639c;",
       "border:1px solid #e6eeff;border-radius:2px;pointer-events:auto}",
       '.uid-sel-h[data-h="nw"]{left:0;top:0}',
       '.uid-sel-h[data-h="n"]{left:50%;top:0;margin-left:-6px}',
@@ -1194,7 +1194,7 @@
       ".uid-zoom-bar{display:flex;align-items:center;gap:6px;margin:0 0 6px}",
       ".uid-zoom-btn{min-width:28px;height:24px;padding:0 6px;border-radius:4px;font-size:12px;",
       "background:#1b2130;color:#cfe0ff;border:1px solid #2a3345;cursor:pointer}",
-      ".uid-zoom-btn:hover{border-color:#4f8cff;color:#fff}",
+      ".uid-zoom-btn:hover{border-color:#0e639c;color:#fff}",
       ".uid-zoom-val{min-width:44px}",
       ".uid-zoom-hint{margin-left:auto;font-size:11px;color:#7d8899;white-space:nowrap}",
       ".uid-stage-scroll{overflow:auto;max-height:62vh;border-radius:4px;",

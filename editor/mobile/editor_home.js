@@ -778,7 +778,7 @@
           '</span></div>' +
         '<div class="m-set-row"><span>主题色</span>' +
           '<span class="m-swatches" id="mSetAccent">' +
-            '<button type="button" data-c="#4f8cff" style="background:#4f8cff"></button>' +
+            '<button type="button" data-c="#0e639c" style="background:#0e639c"></button>' +
             '<button type="button" data-c="#8b7cf6" style="background:#8b7cf6"></button>' +
             '<button type="button" data-c="#22c1c3" style="background:#22c1c3"></button>' +
             '<button type="button" data-c="#3ecf8e" style="background:#3ecf8e"></button>' +
@@ -951,8 +951,8 @@
     // 主题色：只换强调色（选中态、按钮、作品卡描边），不动背景与文字。
     var ac = sheet.querySelector("#mSetAccent");
     if (ac) {
-      var curAccent = "#4f8cff";
-      try { curAccent = localStorage.getItem("myonl_accent") || "#4f8cff"; } catch (e) {}
+      var curAccent = "#0e639c";
+      try { curAccent = localStorage.getItem("myonl_accent") || "#0e639c"; } catch (e) {}
       ac.querySelectorAll("button").forEach(function (x) {
         x.classList.toggle("on", x.dataset.c === curAccent);
       });

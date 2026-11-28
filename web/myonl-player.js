@@ -263,12 +263,18 @@
       : dflt;
   }
 
+  // P296：系统外壳（菜单 / 设置 / 小游戏卡 / 全屏小游戏外壳）统一走中性灰阶 ——
+  // 参考 VSCode 的实际用法：底色是灰阶层级，蓝只做一处强调，不用它铺满按钮。
+  // 这一组只给"系统自己画的东西"；作品主题色（theme.primary）仍然只管内容层（名牌 / 选项）。
+  const SYS = {bg: "#1e1e1e", panel: "#252526", raised: "#2d2d30", line: "#3c3c3c",
+               ink: "#e6e6e6", sub: "#9d9d9d", dim: "#6e6e6e", accent: "#0e639c"};
+
   function visual() {
     const dlg = cfg("dialogue.default", {}) || {};
     return {
       surface: rgb(cfg("theme.surface", null), "#14161f"),
       textColor: rgb(cfg("colors.dialog_fg", null), "#f4f6ff"),
-      accent: rgb(cfg("theme.primary", null), "#4f8cff"),
+      accent: rgb(cfg("theme.primary", null), "#0e639c"),
       bgAlpha: Math.max(0.62, Math.min(1, (dlg.bg_alpha || 176) / 255 + 0.22)),
       radius: Math.round(Math.max(10, (dlg.radius || 8) * 1.5)),
       panel: {
@@ -1892,7 +1898,7 @@
   /* 「#rrggbb + 透明度」：角色色要能当半透明底/描边用 */
   function hexA(hex, alpha) {
     const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || "").trim());
-    if (!m) return "rgba(79,140,255," + alpha + ")";
+    if (!m) return "rgba(14,99,156," + alpha + ")";
     const v = parseInt(m[1], 16);
     return "rgba(" + ((v >> 16) & 255) + "," + ((v >> 8) & 255) + "," + (v & 255) + "," + alpha + ")";
   }
@@ -2511,8 +2517,8 @@
       ctx.fillStyle = g0;
       ctx.fillRect(0, 0, W, H);
       const rg = ctx.createRadialGradient(W / 2, H * 0.22, 0, W / 2, H * 0.22, Math.max(W, H) * 0.62);
-      rg.addColorStop(0, "rgba(79,140,255,.20)");
-      rg.addColorStop(1, "rgba(79,140,255,0)");
+      rg.addColorStop(0, "rgba(14,99,156,.20)");
+      rg.addColorStop(1, "rgba(14,99,156,0)");
       ctx.fillStyle = rg;
       ctx.fillRect(0, 0, W, H);
     }
@@ -2603,7 +2609,7 @@
                        : btnY - bh * 0.55 - fs * 1.30;
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
-    ctx.fillStyle = "rgba(79,140,255,.90)";
+    ctx.fillStyle = "rgba(14,99,156,.90)";
     ctx.fillRect(innerX, markY - Math.round(u * 0.020), Math.round(u * 0.052), Math.max(2, k));
     ctx.fillStyle = "rgba(240,244,255,.42)";
     ctx.font = `500 ${Math.round(u * 0.024)}px ${FACE}`;
@@ -2614,7 +2620,7 @@
     ctx.fillText(pack.title || "MYONL", innerX, btnY - bh * 0.55);
 
     const r1 = state.startRect;
-    roundRect(r1.x, r1.y, r1.w, r1.h, 13 * k, "rgba(79,140,255,.96)");
+    roundRect(r1.x, r1.y, r1.w, r1.h, 13 * k, "rgba(14,99,156,.96)");
     // 按钮内高光：纯色块是"网页表单"，顶上一条 1px 白线才有实体感
     {
       const ig = ctx.createLinearGradient(0, r1.y, 0, r1.y + r1.h * 0.5);
@@ -2713,7 +2719,7 @@
   }
 
   function drawError() {
-    ctx.fillStyle = "#0b0d12";
+    ctx.fillStyle = SYS.bg;
     ctx.fillRect(0, 0, L.viewW, L.viewH);
     ctx.fillStyle = "#ff8f8f";
     ctx.font = `400 ${L.fs}px ${FACE}`;
@@ -2779,7 +2785,7 @@
       ctx.fillText(line, W / 2, H * 0.5 + (i - (arr.length - 1) / 2) * fs * 1.4);
     });
     ctx.globalAlpha = Math.max(0, Math.min(1, a)) * 0.75;
-    ctx.strokeStyle = "#4f8cff";
+    ctx.strokeStyle = "#0e639c";
     ctx.lineWidth = Math.max(2, Math.round(W * 0.008));
     const lw = W * 0.16;
     ctx.beginPath();
@@ -2806,18 +2812,18 @@
     if (mgOverlay) return mgOverlay;
     mgOverlay = document.createElement("div");
     mgOverlay.style.cssText = "position:fixed;inset:0;z-index:30;display:none;"
-      + "flex-direction:column;background:#0b0d12;";
+      + "flex-direction:column;background:" + SYS.bg + ";";
     const bar = document.createElement("div");
     bar.style.cssText = "flex:0 0 auto;display:flex;align-items:center;gap:10px;"
       + "height:calc(46px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 14px 0;"
       + "border-bottom:1px solid rgba(255,255,255,.07);";
     mgTitleEl = document.createElement("div");
     mgTitleEl.style.cssText = "flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;"
-      + "white-space:nowrap;font:500 13px system-ui,sans-serif;color:#9aa3b4;letter-spacing:.04em;";
+      + "white-space:nowrap;font:500 13px system-ui,sans-serif;color:" + SYS.sub + ";letter-spacing:.04em;";
     mgExitBtn = document.createElement("button");
     mgExitBtn.textContent = "退出";
     mgExitBtn.style.cssText = "flex:0 0 auto;padding:8px 2px;border:0;background:none;"
-      + "color:#c8d0de;font:600 14px system-ui,sans-serif;cursor:pointer;";
+      + "color:" + SYS.ink + ";font:600 14px system-ui,sans-serif;cursor:pointer;";
     mgExitBtn.addEventListener("click", mgSkip);
     bar.appendChild(mgTitleEl);
     bar.appendChild(mgExitBtn);
@@ -2845,8 +2851,8 @@
     mgFrame.setAttribute("sandbox", CORE.MINIGAME_SANDBOX);
     if (s.html) mgFrame.setAttribute("srcdoc", s.html); else mgFrame.src = s.entry;
     // 深色底铺满：白底会在深色壳里闪一块刺眼的方块；1px 发丝线收边，不做灰框。
-    mgFrame.style.cssText = "width:100%;height:100%;border:1px solid rgba(255,255,255,.08);"
-      + "border-radius:14px;background:#0f1218;";
+    mgFrame.style.cssText = "width:100%;height:100%;border:1px solid " + SYS.line + ";"
+      + "border-radius:4px;background:" + SYS.bg + ";";
     mgFrame.addEventListener("error", mgFail);
     mgBody.appendChild(mgFrame);
     mgOverlay.style.display = "flex";
@@ -2979,7 +2985,7 @@
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
     ctx.font = `600 ${labelFs}px ${FACE}`;
-    ctx.fillStyle = vis.textColor;
+    ctx.fillStyle = SYS.ink;
     labelLines.forEach((ln) => { ctx.fillText(ln, x + w / 2, cy); cy += Math.round(labelFs * 1.35); });
     if (noteLines.length) {
       cy += Math.round(L.fs * 0.55);
@@ -2990,7 +2996,7 @@
     if (hintLines.length) {
       cy += Math.round(L.fs * 0.45);
       ctx.font = `400 ${hintFs}px ${FACE}`;
-      ctx.fillStyle = "rgba(206,214,230,.72)";
+      ctx.fillStyle = SYS.sub;
       hintLines.forEach((ln) => { ctx.fillText(ln, x + w / 2, cy); cy += Math.round(hintFs * 1.4); });
     }
     ctx.restore();
@@ -3010,7 +3016,7 @@
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.font = `600 ${Math.round(btnH * 0.30)}px ${FACE}`;
-      ctx.fillStyle = "rgba(240,244,255,.58)";
+      ctx.fillStyle = SYS.sub;
       ctx.fillText("跳过", bx0 + bw + gap + skipW / 2, by + btnH / 2 + 1);
       ctx.restore();
       state.minigameRects.push({id: "start", x: bx0, y: by, w: bw, h: btnH});
@@ -3619,7 +3625,7 @@
     const o = opts || {};
     const on = !!o.on;
     const r = Math.round(Math.min(h / 2, 18));
-    roundRect(x, y, w, h, r, on ? (o.accent || "#4f8cff") : "rgba(255,255,255,.075)");
+    roundRect(x, y, w, h, r, on ? (o.accent || SYS.accent) : "rgba(255,255,255,.075)");
     if (!on) {
       ctx.save();
       ctx.strokeStyle = "rgba(255,255,255,.12)";
@@ -3702,10 +3708,10 @@
       // P97：行不再各套一层圆角底 —— 八个盒子叠在一个大盒子里，一眼就是"设置页"。
       // 现在只留选中态和分隔线，字直接站在幕上。
       if (on) {
-        roundRect(bx, by, colW, rowH, Math.round(rowH * 0.18), "rgba(79,140,255,.10)");
+        roundRect(bx, by, colW, rowH, Math.round(rowH * 0.18), "rgba(14,99,156,.10)");
         roundRect(bx, by + Math.round(rowH * 0.26),
                   Math.max(3, Math.round(rowH * 0.055)), rowH - Math.round(rowH * 0.52),
-                  2, "#4f8cff");
+                  2, "#0e639c");
       }
       if (cols === 1 && idx + 1 < items.length) {
         ctx.save();
@@ -3729,7 +3735,7 @@
         // 开关：右侧一个小圆点，开=蓝、关=灰，比写「已开/关」更省眼
         ctx.beginPath();
         ctx.arc(ax - Math.round(L.fs * 0.2), ay, Math.max(3, Math.round(L.fs * 0.14)), 0, Math.PI * 2);
-        ctx.fillStyle = on ? "#4f8cff" : "rgba(240,244,255,.20)";
+        ctx.fillStyle = on ? "#0e639c" : "rgba(240,244,255,.20)";
         ctx.fill();
       } else {
         const s3 = Math.round(L.fs * 0.18);
@@ -4007,7 +4013,7 @@
     const keyW = Math.round(L.fs * 3.4);
     for (const r of rows) {
       roundRect(x + pad, yy + Math.round(rowH * 0.18), keyW,Math.round(rowH * 0.62),
-                Math.round(rowH * 0.2), "rgba(79,140,255,.16)");
+                Math.round(rowH * 0.2), "rgba(14,99,156,.16)");
       ctx.fillStyle = "#8fb4ff";
       ctx.font = "600 " + Math.round(L.fs * 0.5) + "px " + FACE;
       ctx.textAlign = "center";
@@ -4100,7 +4106,7 @@
       const cx = x + w - pad - dotsW + dotGap * i + dotR;
       ctx.beginPath();
       ctx.arc(cx, y + pad + headH * 0.4, dotR, 0, Math.PI * 2);
-      ctx.fillStyle = i <= step ? "rgba(79,140,255,.95)" : "rgba(255,255,255,.16)";
+      ctx.fillStyle = i <= step ? "rgba(14,99,156,.95)" : "rgba(255,255,255,.16)";
       ctx.fill();
     }
 
@@ -4142,9 +4148,9 @@
       q.opts.forEach((o, i) => {
         const on = s.picks[q.key] === o[2];
         roundRect(rowX, yy, rowW, rowH, rowRR,
-                  on ? "rgba(79,140,255,.17)" : "rgba(255,255,255,.05)");
+                  on ? "rgba(14,99,156,.17)" : "rgba(255,255,255,.05)");
         ctx.save();
-        ctx.strokeStyle = on ? "rgba(79,140,255,.78)" : "rgba(255,255,255,.09)";
+        ctx.strokeStyle = on ? "rgba(14,99,156,.78)" : "rgba(255,255,255,.09)";
         ctx.lineWidth = on ? 2 : 1;
         ctx.beginPath();
         ctx.moveTo(rowX + rowRR, yy);
@@ -4156,7 +4162,7 @@
         ctx.stroke();
         ctx.restore();
         if (on) {
-          ctx.fillStyle = "#4f8cff";
+          ctx.fillStyle = "#0e639c";
           ctx.fillRect(rowX + Math.round(pad * 0.28), yy + Math.round(rowH * 0.26),
                        Math.max(3, Math.round(fs * 0.1)), Math.round(rowH * 0.48));
         }
@@ -4325,7 +4331,7 @@
         if (on) {
           roundRect(bx + Math.max(2, Math.round(bw * 0.02)), sy + 2,
                     bw - Math.max(2, Math.round(bw * 0.02)) * 2, bh - 4,
-                    (bh - 4) / 2, "#4f8cff");
+                    (bh - 4) / 2, "#0e639c");
         }
         ctx.save();
         ctx.textAlign = "center";

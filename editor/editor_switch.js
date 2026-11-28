@@ -73,14 +73,14 @@
     var on = !!p.current;
     var r = el("button", "display:flex;align-items:center;gap:10px;width:100%;text-align:left;" +
       "padding:10px 12px;margin-bottom:4px;border-radius:4px;cursor:pointer;border:1px solid transparent;" +
-      (on ? "background:rgba(79,140,255,.14);border-color:rgba(79,140,255,.45);" : "background:transparent;") +
+      (on ? "background:rgba(14,99,156,.14);border-color:rgba(14,99,156,.45);" : "background:transparent;") +
       "color:var(--fg,#e8eefc)");
     r.type = "button";
     var name = el("span", "flex:1;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap",
       String(p.name || p.folder || ""));
     r.appendChild(name);
     r.appendChild(el("span", "font-size:12px;color:#8fa3bf;flex:0 0 auto", (p.ins || 0) + " 句"));
-    if (on) r.appendChild(el("span", "font-size:12px;color:#4f8cff;flex:0 0 auto", "现在这部"));
+    if (on) r.appendChild(el("span", "font-size:12px;color:#0e639c;flex:0 0 auto", "现在这部"));
     // P290：行内「⋯」菜单 = 复制一份 / 改名（桌面工程入口，后端 /api/duplicate、/api/project/rename）
     var more = el("span", "flex:0 0 auto;width:32px;height:32px;display:inline-flex;align-items:center;" +
       "justify-content:center;border-radius:4px;cursor:pointer;color:#8fa3bf;font-size:16px;line-height:1", "⋯");
@@ -174,7 +174,7 @@
     var cancel = el("button", "height:32px;padding:0 14px;border-radius:4px;cursor:pointer;background:transparent;" +
       "border:1px solid rgba(255,255,255,.14);color:#b8c6de", "取消");
     cancel.type = "button";
-    var ok = el("button", "height:32px;padding:0 14px;border-radius:4px;cursor:pointer;background:#4f8cff;color:#fff", "改名");
+    var ok = el("button", "height:32px;padding:0 14px;border-radius:4px;cursor:pointer;background:#0e639c;color:#fff", "改名");
     ok.type = "button";
     foot.appendChild(cancel);
     foot.appendChild(ok);
@@ -201,7 +201,7 @@
             var old = foot.querySelector(".p290-saveas");
             if (old) old.parentNode.removeChild(old);
             var saveAs = el("button", "height:32px;padding:0 14px;border-radius:4px;cursor:pointer;" +
-              "background:#4f8cff;color:#fff;margin-left:8px", "存为「" + r.suggest + "」");
+              "background:#0e639c;color:#fff;margin-left:8px", "存为「" + r.suggest + "」");
             saveAs.className = "p290-saveas";
             saveAs.type = "button";
             saveAs.addEventListener("click", function () { submit(true); });

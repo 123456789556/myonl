@@ -340,7 +340,12 @@ def test_player_uses_srcdoc_and_applies_vars():
     # P295 外壳：顶栏标题 + 文字「退出」，不许再回到「白色 iframe + 下方灰胶囊跳过」
     assert "小游戏 · " in src and '"退出"' in src
     assert "mgSkipBtn" not in src, "灰胶囊跳过已撤，别留死代码"
-    assert "#0b0d12" in src and "mgBody" in src, "全屏外壳要深色底 + iframe 容器"
+    assert "mgBody" in src, "外壳要有 iframe 容器"
+    # P296：系统自己画的外壳色要收在 SYS 常量里（中性灰阶），别再散着写亮蓝
+    assert 'const SYS = {bg: "#1e1e1e"' in src, "系统外壳色板要收成一个常量"
+    assert '"flex-direction:column;background:" + SYS.bg' in src, "外壳底色走 SYS.bg"
+    assert "#4f8cff" not in src, "亮蓝 #4f8cff 已全仓退役，不许回流"
+    assert "79,140,255" not in src, "旧亮蓝的 rgba 写法同样不许回流"
     # 结果反馈必须画在画布上：notice() 只在设置面板里显示，正文里玩家看不见
     assert "state.mgToast" in src and "drawMgToast()" in src
     assert "function drawMgToast" in src

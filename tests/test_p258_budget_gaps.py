@@ -29,7 +29,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 # 记账日期：2026-11-22（P258）。数字 = 当天实测行数。
 HOT_FILES: dict[str, int] = {
-    "web/myonl-player.js": 4524,          # P295 小游戏层重做：全屏深色外壳替代半透明遮罩+白 iframe、卡面去底板改整幅压暗、纯文字跳过、结果行内提示 drawMgToast、双栏折行修复（+95，4428→4523）；P294 结果写回（+18，4410→4428）
+    "web/myonl-player.js": 4530,          # P296 配色统一：+6 行只加一块 SYS 常量（底/面板/线/墨/次/暗/强调）并把外壳与卡面的散写色改成引用它，没有新逻辑；P295 小游戏层重做（+95，4428→4523）；P294 结果写回（+18，4410→4428）
     "editor/mobile/editor_home.js": 1294,  # 首页 + 作品卡 + 上下文菜单的调用点
     "editor/mobile/editor_mobile.js": 721,
     "editor/mobile/editor_trash.js": 676,  # P257 一天内 131→676
@@ -49,7 +49,7 @@ HOT_FILES: dict[str, int] = {
 # 区总量：允许区内互相搬行，区总不许涨。
 AREA_CAP: dict[str, int] = {
     "editor/mobile": 5675,   # P279 随 ui-layout.css -13（见上），5688→5675；P276 ui_layout +7（见上）；P275 ui_layout.js +7（见上）
-    "web": 5256,   # P295 player +95 / core +4（+99，5156→5255），小游戏层重做与双栏折行修复；P294 core +51 / player +18（5087→5156）；P291 +8（5079→5087）
+    "web": 5262,   # P296 +6 全部是 player 那块 SYS 常量（配色统一，无新功能）；P295 player +95 / core +4；P294 core +51 / player +18；P291 +8
 }
 
 # 超过这个行数的 js/css 必须出现在某张预算表里，不许有「没人管的巨型文件」。

@@ -12,8 +12,8 @@
   --safe-right: env(safe-area-inset-right, 0px);
   /* ---- 色板：两套，只两套（P261）----
      深色 = 终端感：近黑中性底、硬边、薄描边；浅色 = 纸感（见文件末尾 light 块）。
-     两套的 --blue 都是 #4f8cff（总纲 §2），文字色另给 --blue-ink 一档：
-     #4f8cff 落在纸底上只有 2.88:1，当小字用会看不清；--blue-ink 是同一色相压深，浅色 6.2:1。
+     两套的 --blue 都是 #0e639c（P296：不再用亮蓝 #4f8cff），文字色另给 --blue-ink 一档：
+     #0e639c 当填充没问题（白字 6.40:1），但当字用落在深底 #10141a 只有 2.89:1、落在纸底 #f5ecd9 是 5.45:1；
      原来这里有 Catppuccin、#1f1f1f、var(--blue-ink) 三套互相覆盖 —— 那才是「两套审美打架」的源头。 */
   --base: #10141a;      /* 主背景 */
   --mantle: #0a0d12;    /* 面板背景 */
@@ -25,9 +25,9 @@
   --subtext0: #9da5b0;  /* 徽标兜底 */
   --subtext1: #c7ced7;  /* 次级文字 */
   --text: #e9edf2;      /* 正文 */
-  --blue: #4f8cff;      /* 主强调（状态：选中/焦点/危险以外的强调） */
-  --blue-ink: #4f8cff;  /* 深色底上文字用同一个蓝（5.84:1） */
-  --lavender: #6f9dff;  /* 悬停强调 */
+  --blue: #0e639c;      /* 主强调填充（按钮底/进度/选中底）；白字 6.40:1 */
+  --blue-ink: #3794d8;  /* 深色底上当前景字（5.62:1）；别拿 --blue 当字用，2.89 看不清 */
+  --lavender: #4da3e6;  /* 悬停/焦点描边（6.77:1） */
   --green: #3ed07d;     /* 成功 */
   --red: #ff6b6b;       /* 错误/危险 */
   --yellow: #e3c66b;    /* 警告/脏标记 */
@@ -1489,9 +1489,9 @@ input[type="text"], input[type="search"], select { background: var(--input-bg); 
   --subtext0: #4a4433;
   --subtext1: #2d281f;
   --text: #191510;      /* 墨（16:1）*/
-  --blue: #4f8cff;      /* 总纲主色，占位/填充/边框 */
-  --blue-ink: #2456b0;  /* 纸上当文字用：6.2:1，同一色相压深，不是第二个蓝 */
-  --lavender: #6f9dff;
+  --blue: #0e639c;      /* 占位/填充/边框（白字 6.40:1） */
+  --blue-ink: #2456b0;  /* 纸上当文字用：5.9:1，同一色相压深，不是第二个蓝 */
+  --lavender: #0a5480;
   --green: #1b7a4b;
   --red: #b3261e;
   --yellow: #7a5a00;
@@ -1744,7 +1744,7 @@ input[type="color"] {
 .sc-badge { display: inline-block; margin-left: 6px; font-size: 10px; color: var(--subtext0); border: 1px solid var(--surface1); border-radius: var(--r-pill); padding: 0 6px; vertical-align: 1px; }
 .sc-badge.video { color: var(--blue-ink); border-color: var(--blue-ink); }
 /* 分支点 / 跳转目标：让一列卡片能看出故事形状，而不是一堆同名条目 */
-.sc-badge.branch { color: var(--blue-ink); border-color: var(--blue-ink); background: rgba(79,140,255,.12); }
+.sc-badge.branch { color: var(--blue-ink); border-color: var(--blue-ink); background: rgba(14,99,156,.12); }
 .sc-badge.edge { color: var(--subtext0); border-color: var(--surface1); }
 .sf-stage-video { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.35); }
 .sf-video-play { height: 34px; padding: 0 16px; border-radius: var(--r-pill); background: var(--blue-ink); color: #0b0b0b; border: none; font-size: 12.5px; font-weight: 600; cursor: pointer; }

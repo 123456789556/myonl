@@ -1325,7 +1325,7 @@
     var bar = document.createElement("div");
     bar.className = "off-export";
     bar.style.cssText = "padding:12px 14px 14px;border-bottom:1px solid rgba(255,255,255,.08);" +
-      "background:rgba(79,140,255,.07)";
+      "background:rgba(14,99,156,.07)";
     var tip = document.createElement("div");
     tip.style.cssText = "font-size:12px;line-height:1.6;color:" + (light ? "#5a6577" : "#9fb2d0") + ";margin-bottom:10px";
     tip.textContent = "⬇ 网页版；APK 装到手机";
@@ -1365,8 +1365,8 @@
       b.appendChild(t); b.appendChild(s);
       var primary = it[3];
       b.style.cssText = "display:block;width:100%;margin:8px 0 0;padding:10px 13px;border-radius:12px;" +
-        "border:1px solid rgba(79,140,255," + (primary ? ".55" : ".22") + ");" +
-        "background:rgba(79,140,255," + (primary ? ".22" : ".07") + ");" +
+        "border:1px solid rgba(14,99,156," + (primary ? ".55" : ".22") + ");" +
+        "background:rgba(14,99,156," + (primary ? ".22" : ".07") + ");" +
         "color:" + (primary ? (light ? "#0f52ba" : "#dce8ff") : (light ? "#42506a" : "#9fb2d0")) + ";" +
         "font-size:14px;line-height:1.3;box-sizing:border-box;text-align:left;min-height:0";
       b.style.height = "auto";
@@ -1405,11 +1405,11 @@
     var bar = document.createElement("div");
     bar.className = "off-assets";
     bar.style.cssText = "padding:12px 14px 14px;border-bottom:1px solid " +
-      (light ? "rgba(0,0,0,.08)" : "rgba(255,255,255,.08)") + ";background:rgba(79,140,255,.07)";
+      (light ? "rgba(0,0,0,.08)" : "rgba(255,255,255,.08)") + ";background:rgba(14,99,156,.07)";
 
     var drop = document.createElement("div");
-    drop.style.cssText = "border:1.5px dashed rgba(79,140,255,.52);border-radius:14px;" +
-      "background:rgba(79,140,255,.05);padding:16px 12px 15px;text-align:center;cursor:pointer;" +
+    drop.style.cssText = "border:1.5px dashed rgba(14,99,156,.52);border-radius:14px;" +
+      "background:rgba(14,99,156,.05);padding:16px 12px 15px;text-align:center;cursor:pointer;" +
       "transition:background .15s,border-color .15s;-webkit-tap-highlight-color:transparent";
 
     var t1 = document.createElement("div");
@@ -1420,7 +1420,7 @@
     [["从相册选图", "album"], ["导入本地文件", "local"]].forEach(function (b) {
       var el = document.createElement("button");
       el.type = "button"; el.dataset.pick = b[1]; el.textContent = b[0];
-      el.style.cssText = "padding:7px 14px;border-radius:9px;border:1px solid rgba(79,140,255,.55);background:rgba(79,140,255,.16);color:" + (light ? "#0f52ba" : "#dce8ff") + ";font-size:13px"; btns.appendChild(el);
+      el.style.cssText = "padding:7px 14px;border-radius:9px;border:1px solid rgba(14,99,156,.55);background:rgba(14,99,156,.16);color:" + (light ? "#0f52ba" : "#dce8ff") + ";font-size:13px"; btns.appendChild(el);
     });
     var t2 = document.createElement("div");
     t2.style.cssText = "font-size:12px;line-height:1.75;color:" + (light ? "#66727f" : "#8fa3c0") + ";margin-top:8px";
@@ -1522,8 +1522,8 @@
 
     // 桌面上拖拽：进来时框亮起来，松手就收
     function lit(on) {
-      drop.style.background = on ? "rgba(79,140,255,.18)" : "rgba(79,140,255,.05)";
-      drop.style.borderColor = on ? "rgba(79,140,255,.95)" : "rgba(79,140,255,.52)";
+      drop.style.background = on ? "rgba(14,99,156,.18)" : "rgba(14,99,156,.05)";
+      drop.style.borderColor = on ? "rgba(14,99,156,.95)" : "rgba(14,99,156,.52)";
     }
     ["dragenter", "dragover"].forEach(function (ev) {
       drop.addEventListener(ev, function (e) {
@@ -1647,10 +1647,10 @@
   // 让每张卡有身份、不像空壳。
   // 同时把缩略图元素上的 data-folder 摘掉：Image() 绕不过 fetch 劫持，
   // 留着它只会白发一次必然 404 的请求。点击用的 data-folder 在父级，不动。
-  // 蓝系为主（#4f8cff 一带），深浅拉开让每张卡能区分；不掺橙黄
+  // 蓝系为主（#0e639c 一带），深浅拉开让每张卡能区分；不掺橙黄
   var PALETTE = [
     ["#101a2e", "#2f5fa8"],
-    ["#12172b", "#4f8cff"],
+    ["#12172b", "#0e639c"],
     ["#0f1a2a", "#2a7fbf"],
     ["#151530", "#5b6bd6"],
     ["#101c33", "#3a86d6"],

@@ -341,7 +341,7 @@ def _chars(ins: list) -> list:
 
 def _rpy_options(title: str, cfg: dict) -> str:
     theme = cfg.get("theme") if isinstance(cfg.get("theme"), dict) else {}
-    accent = str((theme or {}).get("primary") or "#4f8cff")
+    accent = str((theme or {}).get("primary") or "#0e639c")
     return "\n".join([
         "# 由 MYONL 导出：只带了标题与主色，其余 UI 用 Ren'Py 默认，避免假装还原。",
         f'define config.name = {_q(title)}',

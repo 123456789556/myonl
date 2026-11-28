@@ -36,14 +36,14 @@ _BOOT_CSS = """
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 14px; transition: opacity .32s ease; }
   #boot.gone { opacity: 0; pointer-events: none; }
-  #boot .dot { width: 10px; height: 10px; border-radius: 50%; background: #4f8cff;
+  #boot .dot { width: 10px; height: 10px; border-radius: 50%; background: #0e639c;
     animation: bootpulse 1.5s ease-out infinite; }
   #boot .bt { max-width: 78vw; text-align: center;
     font: 500 15px/1.5 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
     color: #8a90a2; letter-spacing: .05em; }
   @keyframes bootpulse {
-    0% { box-shadow: 0 0 0 0 rgba(79,140,255,.42); }
-    100% { box-shadow: 0 0 0 18px rgba(79,140,255,0); }
+    0% { box-shadow: 0 0 0 0 rgba(14,99,156,.42); }
+    100% { box-shadow: 0 0 0 18px rgba(14,99,156,0); }
   }
 """
 
@@ -77,7 +77,7 @@ _ORIENT_GUARD = """
     font: 500 17px/1.7 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
   #orient .box b { display: block; margin-bottom: 8px; font-size: 15px;
     font-weight: 600; color: #8a90a2; letter-spacing: .06em; }
-  #orient .rot { width: 42px; height: 42px; margin: 0 auto 16px; border: 2px solid #4f8cff;
+  #orient .rot { width: 42px; height: 42px; margin: 0 auto 16px; border: 2px solid #0e639c;
     border-radius: 9px; animation: rotturn 2.4s ease-in-out infinite; }
   @keyframes rotturn {
     0%, 32% { transform: rotate(0deg); }

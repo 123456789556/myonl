@@ -76,7 +76,7 @@ def gen_movie(out_dir: Path) -> None:
         "-f", "lavfi", "-i",
         "color=c=0x223355:s=640x360:d=3:r=24",
         "-f", "lavfi", "-i",
-        "color=c=0x4f8cff:s=200x120:d=3:r=24",
+        "color=c=0x0e639c:s=200x120:d=3:r=24",
         "-filter_complex", "[0][1]overlay=x='(W-w)/2+60*sin(t*3)':y='(H-h)/2'",
         "-c:v", "libx264", "-pix_fmt", "yuv420p", "-t", "3",
         "-an", str(tmp),
