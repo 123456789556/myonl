@@ -62,6 +62,7 @@
     const narrow = window.innerWidth < 460;
     const entryStyle = narrow ? "flex:1 1 100%;" : "flex:1 1 140px;";
     const nameStyle = narrow ? "flex:1 1 100%;" : "flex:0 0 auto;width:110px;";
+    const titleStyle = narrow ? "flex:1 1 100%;" : "flex:0 0 auto;width:120px;";
     const mask = document.createElement("div");
     mask.id = "mgRegMask";
     mask.style.cssText = "position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.45);"
@@ -75,15 +76,19 @@
       + '名字就在这里登记。'
       // 手机上 localStorage 是唯一存储，没有文件选择器，本地 x.html 根本传不进来 —— 先说清楚，别让人白填
       + (narrow ? '入口填 https://… 外链（手机上没有文件选择器，本地 .html 选不了，那种入口请在电脑上填）。'
-               : '入口填 https://… 或 minigames/xxx.html。') + '</div>'
+               : '入口填 https://…、minigames/xxx.html，或者整个文件夹 minigames/jump/（里面要有 index.html）。') + '</div>'
       + '  <div id="mgRegList" style="margin:12px 0 4px;max-height:220px;overflow:auto"></div>'
       + '  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">'
       + '    <input id="mgRegName" placeholder="名字" autocomplete="off" style="' + nameStyle + 'height:34px;'
       + 'padding:0 10px;background:#1e1e1e;border:1px solid #3c3c3c;border-radius:4px;color:#e6e6e6;'
       + 'font:inherit;outline:none">'
-      + '    <input id="mgRegEntry" placeholder="https://… 或 minigames/x.html" autocomplete="off" '
+      + '    <input id="mgRegEntry" placeholder="https://… / minigames/x.html / 目录/" autocomplete="off" '
       + 'style="' + entryStyle + 'min-width:0;height:34px;padding:0 10px;background:#1e1e1e;border:1px solid #3c3c3c;'
       + 'border-radius:4px;color:#e6e6e6;font:inherit;outline:none">'
+      // 标题只是卡面上显示的字，不填就用名字；单列出来省得人以为名字就是给人看的
+      + '    <input id="mgRegTitle" placeholder="标题（可不填）" autocomplete="off" style="' + titleStyle + 'min-width:0;'
+      + 'height:34px;padding:0 10px;background:#1e1e1e;border:1px solid #3c3c3c;border-radius:4px;color:#e6e6e6;'
+      + 'font:inherit;outline:none">'
       + '    <button type="button" id="mgRegAdd" style="flex:0 0 auto;height:34px;padding:0 14px;border:0;border-radius:4px;'
       + 'background:#0e639c;color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer">添加</button>'
       + '  </div>'
@@ -99,6 +104,7 @@
     const msg = mask.querySelector("#mgRegMsg");
     const nameEl = mask.querySelector("#mgRegName");
     const entryEl = mask.querySelector("#mgRegEntry");
+    const titleEl = mask.querySelector("#mgRegTitle");
 
     function close() { mask.remove(); document.removeEventListener("keydown", onKey, true); }
     function onKey(e) { if (e.key === "Escape") { e.stopPropagation(); close(); } }
@@ -155,8 +161,8 @@
       const e = entryEl.value.trim();
       if (!n) { msg.textContent = "先写名字（剧本里 @minigame 后面那个）"; nameEl.focus(); return; }
       if (!e) { msg.textContent = "还要一个入口：https://… 或 minigames/x.html"; entryEl.focus(); return; }
-      post({ action: "add", name: n, entry: e });
-      nameEl.value = ""; entryEl.value = "";
+      post({ action: "add", name: n, entry: e, title: titleEl.value.trim() });
+      nameEl.value = ""; entryEl.value = ""; titleEl.value = "";
     });
     listEl.addEventListener("click", (ev) => {
       const b = ev.target.closest ? ev.target.closest("[data-del]") : null;

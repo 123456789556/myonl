@@ -1376,8 +1376,14 @@ class _EditorHandler(ProjectApiMixin, BaseHTTPRequestHandler):
         entry = str(data.get("entry") or "").strip()
         if action == "add" and entry and not mg.entry_problem(entry):
             if not entry.startswith(("http://", "https://")):
-                target = os.path.join(root, entry.replace("\\", "/"))
-                if not os.path.isfile(target):
+                rel = entry.replace("\\", "/")
+                target = os.path.join(root, rel.rstrip("/").replace("/", os.sep))
+                if rel.endswith("/"):
+                    if not os.path.isdir(target):
+                        warn = f"注册好了，但目录还没放：{rel}（打包时会整棵树拷进去，没有它这一条会被跳过）"
+                    elif not os.path.isfile(os.path.join(target, "index.html")):
+                        warn = f"目录 {rel} 里没有 index.html，打包时这一条会被跳过"
+                elif not os.path.isfile(target):
                     warn = f"注册好了，但文件还没放：{entry}（打包时会原样拷进去，缺文件的那一条会被跳过）"
         self._send_json(200, {"ok": True, "list": mg.entries(cfg.get("minigames")),
                               **({"warning": warn} if warn else {})})

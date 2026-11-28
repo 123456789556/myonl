@@ -122,8 +122,14 @@ def entry_problem(entry: str) -> str | None:
     parts = s.replace("\\", "/").split("/")
     if ".." in parts:
         return "不能往上跳目录（不能出现 ..）"
+    # P300：小游戏是用别的工具做的，多半是一整个文件夹（index.html + js/css/图片）。
+    # 所以入口也收「目录」写法：以 / 结尾就当目录，打包时整棵树拷进成品。
+    if parts[-1] == "":
+        if not [p for p in parts if p]:
+            return "入口不能空：填 https://…、minigames/xxx.html 或 minigames/jump/（目录）"
+        return None
     if not parts[-1].lower().endswith(".html"):
-        return "文件入口要以 .html 结尾"
+        return "文件入口要以 .html 结尾；整个文件夹用 minigames/名字/ 这种写法"
     return None
 
 

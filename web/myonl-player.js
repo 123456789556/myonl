@@ -2854,6 +2854,15 @@
     mgFrame.style.cssText = "width:100%;height:100%;border:1px solid " + SYS.line + ";"
       + "border-radius:4px;background:" + SYS.bg + ";";
     mgFrame.addEventListener("error", mgFail);
+    // P300：小游戏读档 —— 等它自己 load 完再发一帧变量快照。
+    // 立刻 post 的话，小游戏那边的监听器还没挂上，消息就丢了（srcdoc 尤其明显）。
+    mgFrame.addEventListener("load", function () {
+      try {
+        const init = (vm && vm.minigameInitVars) ? vm.minigameInitVars() : {};
+        mgFrame.contentWindow.postMessage(
+          {type: "myonl-minigame-init", name: s.name, title: s.title || s.name, vars: init}, "*");
+      } catch (e) { /* 跨域外链读不到窗口时就算了，小游戏自己从零开始也能玩 */ }
+    });
     mgBody.appendChild(mgFrame);
     mgOverlay.style.display = "flex";
     mgTimer = setTimeout(mgTimeout, s.timeoutMs);

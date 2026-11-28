@@ -407,6 +407,9 @@
         clearTimeout(pressTimer);
         pressTimer = setTimeout(function () {
           pressFired = true; pressAt = Date.now();
+          // P300：长按进多选的这一下给个短震动（QQ/相册的手感）。
+          // Android WebView 没给 VIBRATE 权限时是静默无操作，不会抛错，所以直接 try。
+          try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
           setSel(true, b.dataset.folder);
         }, 480);
       });

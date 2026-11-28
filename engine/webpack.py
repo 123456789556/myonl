@@ -134,10 +134,12 @@ MINIGAME_TOTAL_BYTES = 2 * 1024 * 1024
 
 
 def _safe_minigame_entry(entry) -> str:
-    """config 里登记的小游戏入口：项目内相对 .html/.htm，或者 http(s) 外部链接。
+    """config 里登记的小游戏入口：项目内相对 .html/.htm、项目内目录、或 http(s) 外部链接。
 
     外链是 P295 的「从外部调用」通道：单文件成品带不动别人的网站，只能直连；
     沙箱仍然只给 allow-scripts，外链读不到作品变量和父页面。
+    P300 加目录写法（`minigames/jump/`）：小游戏都是用别的工具做的一整个文件夹，
+    里面有 index.html + js/css/图片，必须整棵树跟着作品走，只拷一个 html 是坏的。
     """
     rel = str(entry or "").replace("\\", "/").strip()
     if rel.lower().startswith(("https://", "http://")):
@@ -147,6 +149,8 @@ def _safe_minigame_entry(entry) -> str:
         rel = rel[2:]
     if not rel or rel.startswith("/") or rel.startswith("../") or "/../" in rel:
         return ""
+    if rel.endswith("/"):
+        return rel if any(p for p in rel.split("/")[:-1]) else ""
     if os.path.splitext(rel)[1].lower() not in (".html", ".htm"):
         return ""
     return rel
@@ -184,6 +188,21 @@ def _copy_minigames(root: str, out: str, picked: dict) -> list[str]:
             # P295：外部调用通道 —— 不拷文件、不改写，成品里直接按外链加载
             clean[name] = {"entry": rel, "title": str(item.get("title") or ""),
                            "remote": True}
+            continue
+        if rel.endswith("/"):
+            # P300：整目录入口 —— index.html 必须在内，其余文件原样跟着走
+            dir_src = os.path.join(root, rel.replace("/", os.sep).rstrip(os.sep))
+            if not os.path.isdir(dir_src):
+                missing.append(f"{name}（缺目录 {rel}）")
+                continue
+            if not os.path.isfile(os.path.join(dir_src, "index.html")):
+                missing.append(f"{name}（目录 {rel} 里没有 index.html）")
+                continue
+            dir_dst = os.path.join(out, rel.replace("/", os.sep).rstrip(os.sep))
+            os.makedirs(dir_dst, exist_ok=True)
+            shutil.copytree(dir_src, dir_dst, dirs_exist_ok=True)
+            clean[name] = {"entry": rel + "index.html", "title": str(item.get("title") or ""),
+                           "folder": True}
             continue
         src = os.path.join(root, rel.replace("/", os.sep))
         if not os.path.isfile(src):
@@ -827,6 +846,12 @@ def build_single(project_root: str, out_file: str, *, title: str = "") -> dict:
                     # 代价是必须联网 —— 如实告给作者，不假装离线也能玩
                     notes.append(f"小游戏 {name}：用的是外部链接，玩家必须联网才能玩")
                     continue
+                if item.get("folder"):
+                    # 整目录入口带不动：单文件里没有它旁边那些 js/css/图片
+                    item["entry"] = ""
+                    notes.append(f"小游戏 {name}：是整目录入口（带 js/css/图片），"
+                                 "单文件成品装不下；请用网页包发布，或改填外链")
+                    continue
                 rel = str(item.get("entry") or "")
                 path = os.path.join(tmp, rel.replace("/", os.sep)) if rel else ""
                 blob = b""
@@ -900,7 +925,10 @@ def build_single(project_root: str, out_file: str, *, title: str = "") -> dict:
         "movies": len(movies),
         "saved": saved,
         "missing": stat["missing"],
-        "unsupported": stat["unsupported"],
+        # 单文件自己也会往里加「装不下」的条目（P294 内联超限、P301 整目录入口），
+        # 只回 stat 那份的话，这些原因永远到不了调用层，人只能在试玩里撞见白屏。
+        "unsupported": list(dict.fromkeys(
+            list(stat["unsupported"]) + list(pack.get("unsupported") or []))),
         "bytes": size,
         # P101：手机内存体检结果，给上层决定要不要提示用户
         "decode_mb": round(decode_bytes / (1024 * 1024), 1),

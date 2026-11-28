@@ -132,7 +132,7 @@ def test_bad_entry_is_rejected_with_readable_reason(server):
         assert body["message"].strip(), "报错不能是空话"
         assert body["message"] in ("外链要写到主机名（…://example.com/quiz.html）",
                                     "不能往上跳目录（不能出现 ..）",
-                                    "文件入口要以 .html 结尾"), body["message"]
+                                    "文件入口要以 .html 结尾；整个文件夹用 minigames/名字/ 这种写法"), body["message"]
     assert "minigames" not in json.loads((root / "config.json").read_text(encoding="utf-8"))
 
 
@@ -159,6 +159,21 @@ def test_missing_file_is_registered_but_flagged(server):
     assert status == 200 and "warning" not in body
 
 
+@pytest.mark.integration
+def test_title_is_saved_and_falls_back_to_name(server):
+    """标题是卡面上给人看的字，不是变量名。填了就存，不填就用名字。"""
+    port, root = server
+    status, body = _call(port, "POST", "/api/minigames",
+                         {"action": "add", "name": "锁", "entry": "minigames/lock.html", "title": "门锁"})
+    assert status == 200, body
+    assert body["list"][0]["title"] == "门锁"
+    cfg = json.loads((root / "config.json").read_text(encoding="utf-8"))
+    assert cfg["minigames"]["锁"]["title"] == "门锁"
+
+    _call(port, "POST", "/api/minigames", {"action": "add", "name": "锁2", "entry": "minigames/a.html"})
+    assert [r["title"] for r in _call(port, "GET", "/api/minigames")[1]["list"] if r["name"] == "锁2"] == ["锁2"]
+
+
 # ---------- 3：接线 ----------
 
 def test_menu_and_panel_are_wired():
@@ -169,6 +184,7 @@ def test_menu_and_panel_are_wired():
     assert 'fetch("/api/minigames"' in src and 'method: "POST"' in src
     assert 'action: "remove"' in src and 'action: "add"' in src
     assert "mgRegMask" in src and "mgRegEntry" in src
+    assert "mgRegTitle" in src, "标题可以不填，但输入框得在（不然名字就只能当标题）"
 
 
 def test_menu_item_sits_in_file_menu():

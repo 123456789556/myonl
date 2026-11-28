@@ -118,6 +118,25 @@
     return {applied, rejected};
   }
 
+  /* P300：小游戏读档 —— 把当下的数字变量拍一份快照发给 iframe。
+     和「写回」同一套白名单反过来用：只发剧本里真有的、当前是数字的、名字合法的，
+     所以小游戏拿到的局面和剧本看到的一致，不会多出脏字段（也不会塞进函数/原型）。
+     上限同样 32 个：多了就按 $set 的顺序截断，不静默改名。 */
+  function minigameInitVars(vars) {
+    const out = {};
+    let n = 0;
+    if (!vars || typeof vars !== "object") return out;
+    for (const key of Object.keys(vars)) {
+      if (n >= MINIGAME_VARS_MAX) break;
+      const k = String(key);
+      if (!MINIGAME_VAR_NAME.test(k) || MINIGAME_BAD_NAMES.indexOf(k) >= 0) continue;
+      const v = vars[k];
+      if (typeof v !== "number" || !isFinite(v) || Math.abs(v) > MINIGAME_VAR_LIMIT) continue;
+      out[k] = v; n++;
+    }
+    return out;
+  }
+
   /* 卡点会话状态机（纯对象，无 DOM / 无定时器）：
      idle → running → done（玩完，记 played）；任一阶段可 skip / fail / timeout
      （记 skipped，分流不混）。渲染层把 DOM 事件接到这几个方法上。 */
@@ -562,6 +581,7 @@
       restart: restart,
       applyMinigameRecord: applyMinigameRecord,
       applyMinigameVars: applyMinigameVars,
+      minigameInitVars: function () { return minigameInitVars(state.vars); },
       labels: labels,
       characters: chars,
       state: state,
@@ -572,6 +592,7 @@
                resolveMinigame: resolveMinigame, minigameCardLabel: minigameCardLabel,
                createMinigameSession: createMinigameSession,
                applyVarsFromMinigame: applyVarsFromMinigame,
+               minigameInitVars: minigameInitVars,
                MINIGAME_SANDBOX: MINIGAME_SANDBOX,
                MINIGAME_DONE_TYPE: MINIGAME_DONE_TYPE,
                MINIGAME_TIMEOUT_MS: MINIGAME_TIMEOUT_MS,
