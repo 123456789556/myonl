@@ -26,6 +26,7 @@ import sys
 
 from . import parser as parser_mod
 from . import pwa
+from . import minigame_inline
 from .data import resolve_audio
 from .data import resolve_image
 from .data import find_variant_image
@@ -221,7 +222,7 @@ def _copy_minigames(root: str, out: str, picked: dict) -> list[str]:
                 entry_html = f.read()
         except OSError:
             entry_html = ""
-        for ref_rel in _minigame_local_refs(rel, entry_html):
+        for ref_rel in minigame_inline.local_refs(rel, entry_html, root):
             ref_src = os.path.join(root, ref_rel.replace("/", os.sep))
             if not os.path.isfile(ref_src):
                 continue
@@ -638,174 +639,18 @@ MIME_BY_EXT = {
 }
 
 
-# P302：单文件成品里小游戏入口引用的 css/js/图片要真正内联进去，否则 srcdoc 里
-# 相对路径一律指不到东西。属性解析单/双引号都认（既有小游戏导出产物多是双引号），
-# 属性名前后留空白，属性顺序不限。
-_ATTR_RE = {
-    "link": re.compile(r"<link\b([^>]*?)>", re.I),
-    "script": re.compile(r"<script\b([^>]*?)>(.*?)</script>", re.I | re.S),
-    "img": re.compile(r"<img\b([^>]*?)>", re.I),
-}
-
-
+# P305：内联逻辑整体搬进 engine/minigame_inline.py（新文件，不给 webpack.py 涨行）。
+# 这里留两个薄壳，签名与 P302 一致：旧调用与既有测试不用改。
 def _minigame_local_refs(rel_entry: str, html_text: str) -> list[str]:
-    """列出入口 html 里「项目内相对引用」归一化后的路径（相对网页包根）。
-
-    拷贝阶段和内联阶段共用同一套口径，避免两边对「什么算本地引用」判断不一致。
-    """
-    refs: list[str] = []
-    base_dir = os.path.dirname(rel_entry.replace("/", os.sep))
-
-    def attr(attrs: str, key: str) -> str:
-        m = re.search(rf"""{key}\s*=\s*"([^"]*)"|{key}\s*=\s*'([^']*)'""",
-                      attrs, re.I)
-        if not m:
-            return ""
-        return m.group(1) if m.group(1) is not None else m.group(2)
-
-    def collect(attrs: str, key: str) -> None:
-        href = attr(attrs, key)
-        if not _is_inlineable_ref(href):
-            return
-        rel_path = os.path.normpath(os.path.join(base_dir, href.replace("\\", os.sep)))
-        if not rel_path.startswith(".."):
-            refs.append(rel_path.replace(os.sep, "/"))
-
-    for m in _ATTR_RE["link"].finditer(html_text):
-        if "stylesheet" in attr(m.group(1), "rel").lower().split():
-            collect(m.group(1), "href")
-    for m in _ATTR_RE["script"].finditer(html_text):
-        collect(m.group(1), "src")
-    for m in _ATTR_RE["img"].finditer(html_text):
-        collect(m.group(1), "src")
-    return refs
-
-
-def _is_inlineable_ref(href: str) -> bool:
-    """这个引用要不要内联：只收项目内相对路径；外链 / 根路径 / 锚点 / data URI 一律留原样。"""
-    href = href.strip()
-    if not href:
-        return False
-    low = href.lower()
-    if low.startswith(("http://", "https://", "//", "#", "data:")):
-        return False
-    if href.startswith("/"):
-        return False
-    # 路径段里含 .. 的一律不碰：能跳出网页包，内联也不该跟着越界读文件
-    if any(seg == ".." for seg in href.replace("\\", "/").split("/")):
-        return False
-    return True
-
-
-def _read_inlineable_file(tmp_root: str, rel_entry: str, rel_ref: str):
-    """按「入口 html 所在目录」解析引用路径；文件不存在就返回 None。"""
-    base_dir = os.path.dirname(rel_entry.replace("/", os.sep))
-    rel_path = os.path.normpath(os.path.join(base_dir, rel_ref.replace("\\", os.sep)))
-    if rel_path.startswith(".."):
-        return None
-    path = os.path.join(tmp_root, rel_path)
-    if not os.path.isfile(path):
-        return None
-    with open(path, "rb") as f:
-        return f.read()
+    return minigame_inline.local_refs(rel_entry, html_text)
 
 
 def _inline_minigame_page(tmp_root: str, rel_entry: str, html_text: str,
                           remaining_bytes: int) -> tuple[str, int, str]:
-    """把入口 html 里三类相对引用内联进字符串，返回 (新html, 占用字节数, 失败原因)。
+    return minigame_inline.inline_page(
+        tmp_root, rel_entry, html_text, remaining_bytes,
+        MIME_BY_EXT, MINIGAME_MAX_BYTES, MINIGAME_TOTAL_BYTES)
 
-    失败原因非空即整条判失败：能判定内联、但文件读不到的，不静默跳过 —— 半成品
-    srcdoc 比明确跳过更难排查。体积按内联后的 utf-8 字节数算，两道上限都在这里卡。
-    CSS 内部的 url(...) 相对引用本轮不处理；module 脚本里的 import 仍需服务器解析，
-    内联了文件也带不走依赖（见 build_single 里那段边界说明）。
-    """
-    def attr(attrs: str, key: str) -> str:
-        m = re.search(rf"""{key}\s*=\s*"([^"]*)"|{key}\s*=\s*'([^']*)'""",
-                      attrs, re.I)
-        if not m:
-            return ""
-        return m.group(1) if m.group(1) is not None else m.group(2)
-
-    def drop_attr(attrs: str, key: str) -> str:
-        return re.sub(rf"""\s*{key}\s*=\s*"[^"]*"|\s*{key}\s*=\s*'[^']*'""",
-                      "", attrs, flags=re.I)
-
-    def read_ref(ref_kind: str, href: str) -> tuple[bytes, str]:
-        blob = _read_inlineable_file(tmp_root, rel_entry, href)
-        if blob is None:
-            # 返回空 bytes 而不是 None：调用方一律先看 why 再动手，类型上不留「可能没读」
-            return b"", f"入口里的 {ref_kind}/{href} 没找到"
-        return blob, ""
-
-    html = html_text
-
-    # 1) <link rel="stylesheet" href="style.css"> → 整段换成 <style>…</style>
-    # 只收样式表：icon / preconnect 这类 link 内联成 <style> 是错的，留原样
-    def _link_repl(m: re.Match) -> str:
-        attrs = m.group(1)
-        rel = attr(attrs, "rel").lower()
-        if "stylesheet" not in rel.split():
-            return m.group(0)
-        href = attr(attrs, "href")
-        if not _is_inlineable_ref(href):
-            return m.group(0)
-        blob, why = read_ref("css", href)
-        if why:
-            raise OSError(why)
-        # media 必须带走：`media="print"` 的样式表内联成裸 <style> 就成了全局生效，
-        # 这是把作者的排版悄悄改坏，比不内联更糟。<style> 认这个属性，直接搬过来。
-        media = attr(attrs, "media")
-        head = f'<style media="{media}">' if media else "<style>"
-        return head + blob.decode("utf-8", "replace") + "</style>"
-
-    # 2) <script src="game.js"> → 内联正文；type 属性原样保留，模块脚本不许被降级
-    def _script_repl(m: re.Match) -> str:
-        attrs = m.group(1)
-        body = m.group(2)
-        src = attr(attrs, "src")
-        if not _is_inlineable_ref(src):
-            return m.group(0)
-        blob, why = read_ref("js", src)
-        if why:
-            raise OSError(why)
-        keep = drop_attr(attrs, "src")
-        text = blob.decode("utf-8", "replace")
-        # 正文里出现字面 </script> 会把外层标签从中间截断，整段 html 当场坏掉。
-        # 只在这一处打补丁：<\/script 在 JS 的字符串和正则里都等价于 /，不动别的字符。
-        text = re.sub(r"</(script)", r"<\\/\1", text, flags=re.I)
-        return "<script" + keep + ">" + text + "</script>"
-
-    # 3) <img src="tile.png"> → data URI；扩展名不在 MIME 表里就原样不动
-    def _img_repl(m: re.Match) -> str:
-        attrs = m.group(1)
-        src = attr(attrs, "src")
-        if not _is_inlineable_ref(src):
-            return m.group(0)
-        ext = os.path.splitext(src)[1].lower()
-        mime = MIME_BY_EXT.get(ext)
-        if not mime:
-            return m.group(0)
-        blob, why = read_ref("img", src)
-        if why:
-            raise OSError(why)
-        data_uri = f"data:{mime};base64," + base64.b64encode(blob).decode("ascii")
-        return "<img" + drop_attr(attrs, "src") + ' src="' + data_uri + '">'
-
-    try:
-        html = _ATTR_RE["link"].sub(_link_repl, html)
-        html = _ATTR_RE["script"].sub(_script_repl, html)
-        html = _ATTR_RE["img"].sub(_img_repl, html)
-    except OSError as exc:
-        return html_text, 0, str(exc)
-
-    size = len(html.encode("utf-8"))
-    if size > MINIGAME_MAX_BYTES or size > remaining_bytes:
-        limit_kb = MINIGAME_MAX_BYTES // 1024
-        total_kb = MINIGAME_TOTAL_BYTES // 1024
-        return html_text, size, (
-            f"内联后 {size // 1024} KB，超过单文件内联上限"
-            f"（单个 {limit_kb} KB、合计 {total_kb} KB），成品里会直接跳过")
-    return html, size, ""
 
 # P62：单文件里图片多大就够用。超过阈值的图缩到 SHRINK_MAX_EDGE 内重编码。
 SHRINK_OVER_BYTES = 300 * 1024
@@ -1020,12 +865,10 @@ def build_single(project_root: str, out_file: str, *, title: str = "") -> dict:
         pack["movies"] = movies
         pack["single"] = True
 
-        # P294/P302：单文件成品里没有 minigames/ 目录，入口 html 只能靠 srcdoc 挂，
-        # 旁边的 js/css/图片都指不到，所以把入口引用的项目内资源真正内联进去：
-        # 样式表进 <style>、脚本进 <script>、图片转 data URI。
-        # 仍带不走的：module 脚本里的 import（浏览器要按 URL 再去取依赖，file:///srcdoc
-        # 下没有服务器解析）、CSS 里 url(...) 的相对引用、外链与 .. 路径 —— 这些留原样，
-        # 真跑不起来就是作者的小游戏得改成自包含写法。
+        # P294/P302/P305：单文件成品里没有 minigames/ 目录，入口 html 只能靠 srcdoc 挂，
+        # 所以把入口要的东西真正内联进去（style / script / data URI / 模块图摊平）。
+        # 内联器在 engine/minigame_inline.py；整目录入口按它的 index.html 走同一条路，
+        # 不再整条跳过。带不走的只剩包名 import 与外链资源，失败原因逐条写进 unsupported。
         mg = (pack.get("config") or {}).get("minigames")
         if isinstance(mg, dict) and mg:
             inline_total = 0
@@ -1035,12 +878,6 @@ def build_single(project_root: str, out_file: str, *, title: str = "") -> dict:
                     # 外链小游戏不内联：单文件里保留 URL，播放器直接 src；
                     # 代价是必须联网 —— 如实告给作者，不假装离线也能玩
                     notes.append(f"小游戏 {name}：用的是外部链接，玩家必须联网才能玩")
-                    continue
-                if item.get("folder"):
-                    # 整目录入口带不动：单文件里没有它旁边那些 js/css/图片
-                    item["entry"] = ""
-                    notes.append(f"小游戏 {name}：是整目录入口（带 js/css/图片），"
-                                 "单文件成品装不下；请用网页包发布，或改填外链")
                     continue
                 rel = str(item.get("entry") or "")
                 path = os.path.join(tmp, rel.replace("/", os.sep)) if rel else ""

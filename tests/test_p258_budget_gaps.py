@@ -43,7 +43,7 @@ HOT_FILES: dict[str, int] = {
     "editor/editor_characters.js": 409,
     "editor/editor_snapshots.js": 242,
     "editor/editor_link.js": 185,   # P291 Release 全删后 /releases/latest 回 404，如实说「还没有发布过版本」而不是「没问到」（+6，179→185）
-    "engine/webpack.py": 1278,   # P301 整目录入口：_safe_minigame_entry 收「目录/」、_copy_minigames 整棵树 copytree 并把 entry 改写成 目录/index.html、单文件标 unsupported（+23，1066→1089）；P300 单文件 unsupported 合并 pack 那份（+5，1061→1066）；P295 外链入口：_safe_minigame_entry 收 http(s)、_is_remote_entry、外链不拷文件不内联并写「必须联网」（+24，1037→1061）；P294 入口进包（+63，974→1037）
+    "engine/webpack.py": 1115,   # P305 内联逻辑整体抽到 engine/minigame_inline.py，只留 _minigame_local_refs / _inline_minigame_page 两个壳（-163，1278→1115）；P301 整目录入口：_safe_minigame_entry 收「目录/」、_copy_minigames 整棵树 copytree 并把 entry 改写成 目录/index.html、单文件标 unsupported（+23，1066→1089）；P300 单文件 unsupported 合并 pack 那份（+5，1061→1066）；P295 外链入口：_safe_minigame_entry 收 http(s)、_is_remote_entry、外链不拷文件不内联并写「必须联网」（+24，1037→1061）；P294 入口进包（+63，974→1037）
 }
 
 # 区总量：允许区内互相搬行，区总不许涨。

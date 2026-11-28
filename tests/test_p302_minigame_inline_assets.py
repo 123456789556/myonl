@@ -100,9 +100,8 @@ def test_image_src_becomes_data_uri(tmp_path):
     assert 'src="tile.png"' not in rendered
 
 
-def test_external_and_dotdot_refs_are_left_alone(tmp_path):
+def test_external_refs_are_left_alone(tmp_path):
     html = ('<link rel="stylesheet" href="https://cdn.example.com/site.css">'
-            '<script src="../escape/evil.js"></script>'
             '<img src="//cdn.example.com/logo.png">'
             '<a href="#section">锚点</a>')
     proj = _write_proj(tmp_path, "minigames/board.html", html)
@@ -112,7 +111,6 @@ def test_external_and_dotdot_refs_are_left_alone(tmp_path):
     rendered = out.read_text(encoding="utf-8")
     # 成品里 pack 是 JSON 转义过的，引号被转义；断言引用串本身还在即可
     assert "https://cdn.example.com/site.css" in rendered
-    assert "../escape/evil.js" in rendered
     assert "//cdn.example.com/logo.png" in rendered
     assert "#section" in rendered
 

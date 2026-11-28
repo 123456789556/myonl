@@ -4,7 +4,7 @@
 只能自己把文件挨个拼进包里，拼错一个就是白屏。这里定三条：
 1. 入口写 `minigames/jump/` 是合法的（校验口径放宽到「目录」）；
 2. 网页包整棵树跟着作品走，并把 entry 改写成 `目录/index.html`；
-3. 单文件成品装不下附件 → 明确写进 unsupported，别到玩的时候才发现白屏。
+3. 单文件成品也能带整目录：按 index.html 走同一个内联器（P305）。
 """
 from __future__ import annotations
 
@@ -62,9 +62,14 @@ def test_folder_without_index_is_reported_missing(tmp_path):
     assert "minigames" not in (cfg.get("config") or {}), "装不进去就别留个坏入口"
 
 
-def test_single_file_marks_folder_unsupported(tmp_path):
+def test_single_file_inlines_folder_entry(tmp_path):
     proj = _proj(tmp_path)
+    (proj / "minigames" / "jump" / "index.html").write_text(
+        '<link rel="stylesheet" href="style.css"><script src="game.js"></script>',
+        encoding="utf-8")
     r = webpack.build_single(str(proj), str(tmp_path / "one.html"))
-    assert any("整目录入口" in n for n in r.get("unsupported", [])), r.get("unsupported")
+    assert not r.get("unsupported"), r.get("unsupported")
     html = (tmp_path / "one.html").read_text(encoding="utf-8")
     assert "minigames/jump/index.html" not in html, "单文件里不能留下指不到文件的入口"
+    assert "var a=1;" in html, "目录里的 js 要真的装进成品"
+    assert "body{}" in html, "目录里的 css 要真的装进成品"
