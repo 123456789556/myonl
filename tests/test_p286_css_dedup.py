@@ -93,7 +93,7 @@ def test_kept_declarations_unchanged() -> None:
     assert ".set-tab:hover { background: var(--surface0); color: var(--text); }" in editor
     # B1 tab 选中细线（伪元素，两行声明都要在）
     assert 'content: ""; position: absolute; left: 25%; right: 25%;' in editor
-    assert "bottom: 6px; height: 2px; border-radius: 2px; background: var(--blue-ink);" in editor
+    assert "bottom: 6px; height: 2px; border-radius: 2px; background: var(--blue);" in editor
     # B2 分组行按下反馈
     assert ".m-group-row:active" in editor
     assert "opacity: .72;" in editor

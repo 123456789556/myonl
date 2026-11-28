@@ -43,7 +43,7 @@ def test_浮层是实底带细边零投影():
     assert "max-width: calc(100vw - 24px)" in CSS
     pop_block = CSS.split(".m-more-pop {", 1)[1].split("}", 1)[0]
     assert "border: 1px solid var(--surface0)" in pop_block
-    assert "border-radius: 4px" in pop_block
+    assert "border-radius: 8px" in pop_block   # P297 圆角统一到 8
     assert "box-shadow: none" in pop_block
 
 

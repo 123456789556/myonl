@@ -176,7 +176,11 @@ def probe_mobile(pg, rep: Report, shots: Path, base: str) -> None:
 
     def c_radius() -> bool:
         # P261：全站改成硬边（A/B/C 三条一起落：纸感 + 终端感 + 结构性去味）。
-        # 只认两种圆角：≤6px，或者真圆 50%；其他（12/14/16/999 胶囊）一律算没改到位。
+        # P297：用户改口 —— 硬边 4px 在手机上看着"抠"、不像 QQ 那种手感，要求重做圆角。
+        # 现在的口径是一套看得见的阶梯，不是随便写数：
+        #   卡片 12px / 缩略图 10px / 控件与浮层 8px / 真圆 50%（头像、图标钮）；
+        # 超过 12px 的（14/16/999 胶囊）仍然算没改到位。
+        MAX_PX = 12.0
         data = pg.evaluate(
             "()=>{const out=[];const sel=['.m-home-card','.m-card-thumb','.m-home-find',"
             "'.m-home-findbox input','.m-more-pop','.m-more-row2','.m-link'];"
@@ -193,9 +197,9 @@ def probe_mobile(pg, rep: Report, shots: Path, base: str) -> None:
                     px = float(v.replace("px", ""))
                 except ValueError:
                     bad.append("%s=%s" % (sel_name, v)); continue
-                if px > 6:
+                if px > MAX_PX:
                     bad.append("%s=%s" % (sel_name, v))
-        return rep.add("圆角统一：≤6px 或真圆 50%（胶囊/大圆角清零）", not bad,
+        return rep.add("圆角一套阶梯：卡片 12 / 缩略 10 / 控件 8 / 真圆 50%（超 12 算越界）", not bad,
                        "样本 %d 个；越界 %s" % (len(data), bad if bad else "无"))
 
     def c_outside() -> bool:

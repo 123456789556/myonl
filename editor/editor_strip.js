@@ -38,7 +38,9 @@
     card: card,
     render: function (model, pool, tools) {
       var h = [];
-      h.push('<div class="sf-sec sf-sec-say">台词 <span class="sf-hint">一句一张卡</span> ' +
+      // P297：删掉「一句一张卡」这句说明 —— 卡本身就是"一句一张"，写出来是废话，
+      // 还占掉标题行宽度，手机上跟「＋ 加一句」挤在一起。
+      h.push('<div class="sf-sec sf-sec-say">台词 ' +
         '<button type="button" class="icon-btn" id="sfAddSay">＋ 加一句</button></div>');
       h.push('<div id="sfSays" class="sf-cards">');
       model.says.forEach(function (s, i) {

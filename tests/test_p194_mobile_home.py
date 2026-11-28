@@ -53,7 +53,9 @@ def test_首页正文不再重复摆同一件事():
     assert "m-quick-item" not in HOME_JS
     # 那句说明留着（用户要的），但不再挂在被压到底部的动作区上
     # P202：按「界面上只留 ≤6 字标签」压成一行短标签，同一层意思不变
-    assert "先写台词，画面后补" in HOME_JS
+    # P297：后来用户说手机上底部别再写那些说明字 —— 整条撤了，这里改成断言"不回来"
+    assert "先写台词，画面后补" not in HOME_JS
+    assert "m-home-tip" not in HOME_JS
     assert "没图没音乐也能先写台词" not in HOME_JS
 
 

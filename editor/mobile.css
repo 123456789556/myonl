@@ -63,7 +63,7 @@
   }
   .m-keybar::-webkit-scrollbar { display: none; }
   .m-kb {
-    flex: 0 0 auto; height: 36px; min-width: 38px; padding: 0 10px; border-radius: 4px;
+    flex: 0 0 auto; height: 36px; min-width: 38px; padding: 0 10px; border-radius: 8px;
     background: #222a38; color: #cfe0ff; border: 1px solid #2f3a4d;
     font-size: 13px; font-family: "Consolas", "Courier New", monospace; cursor: pointer;
   }
@@ -167,7 +167,7 @@
 .m-home-list { flex: 1 1 auto; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
 .m-home-card {
   display: flex; flex-direction: column; gap: 8px; line-height: 1.45; width: 100%; text-align: left;
-  background: var(--mantle); border: 1px solid var(--surface0); border-radius: 4px;
+  background: var(--mantle); border: 1px solid var(--surface0); border-radius: 8px;
   padding: 18px; margin-bottom: 0; color: var(--text); position: relative;
   font-family: inherit; cursor: pointer;
 }
@@ -175,7 +175,8 @@
 .m-card-name { display: block; font-size: 16px; font-weight: 500; line-height: 1.4; }
 .m-card-meta { display: block; font-size: 12px; color: var(--subtext0); line-height: 1.5; }
 .m-card-go { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); color: var(--overlay0); font-size: 18px; }
-.m-home-new { border-style: dashed; border-color: var(--blue-ink); }
+/* P297：新建那一格是"空位"，不是主动作 —— 描边走中性灰，蓝只留给每屏真正的那个动作 */
+.m-home-new { border-style: dashed; border-color: var(--surface1); }
 .m-home-new .m-card-name { color: var(--blue-ink); }
 .m-home-new .m-card-meta { color: var(--subtext0); }
 .m-home-card.busy { opacity: .55; }
@@ -184,7 +185,7 @@
 .m-home-toast {
   position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%);
   background: rgba(0,0,0,.82); color: #fff; font-size: 13px; padding: 8px 14px;
-  border-radius: 4px; z-index: 600;
+  border-radius: 8px; z-index: 600;
 }
 
 /* 底部导航：四个都是真动作（作品/新建/导入/设置），不留点了没反应的哑按钮。
@@ -212,7 +213,7 @@
 .m-nav-item.on { color: var(--blue-ink); font-weight: 600; }
 .m-nav-item.on::after {
   content: ""; position: absolute; left: 50%; bottom: 7px; transform: translateX(-50%);
-  width: 18px; height: 2px; border-radius: 1px; background: var(--blue-ink);
+  width: 18px; height: 2px; border-radius: 1px; background: var(--blue);
 }
 .m-nav-item:active { background: transparent; opacity: .68; }
 .m-home { padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
@@ -227,7 +228,7 @@
 .m-sheet-mask { position: absolute; inset: 0; background: rgba(0,0,0,.45); }
 .m-sheet-body {
   position: absolute; left: 0; right: 0; bottom: 0;
-  background: var(--mantle); border-radius: 4px 18px 0 0;
+  background: var(--mantle); border-radius: 14px 14px 0 0;
   padding: 8px 16px calc(16px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--surface0);
   box-shadow: none;
@@ -242,7 +243,7 @@
 .m-set-done {
   height: 30px !important; padding: 0 14px !important;
   background: transparent !important; color: var(--blue-ink) !important;
-  border: 1px solid var(--blue) !important; border-radius: 4px !important;
+  border: 1px solid var(--blue) !important; border-radius: 8px !important;
   font-size: 13px !important;
 }
 .m-set-row {
@@ -250,16 +251,16 @@
   padding: 17px 0; border-bottom: 1px solid var(--surface0); font-size: 14.5px;
   min-height: 52px;
 }
-.m-seg { display: inline-flex; border: 1px solid var(--surface0); border-radius: 4px; overflow: hidden; }
+.m-seg { display: inline-flex; border: 1px solid var(--surface0); border-radius: 8px; overflow: hidden; }
 /* 触摸目标至少 40 高：原来 6px 上下留白只有 30，手指按不准 */
 .m-seg button {
   border: none; background: none; color: var(--subtext1); font-size: 13px;
   padding: 10px 16px; font-family: inherit; cursor: pointer;
 }
-.m-seg button.on { background: var(--blue-ink); color: #fff; }
+.m-seg button.on { background: var(--blue); color: #fff; }
 .m-set-btn {
   border: 1px solid var(--surface0); background: var(--base); color: var(--text);
-  border-radius: 4px; padding: 10px 16px; font-size: 13px; font-family: inherit; cursor: pointer;
+  border-radius: 8px; padding: 10px 16px; font-size: 13px; font-family: inherit; cursor: pointer;
 }
 .m-set-note { font-size: 12.5px; color: var(--overlay0); line-height: 1.7; padding: 12px 0 0; text-align: center; }
 
@@ -286,14 +287,14 @@
 /* 卡片改成「左缩略图 + 右文字」：纯文字列表看不出这是游戏，加图才像 App */
 .m-home-card { flex-direction: row; align-items: center; gap: 12px; padding: 10px 14px; }
 .m-card-thumb {
-  flex: 0 0 auto; width: 46px; height: 46px; border-radius: 4px;
+  flex: 0 0 auto; width: 46px; height: 46px; border-radius: 8px;
   background: var(--surface0) center/cover no-repeat;
   display: flex; align-items: center; justify-content: center;
   color: var(--overlay0); font-size: 18px; font-weight: 500;
   border: 1px solid var(--surface0); overflow: hidden;
 }
 .m-card-thumb.has { border-color: transparent; }
-.m-card-thumb-new { color: var(--blue-ink); border: 1px dashed var(--blue); background: none; }
+.m-card-thumb-new { color: var(--subtext1); border: 1px dashed var(--surface1); background: none; }
 .m-card-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .m-card-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .m-card-go { position: static; flex: 0 0 auto; margin-left: 4px; }
@@ -330,10 +331,10 @@
 
   /* 3. 顶栏：按钮统一 34×34 圆角 10，「文件」做成等高胶囊 */
   .menubar { height: 50px; padding: 0 10px; gap: 6px; }
-  .menubar .icon-btn { width: 34px; height: 34px; border-radius: 4px; }
+  .menubar .icon-btn { width: 34px; height: 34px; border-radius: 8px; }
   .menubar .menu-item {
     height: 34px; display: inline-flex; align-items: center; padding: 0 12px;
-    border-radius: 4px; font-size: 14px;
+    border-radius: 8px; font-size: 14px;
   }
 
   /* 4. 正文：行号槽收窄、字号行高按手机读书习惯（编辑器是 textarea + 高亮层，两者必须同参）*/
@@ -342,10 +343,10 @@
   .line-numbers { width: 34px; font-size: 11px; line-height: 1.9; padding: 12px 6px 12px 0; }
 
   /* 5. 引导卡：主按钮只有一个，其余降级成文字 */
-  .ob-card { padding: 14px 16px 12px; border-radius: 4px; }
+  .ob-card { padding: 14px 16px 12px; border-radius: 8px; }
   .ob-actions { justify-content: flex-end; gap: 6px; margin-top: 10px; }
   .ob-actions .icon-btn { background: none; border: none; color: var(--subtext0); font-size: 13px; }
-  .ob-actions #obNext { height: 34px; padding: 0 18px; border-radius: 4px; font-size: 14px; }
+  .ob-actions #obNext { height: 34px; padding: 0 18px; border-radius: 8px; font-size: 14px; }
   .ob-step-tag { font-size: 11px; color: var(--overlay0); }
   .ob-title { font-size: 16px; margin: 4px 0 6px; }
   .ob-desc { font-size: 13.5px; line-height: 1.75; color: var(--subtext1); }
@@ -378,7 +379,7 @@
 @media (max-width: 860px), (max-height: 520px), (pointer: coarse) and (hover: none) and (max-width: 1400px) {
   .menubar .icon-btn { background: var(--surface0); }
   @media (hover:hover) and (pointer:fine){.menubar .icon-btn:hover { background: var(--surface1); }}
-  .menubar .icon-btn.active { background: var(--blue-ink); color: #fff; }
+  .menubar .icon-btn.active { background: var(--blue); color: #fff; }
 }
 
 /* P68 续3：行号与正文必须同px行高（用比例行高时字号不同就会错位）*/
@@ -444,7 +445,7 @@
   .m-tab.active { color: var(--blue-ink) !important; font-weight: 600; }
   .m-tab.active::after {
     content: ""; position: absolute; left: 25%; right: 25%;
-    bottom: 6px; height: 2px; border-radius: 2px; background: var(--blue-ink);
+    bottom: 6px; height: 2px; border-radius: 2px; background: var(--blue);
   }
 }
 @media (max-height: 520px) {
@@ -478,7 +479,7 @@
     flex-wrap: nowrap !important; overflow-x: auto; gap: 6px;
     padding: 0 0 8px; -webkit-overflow-scrolling: touch;
   }
-  .uid-tab { flex: 0 0 auto; height: 34px; padding: 0 13px; font-size: 13px; border-radius: 4px; }
+  .uid-tab { flex: 0 0 auto; height: 34px; padding: 0 13px; font-size: 13px; border-radius: 8px; }
 
   .ui-dl.row {
     display: grid !important; grid-template-columns: 1fr auto;
@@ -501,7 +502,7 @@
 
   /* 「手机端导出」那块独立成卡：这是导出 tab 落地的地方，不再是页面底部一截灰字 */
   .uid-web {
-    margin-top: 18px; padding: 14px 14px 12px; border-radius: 4px;
+    margin-top: 18px; padding: 14px 14px 12px; border-radius: 8px;
     background: var(--mantle); border: 1px solid var(--surface0);
   }
   .uid-web .btn { height: 44px; }
@@ -595,7 +596,7 @@
 .m-home-hero {
   display: block; width: 100%; height: 176px; padding: 0; margin-bottom: 16px;
   position: relative; overflow: hidden; border: none; cursor: pointer;
-  border-radius: 4px; background: var(--surface0);
+  border-radius: 8px; background: var(--surface0);
 }
 .m-home-hero:active { transform: scale(.994); }
 .m-hero-cover {
@@ -609,7 +610,7 @@
 .m-hero-text { position: absolute; left: 16px; right: 112px; bottom: 16px; text-align: left; }
 .m-hero-tag {
   display: inline-block; font-size: 11px; line-height: 1; padding: 4px 8px; margin-bottom: 8px;
-  border-radius: 4px; background: rgba(14,99,156,.9); color: #fff; font-weight: 600;
+  border-radius: 8px; background: rgba(14,99,156,.9); color: #fff; font-weight: 600;
 }
 .m-hero-name {
   display: block; font-size: 20px; font-weight: 700; line-height: 1.25; color: #f4f6ff;
@@ -619,7 +620,7 @@
 .m-hero-meta { display: block; font-size: 11.5px; color: rgba(238,242,255,.72); margin-top: 4px; }
 .m-hero-go {
   position: absolute; right: 13px; bottom: 15px; font-size: 12.5px; font-weight: 600;
-  padding: 7px 12px; border-radius: 4px;
+  padding: 7px 12px; border-radius: 8px;
   background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.26); color: #fff;
   backdrop-filter: blur(8px);
 }
@@ -642,7 +643,7 @@
 
 .m-card-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
 .m-chip {
-  font-size: 11px; line-height: 1; padding: 5px 8px; border-radius: 4px;
+  font-size: 11px; line-height: 1; padding: 5px 8px; border-radius: 8px;
   background: var(--surface1); color: var(--blue-ink); white-space: nowrap;
 }
 .m-chip-dim { color: var(--subtext0); }
@@ -673,11 +674,11 @@
 
 /* 选项按钮组的实时预览：一块浅底画布，改参数就重画 */
 .uid-choice-preview {
-  margin-top: 10px; padding: 8px; border-radius: 4px;
+  margin-top: 10px; padding: 8px; border-radius: 8px;
   background: rgba(255,255,255,.04); border: 1px solid var(--surface0);
   display: flex; justify-content: center;
 }
-.uid-choice-preview canvas { display: block; border-radius: 4px; background: #10131b; }
+.uid-choice-preview canvas { display: block; border-radius: 8px; background: #10131b; }
 .runtime-light .uid-choice-preview, :root[data-theme="light"] .uid-choice-preview {
   background: #f3f4f6; border-color: #e2e5ea;
 }
@@ -691,13 +692,13 @@
 
 /* P71 整屏参照预览：一块代表手机竖屏的缩略画布，改参数实时补间 */
 .uid-preview-stage {
-  margin-top: 12px; padding: 10px; border-radius: 4px;
+  margin-top: 12px; padding: 10px; border-radius: 8px;
   background: rgba(255,255,255,.035); border: 1px solid var(--surface0);
 }
 .uid-preview-stage-tip { font-size: 11px; color: var(--subtext0); margin-bottom: 8px; }
 .uid-preview-stage canvas {
   display: block; width: 100%; max-width: 300px; margin: 0 auto;
-  border-radius: 4px; background: #0b0d12;
+  border-radius: 8px; background: #0b0d12;
   box-shadow: none;
 }
 :root[data-theme="light"] .uid-preview-stage { background: var(--deep-bg); border-color: var(--surface0); }
@@ -876,7 +877,7 @@
   .m-subbody .ui-dl.row { padding: 9px 0; }
   /* 竖屏：整块等比缩小，别把预览的下半截切掉（切一半最伤信任） */
   /* 竖屏：预览要看得全（被裁掉的那半截正好是对话框本身），所以缩到 0.62 而不是砍高度 */
-  .m-subbody .ui-design-preview { max-height: 58dvh; overflow: hidden; border-radius: 4px; zoom: 0.62; }
+  .m-subbody .ui-design-preview { max-height: 58dvh; overflow: hidden; border-radius: 8px; zoom: 0.62; }
   .m-subbody .ui-design-preview .uid-stage { min-height: 0 !important; }
   /* 二级页打开时底部 tab 栏先退场，别和返回键抢眼 */
   body.m-sub-open .m-tabbar { display: none; }
@@ -892,23 +893,23 @@
   .m-sheet-mask.on { display: block; }
   .m-sheet {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 404;
-    background: var(--mantle); border-radius: 4px 16px 0 0;
+    background: var(--mantle); border-radius: 14px 14px 0 0;
     transform: translateY(110%); transition: transform .24s ease-out;
     padding: 12px 14px calc(14px + env(safe-area-inset-bottom));
   }
   .m-sheet.on { transform: none; }
   .m-sheet img {
     width: 100%; max-height: 56dvh; object-fit: contain;
-    border-radius: 4px; background: var(--crust); display: block;
+    border-radius: 8px; background: var(--crust); display: block;
   }
   .m-sheet-cap { margin: 10px 0 2px; font-size: 13px; color: var(--subtext0); text-align: center; word-break: break-all; }
   .m-sheet-acts { display: flex; gap: 8px; margin-top: 10px; }
   .m-sheet-act {
-    flex: 1 1 0; height: 42px; border-radius: 4px; border: 1px solid var(--surface1);
+    flex: 1 1 0; height: 42px; border-radius: 8px; border: 1px solid var(--surface1);
     background: var(--surface0); color: var(--text); font-size: 14px; cursor: pointer;
     -webkit-tap-highlight-color: transparent;
   }
-  .m-sheet-act.m-sheet-insert { background: var(--blue-ink); border-color: var(--blue-ink); color: #fff; }
+  .m-sheet-act.m-sheet-insert { background: var(--blue); border-color: var(--blue-ink); color: #fff; }
 }
 
 /* 横屏（844×390 这类）：导航仍贴底横排。
@@ -966,7 +967,7 @@
     display: grid; grid-template-columns: 1fr auto; align-items: center;
     margin: 0 0 10px; padding: 12px 14px 10px;
     background: rgba(255, 255, 255, .04);
-    border: 1px solid var(--surface0); border-radius: 4px;
+    border: 1px solid var(--surface0); border-radius: 8px;
   }
   .m-subbody .ui-dl.row > span:first-child {
     grid-column: 1; font-size: 13px; color: var(--subtext0); margin: 0;
@@ -974,14 +975,14 @@
   .m-subbody .ui-dl.row > .uid-val {
     grid-column: 2; justify-self: end;
     font-size: 13px; color: var(--sky); padding: 0 8px; line-height: 20px;
-    background: rgba(79, 140, 255, .14); border-radius: 4px;
+    background: rgba(79, 140, 255, .14); border-radius: 8px;
   }
   .m-subbody .ui-dl.row > input[type=range] { grid-column: 1 / -1; width: 100%; margin: 8px 0 0; }
 
   /* 分组列表：一行一张软卡，按下有渐变，手指知道点到了 */
   .m-group-row {
     border-bottom: 0; margin-bottom: 6px; padding: 13px 12px;
-    background: rgba(255, 255, 255, .04); border-radius: 4px;
+    background: rgba(255, 255, 255, .04); border-radius: 8px;
   }
   .m-group-row:active {
     opacity: .72;
@@ -1037,7 +1038,7 @@
   .center-page.mode-export .ui-dl.row > .btn {
     flex: 0 0 auto; width: auto !important; min-width: 132px;
     padding: 7px 14px !important; height: 38px !important;
-    font-size: 13px; border-radius: 4px;
+    font-size: 13px; border-radius: 8px;
   }
   .center-page.mode-export .ui-dl.row > .uid-val { flex: 1 1 auto; justify-self: auto; text-align: right; }
 }
@@ -1105,7 +1106,7 @@
   .m-modebar .m-mode {
     /* P278：原来 flex:1 各占一半 = 两条 400 宽的巨钮，压得整页发闷。
        改成内容宽的小分段（触控高仍 44），左边一组，右边留白不再是"两条大条撑满"。 */
-    flex: 0 0 auto; min-width: 104px; padding: 0 16px; height: 44px; border-radius: 4px; cursor: pointer;
+    flex: 0 0 auto; min-width: 104px; padding: 0 16px; height: 44px; border-radius: 8px; cursor: pointer;
     border: 1px solid var(--surface1); background: var(--mantle);
     color: var(--subtext0); font-size: 14px; font-weight: 600;
     transition: background .16s, border-color .16s, color .16s;
@@ -1134,7 +1135,7 @@
   /* 顶栏：只留返回/新场景/⋯/保存/关闭，其余收进 ⋯ */
   .scene-page .cp-head { padding: 8px 10px; gap: 7px; min-height: 50px; align-items: center; flex-wrap: nowrap; overflow: hidden; }
   .scene-page .cp-title { font-size: 14.5px; }
-  .scene-page .cp-btn { height: 44px; padding: 0 11px; font-size: 13px; border-radius: 4px; flex-shrink: 0; }
+  .scene-page .cp-btn { height: 44px; padding: 0 11px; font-size: 13px; border-radius: 8px; flex-shrink: 0; }
   .scene-page #sceneFilter, .scene-page #sceneCopy, .scene-page #sceneDel, .scene-page #sceneRefresh { display: none !important; }
   /* 列表页：只要「＋新场景 / ⋯ / ✕」；详情页：只要「‹ 场景列表 / 保存修改 / ✕」 */
   .scene-page:not(.m-detail) .scn-extra,
@@ -1153,13 +1154,13 @@
   .scene-page:not(.m-detail) .scn-more { display: inline-flex; align-items: center; justify-content: center; }
   .scene-page .scn-pop {
     position: absolute; z-index: 30; right: 10px; top: 56px; min-width: 150px;
-    background: var(--mantle); border: 1px solid var(--surface1); border-radius: 4px;
+    background: var(--mantle); border: 1px solid var(--surface1); border-radius: 8px;
     box-shadow: none; padding: 6px; display: none;
   }
   .scene-page .scn-pop.on { display: block; }
   .scene-page .scn-pop button {
     display: block; width: 100%; text-align: left; height: 42px; padding: 0 12px;
-    background: none; border: 0; color: var(--text); font-size: 14px; border-radius: 4px; cursor: pointer;
+    background: none; border: 0; color: var(--text); font-size: 14px; border-radius: 8px; cursor: pointer;
   }
   .scene-page .scn-pop button:active { opacity: .72; }
 
@@ -1174,9 +1175,9 @@
   .scene-page .sf-stage-wrap { margin: 10px 0 4px; }
   /* 预览比例可在设置里切（16:9 / 20:9 全面屏 / 4:3 老手机），
      用同一段剧本看它在不同屏上什么处境，而不是只能看固定 16:9。 */
-  .scene-page .sf-stage { height: 0; padding-bottom: var(--sf-pad, 36%); position: relative; border-radius: 4px; overflow: hidden; }
+  .scene-page .sf-stage { height: 0; padding-bottom: var(--sf-pad, 36%); position: relative; border-radius: 8px; overflow: hidden; }
   .scene-page .sf-stage-hint { font-size: 11.5px; }
-  .scene-page .sf-cast, .scene-page .sf-say, .scene-page .sf-opt { flex-wrap: wrap; gap: 6px; padding: 8px; border-radius: 4px; align-items: flex-start; }
+  .scene-page .sf-cast, .scene-page .sf-say, .scene-page .sf-opt { flex-wrap: wrap; gap: 6px; padding: 8px; border-radius: 8px; align-items: flex-start; }
   .scene-page .sf-cast select, .scene-page .sf-say select, .scene-page .sf-say textarea,
   .scene-page .sf-cast input, .scene-page .sf-opt input { min-height: 44px; font-size: 14px; min-width: 0; }
   /* 台词行横排（下拉 + 台词框 + ✕）在 360 宽下必然溢出 —— 真机上 ✕ 会被挤出屏幕右边。
@@ -1186,7 +1187,7 @@
   .scene-page .sf-say textarea { flex: 1 1 100% !important; width: 100% !important; order: 3; }
   .scene-page .sf-actions { padding: 14px 0 8px; }
   .scene-page #sfSaveBtn { width: 100% !important; height: 48px !important; font-size: 15px; font-weight: 600;
-    background: rgba(79, 140, 255, .14) !important; border: 1px solid rgba(79, 140, 255, .5) !important; color: #cfe0ff !important; border-radius: 4px !important; }
+    background: rgba(79, 140, 255, .14) !important; border: 1px solid rgba(79, 140, 255, .5) !important; color: #cfe0ff !important; border-radius: 8px !important; }
   .scene-page .sf-add, .scene-page .icon-btn { min-width: 42px; min-height: 44px; }
 }
 
@@ -1212,7 +1213,7 @@
   html.m-shell.m-chrome-on #scenePage .cp-head { display: none !important; }
   html.m-shell .menubar > #sceneAdd, html.m-shell .menubar > #sceneSave {
     display: inline-flex !important; align-items: center; height: 44px; padding: 0 11px;
-    font-size: 13px; border-radius: 4px; white-space: nowrap;
+    font-size: 13px; border-radius: 8px; white-space: nowrap;
   }
   html.m-shell .menubar > .scn-more {
     display: inline-flex !important; align-items: center; justify-content: center;
@@ -1248,15 +1249,15 @@
   html.m-shell.m-dragging, html.m-shell.m-dragging * { cursor: col-resize !important; user-select: none; }
   /* P271：原来 right:6px，30px 的 × 正好压在预览右边界那条 22px 拖拽把手上（把手 z 更高），
      实测 x 中心点落到元素是 mPrevGrip —— 看得见却点不动。往内挪 30px 让开把手。 */
-  .m-stage-btn { position: absolute; left: 8px; top: 6px; right: auto; z-index: 7; min-width: 30px; height: 30px; padding: 0 8px; border-radius: 4px; border: 1px solid var(--surface1); background: var(--card-bg); color: var(--text); font-size: 14px; line-height: 1; white-space: nowrap; }
+  .m-stage-btn { position: absolute; left: 8px; top: 6px; right: auto; z-index: 7; min-width: 30px; height: 30px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--surface1); background: var(--card-bg); color: var(--text); font-size: 14px; line-height: 1; white-space: nowrap; }
   /* P265：收起后竖排的「预览」贴顶，与正文「场景」两个字齐平（原来居中，比「场景」低一截 —— 用户：「不平行」） */
   html.m-shell.m-stage-off .m-stage-btn { position: absolute; inset: 0; width: 100%; height: 100%; min-width: 0; border: 0; border-radius: 0; background: none; color: var(--text); opacity: .6; writing-mode: vertical-rl; text-orientation: upright; letter-spacing: 3px; font-size: 12px; text-align: left; padding: 5px 0 0; }
   /* P265 左栏流程图（蓝图式节点图）：盖在场景列表上，列表照常排版；「流程 | 列表」与缩放三颗在场景页头 */
   html.m-shell .scene-page .scene-body { position: relative; }
   html.m-shell #mGraphBar { display: flex; align-items: center; gap: 8px; }
-  #mGraphBar button { height: 44px; min-width: 44px; padding: 0 9px; border: 0; border-radius: 4px; background: none; color: var(--subtext0); font-size: 14px; font-weight: 600; white-space: nowrap; }
+  #mGraphBar button { height: 44px; min-width: 44px; padding: 0 9px; border: 0; border-radius: 8px; background: none; color: var(--subtext0); font-size: 14px; font-weight: 600; white-space: nowrap; }
   /* P272：两组并排时原来没有容器，像掉在缝里。统一成同一套分组样式（P276 缩放三颗撤掉） */
-  #mGraphBar .m-gmodes, #mGraphBar .m-gori { display: flex; border: 1px solid var(--surface1); border-radius: 4px; overflow: hidden; }
+  #mGraphBar .m-gmodes, #mGraphBar .m-gori { display: flex; border: 1px solid var(--surface1); border-radius: 8px; overflow: hidden; }
       #mGraphBar .m-gmodes button { min-width: 48px; } #mGraphBar .m-gori button { min-width: 40px; }
   #mGraphBar .m-gmodes button.on, #mGraphBar .m-gori button.on { background: rgba(79, 140, 255, .1); color: var(--blue-ink); }
 html.m-shell #mGraphBar .m-gori { display: none; }   /* P277：竖排/横排收进 ⋯，条上不再占一格 */
@@ -1266,7 +1267,7 @@ html.m-shell .menubar #sceneAdd, html.m-shell .menubar #sceneSave { display: non
 /* P277：视图切换归到右侧一组（视图 / ⋯ / 试玩 / 菜单），别跟作品名挤在一块 */
 html.m-shell .menubar #mGraphBar { margin-left: auto; margin-right: 8px; }
   /* 小总览：右下角一块，图没放大时不出 */
-  #mGraph #mMini { position: absolute; right: 6px; bottom: 6px; width: 88px; height: 64px; background: var(--card-bg); border: 1px solid var(--surface0); border-radius: 4px; }
+  #mGraph #mMini { position: absolute; right: 6px; bottom: 6px; width: 88px; height: 64px; background: var(--card-bg); border: 1px solid var(--surface0); border-radius: 8px; }
   #mGraph #mMini .mm-e { stroke: var(--surface1); stroke-width: 1; } #mGraph #mMini .mm-e.back { stroke-dasharray: 2 2; }
   #mGraph #mMini .mm-n { fill: var(--surface1); } #mGraph #mMini .mm-n.on { fill: var(--blue-ink); }
   #mGraph #mMini .mm-n.ghost { fill: none; stroke: var(--red); stroke-width: 1; } #mGraph #mMini #mMiniV { fill: rgba(79, 140, 255, .12); stroke: var(--blue-ink); stroke-width: 1; }
@@ -1302,11 +1303,11 @@ html.m-shell .menubar #mGraphBar { margin-left: auto; margin-right: 8px; }
   .m-home-hero {
     display: flex !important; align-items: center; gap: 12px;
     height: 96px !important; aspect-ratio: auto !important;
-    padding: 0 13px; border-radius: 4px;
+    padding: 0 13px; border-radius: 8px;
   }
   .m-hero-cover {
     position: static !important; flex: 0 0 auto;
-    width: 112px; height: 72px; border-radius: 4px;
+    width: 112px; height: 72px; border-radius: 8px;
   }
   .m-hero-veil { display: none !important; }
   .m-hero-text {
@@ -1420,7 +1421,7 @@ body.m-home-open .m-tabbar { display: none !important; }
 .m-home { padding: calc(14px + env(safe-area-inset-top)) 16px calc(76px + env(safe-area-inset-bottom)) !important; }
 .m-home-head { align-items: flex-start !important; margin-bottom: 12px !important; }
 .m-home-set {
-  height: 32px; padding: 0 13px; border-radius: 4px; cursor: pointer;
+  height: 32px; padding: 0 13px; border-radius: 8px; cursor: pointer;
   border: 1px solid var(--surface0); background: var(--mantle);
   color: var(--subtext1); font-family: inherit; font-size: 12.5px;
   -webkit-tap-highlight-color: transparent;
@@ -1475,7 +1476,7 @@ body.m-few-projects .m-home-side { margin-top: 0 !important; }
 .m-quick-item {
   display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
   gap: 7px; min-height: 74px; padding: 11px 13px; cursor: pointer;
-  border-radius: 4px; border: 1px solid var(--surface0); background: var(--mantle);
+  border-radius: 8px; border: 1px solid var(--surface0); background: var(--mantle);
   color: var(--text); font-family: inherit; text-align: left;
   -webkit-tap-highlight-color: transparent;
 }
@@ -1485,7 +1486,7 @@ body.m-few-projects .m-home-side { margin-top: 0 !important; }
 .m-quick-item:active b { color: var(--blue-ink); }
 
 .m-home-note {
-  margin-top: 16px; padding: 12px 14px; border-radius: 4px;
+  margin-top: 16px; padding: 12px 14px; border-radius: 8px;
   background: var(--mantle); border: 1px solid var(--surface0);
 }
 .m-home-note-t { font-size: 12.5px; font-weight: 600; color: var(--subtext1); margin-bottom: 5px; }
@@ -1533,7 +1534,7 @@ body.m-home-open .ob-card { display: none !important; }
    这里用 32 视觉 + gap 14，实际可点区域已经够拇指。 */
 .m-swatches { display: inline-flex; gap: 14px; align-items: center; }
 .m-swatches button {
-  width: 32px; height: 32px; border-radius: 4px; border: 2px solid transparent;
+  width: 32px; height: 32px; border-radius: 8px; border: 2px solid transparent;
   padding: 0; cursor: pointer; outline: none;
   box-shadow: none;
 }
@@ -1594,7 +1595,7 @@ body.m-home-open .ob-card { display: none !important; }
   }
   .m-hero-cover {
     position: static !important; flex: 0 0 96px !important;
-    width: 96px !important; height: 100% !important; border-radius: 4px;
+    width: 96px !important; height: 100% !important; border-radius: 8px;
   }
   .m-home-list .m-home-card { min-height: 58px !important; }
   /* 横屏右边这一列本来就只够放「开始新的 + 三步上手」；纯文字说明卡挤在里面
@@ -1643,7 +1644,7 @@ body.m-home-open .ob-card { display: none !important; }
   .ob-card {
     left: 0; right: 0; bottom: 0;
     transform: none; width: auto;
-    border-radius: 4px 16px 0 0;
+    border-radius: 14px 14px 0 0;
     max-height: 38vh; overflow-y: auto;
     padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
   }

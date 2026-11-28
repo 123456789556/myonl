@@ -422,7 +422,7 @@
     varSheet.innerHTML =
       '<div class="m-var-head"><b>变量与条件</b>' +
         '<button type="button" class="m-var-x">×</button></div>' +
-      '<div class="m-var-tip">在这幕里记一笔数，或者按这个数走另一条路。写错不影响播放，删掉那行就没了。</div>' +
+      '<div class="m-var-tip">记一个数，后面就能按它走不同分支。</div>' +
       '<div class="m-var-sec">记一笔数</div>' +
       '<div class="m-var-row">' +
         '<input class="m-var-name" list="mVarNames" placeholder="变量名，如 好感">' +
