@@ -39,19 +39,19 @@
       "display:flex;align-items:center;justify-content:center;padding:18px");
     maskEl.id = "projSwitchMask";
     boxEl = el("div", "width:min(420px,100%);max-height:min(70vh,560px);display:flex;flex-direction:column;" +
-      "background:var(--bg-2,#1c2331);border:1px solid rgba(255,255,255,.10);border-radius:4px;" +
+      "background:var(--bg-2,var(--mantle));border:1px solid var(--surface0);border-radius:4px;" +
       "box-shadow:0 18px 50px rgba(0,0,0,.45);overflow:hidden");
-    var head = el("div", "padding:14px 16px 10px;border-bottom:1px solid rgba(255,255,255,.08)");
-    head.appendChild(el("div", "font-size:15px;font-weight:600;color:var(--fg,#e8eefc)", "换一个作品"));
-    tipEl = el("div", "margin-top:4px;font-size:12px;line-height:1.6;color:#8fa3bf", "正在读作品列表…");
+    var head = el("div", "padding:14px 16px 10px;border-bottom:1px solid var(--surface0)");
+    head.appendChild(el("div", "font-size:15px;font-weight:600;color:var(--fg,var(--text))", "换一个作品"));
+    tipEl = el("div", "margin-top:4px;font-size:12px;line-height:1.6;color:var(--subtext0)", "正在读作品列表…");
     head.appendChild(tipEl);
     boxEl.appendChild(head);
     listEl = el("div", "flex:1;overflow:auto;padding:6px");
     boxEl.appendChild(listEl);
     var foot = el("div", "padding:10px 16px 14px;display:flex;justify-content:flex-end;gap:8px;" +
-      "border-top:1px solid rgba(255,255,255,.08)");
+      "border-top:1px solid var(--surface0)");
     var cancel = el("button", "height:32px;padding:0 14px;border-radius:4px;cursor:pointer;" +
-      "background:transparent;border:1px solid rgba(255,255,255,.14);color:#b8c6de", "取消");
+      "background:transparent;border:1px solid var(--surface1);color:var(--subtext1)", "取消");
     cancel.type = "button";
     cancel.addEventListener("click", close);
     foot.appendChild(cancel);
@@ -71,8 +71,8 @@
 
   function coverBox(p) {
     var box = el("span", "flex:0 0 auto;width:44px;height:44px;border-radius:4px;overflow:hidden;" +
-      "background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;" +
-      "color:#6b7a90;font-size:16px;font-weight:600", String(p.name || p.folder || "?").slice(0, 1));
+      "background:var(--surface0);display:flex;align-items:center;justify-content:center;" +
+      "color:var(--subtext0);font-size:16px;font-weight:600", String(p.name || p.folder || "?").slice(0, 1));
     var img = new Image();
     img.alt = "";
     img.style.cssText = "width:100%;height:100%;object-fit:cover;display:block";
@@ -86,17 +86,17 @@
     var r = el("button", "display:flex;align-items:center;gap:10px;width:100%;text-align:left;" +
       "padding:10px 12px;margin-bottom:4px;border-radius:4px;cursor:pointer;border:1px solid transparent;" +
       (on ? "background:rgba(14,99,156,.14);border-color:rgba(14,99,156,.45);" : "background:transparent;") +
-      "color:var(--fg,#e8eefc)");
+      "color:var(--fg,var(--text))");
     r.type = "button";
     r.appendChild(coverBox(p));
     var name = el("span", "flex:1;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap",
       String(p.name || p.folder || ""));
     r.appendChild(name);
-    r.appendChild(el("span", "font-size:12px;color:#8fa3bf;flex:0 0 auto", (p.ins || 0) + " 句"));
-    if (on) r.appendChild(el("span", "font-size:12px;color:#0e639c;flex:0 0 auto", "现在这部"));
+    r.appendChild(el("span", "font-size:12px;color:var(--subtext0);flex:0 0 auto", (p.ins || 0) + " 句"));
+    if (on) r.appendChild(el("span", "font-size:12px;color:var(--blue);flex:0 0 auto", "现在这部"));
     // P290：行内「⋯」菜单 = 复制一份 / 改名（桌面工程入口，后端 /api/duplicate、/api/project/rename）
     var more = el("span", "flex:0 0 auto;width:32px;height:32px;display:inline-flex;align-items:center;" +
-      "justify-content:center;border-radius:4px;cursor:pointer;color:#8fa3bf;font-size:16px;line-height:1", "⋯");
+      "justify-content:center;border-radius:4px;cursor:pointer;color:var(--subtext0);font-size:16px;line-height:1", "⋯");
     more.setAttribute("role", "button");
     more.title = "复制 / 改名";
     more.addEventListener("click", function (e) {
@@ -105,7 +105,7 @@
     });
     r.appendChild(more);
     if (!on) {
-      r.addEventListener("mouseenter", function () { r.style.background = "rgba(255,255,255,.06)"; });
+      r.addEventListener("mouseenter", function () { r.style.background = "var(--surface0)"; });
       r.addEventListener("mouseleave", function () { r.style.background = "transparent"; });
       r.addEventListener("click", function () { pick(p); });
     }
@@ -121,7 +121,7 @@
   function openMore(p, anchor) {
     closePop();
     var rect = anchor.getBoundingClientRect();
-    popEl = el("div", "position:fixed;z-index:9100;min-width:132px;background:#232a38;border:1px solid rgba(255,255,255,.12);" +
+    popEl = el("div", "position:fixed;z-index:9100;min-width:132px;background:var(--mantle);border:1px solid var(--surface0);" +
       "border-radius:4px;box-shadow:0 10px 30px rgba(0,0,0,.4);padding:4px");
     var items = [
       { label: "复制一份", act: function () { closePop(); actDup(p); } },
@@ -129,7 +129,7 @@
     ];
     items.forEach(function (it) {
       var b = el("button", "display:block;width:100%;text-align:left;padding:8px 10px;border:0;background:transparent;" +
-        "color:var(--fg,#e8eefc);font-size:13px;border-radius:4px;cursor:pointer", it.label);
+        "color:var(--fg,var(--text));font-size:13px;border-radius:4px;cursor:pointer", it.label);
       b.type = "button";
       b.addEventListener("mouseenter", function () { b.style.background = "rgba(255,255,255,.07)"; });
       b.addEventListener("mouseleave", function () { b.style.background = "transparent"; });
@@ -172,22 +172,22 @@
     var oldName = String(p.name || p.folder || "");
     var dlg = el("div", "position:fixed;inset:0;z-index:9200;background:rgba(8,12,20,.55);" +
       "display:flex;align-items:center;justify-content:center;padding:18px");
-    var box = el("div", "width:min(380px,100%);background:var(--bg-2,#1c2331);border:1px solid rgba(255,255,255,.10);" +
+    var box = el("div", "width:min(380px,100%);background:var(--bg-2,var(--mantle));border:1px solid var(--surface0);" +
       "border-radius:4px;box-shadow:0 18px 50px rgba(0,0,0,.45);padding:16px");
-    box.appendChild(el("div", "font-size:15px;font-weight:600;color:var(--fg,#e8eefc)", "改个名字"));
+    box.appendChild(el("div", "font-size:15px;font-weight:600;color:var(--fg,var(--text))", "改个名字"));
     var inp = el("input", "width:100%;margin-top:10px;height:36px;padding:0 10px;border-radius:4px;" +
-      "border:1px solid rgba(255,255,255,.16);background:#141a26;color:var(--fg,#e8eefc);font-size:14px");
+      "border:1px solid var(--surface1);background:var(--crust);color:var(--fg,var(--text));font-size:14px");
     inp.value = oldName;
     inp.setAttribute("maxlength", "20");
     inp.setAttribute("autocomplete", "off");
     box.appendChild(inp);
-    var msg = el("div", "margin-top:8px;font-size:12px;line-height:1.6;color:#8fa3bf;min-height:18px");
+    var msg = el("div", "margin-top:8px;font-size:12px;line-height:1.6;color:var(--subtext0);min-height:18px");
     box.appendChild(msg);
     var foot = el("div", "margin-top:12px;display:flex;justify-content:flex-end;gap:8px");
     var cancel = el("button", "height:32px;padding:0 14px;border-radius:4px;cursor:pointer;background:transparent;" +
-      "border:1px solid rgba(255,255,255,.14);color:#b8c6de", "取消");
+      "border:1px solid var(--surface1);color:var(--subtext1)", "取消");
     cancel.type = "button";
-    var ok = el("button", "height:32px;padding:0 14px;border-radius:4px;cursor:pointer;background:#0e639c;color:#fff", "改名");
+    var ok = el("button", "height:32px;padding:0 14px;border-radius:4px;cursor:pointer;background:var(--blue);color:#fff", "改名");
     ok.type = "button";
     foot.appendChild(cancel);
     foot.appendChild(ok);
@@ -214,7 +214,7 @@
             var old = foot.querySelector(".p290-saveas");
             if (old) old.parentNode.removeChild(old);
             var saveAs = el("button", "height:32px;padding:0 14px;border-radius:4px;cursor:pointer;" +
-              "background:#0e639c;color:#fff;margin-left:8px", "存为「" + r.suggest + "」");
+              "background:var(--blue);color:#fff;margin-left:8px", "存为「" + r.suggest + "」");
             saveAs.className = "p290-saveas";
             saveAs.type = "button";
             saveAs.addEventListener("click", function () { submit(true); });
@@ -256,7 +256,7 @@
       });
       if (!rows.length) {
         tipEl.textContent = "这个 games 目录里还没有作品";
-        listEl.appendChild(el("div", "padding:18px 12px;font-size:13px;line-height:1.7;color:#8fa3bf",
+        listEl.appendChild(el("div", "padding:18px 12px;font-size:13px;line-height:1.7;color:var(--subtext0)",
           "先「新建游戏」建一部，它会出现在这里。"));
         return;
       }

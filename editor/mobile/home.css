@@ -139,7 +139,7 @@ body.m-has-projects .m-home-list { flex: 1 1 auto !important; }
   /* 空列表：右栏只说一句话。教程、新建、导入都在底栏，不再重复画入口 */
   .m-det-empty { font-size: 12.5px; line-height: 1.7; color: var(--subtext0); }
   /* 选中态：左列那张卡描一圈、名字变主色，一眼知道右侧说的是谁 */
-  .m-home-card.on { border-color: rgba(79, 140, 255, .55); }
+  .m-home-card.on { border-color: var(--blue-ink, #0e639c); }
   .m-home-card.on .m-card-name { color: var(--blue-ink); }
 }
 

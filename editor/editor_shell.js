@@ -68,11 +68,11 @@
     mask.style.cssText = "position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.45);"
       + "display:flex;align-items:center;justify-content:center";
     mask.innerHTML = ''
-      + '<div id="mgRegBox" style="width:460px;max-width:calc(100vw - 32px);background:#252526;'
-      + 'border:1px solid #3c3c3c;border-radius:4px;padding:18px 18px 14px;color:#e6e6e6;'
+      + '<div id="mgRegBox" style="width:460px;max-width:calc(100vw - 32px);background:var(--mantle);'
+      + 'border:1px solid var(--surface0);border-radius:4px;padding:18px 18px 14px;color:var(--text);'
       + 'font:13px/1.5 system-ui,sans-serif">'
       + '  <div style="font:600 15px system-ui,sans-serif">小游戏</div>'
-      + '  <div style="margin-top:4px;color:#9d9d9d">剧本里写 <b style="color:#e6e6e6">@minigame 名字</b>，'
+      + '  <div style="margin-top:4px;color:var(--subtext0)">剧本里写 <b style="color:var(--text)">@minigame 名字</b>，'
       + '名字就在这里登记。'
       // 手机上 localStorage 是唯一存储，没有文件选择器，本地 x.html 根本传不进来 —— 先说清楚，别让人白填
       + (narrow ? '入口填 https://… 外链（手机上没有文件选择器，本地 .html 选不了，那种入口请在电脑上填）。'
@@ -80,22 +80,22 @@
       + '  <div id="mgRegList" style="margin:12px 0 4px;max-height:220px;overflow:auto"></div>'
       + '  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">'
       + '    <input id="mgRegName" placeholder="名字" autocomplete="off" style="' + nameStyle + 'height:34px;'
-      + 'padding:0 10px;background:#1e1e1e;border:1px solid #3c3c3c;border-radius:4px;color:#e6e6e6;'
+      + 'padding:0 10px;background:var(--crust);border:1px solid var(--surface0);border-radius:4px;color:var(--text);'
       + 'font:inherit;outline:none">'
       + '    <input id="mgRegEntry" placeholder="https://… / minigames/x.html / 目录/" autocomplete="off" '
-      + 'style="' + entryStyle + 'min-width:0;height:34px;padding:0 10px;background:#1e1e1e;border:1px solid #3c3c3c;'
-      + 'border-radius:4px;color:#e6e6e6;font:inherit;outline:none">'
+      + 'style="' + entryStyle + 'min-width:0;height:34px;padding:0 10px;background:var(--crust);border:1px solid var(--surface0);'
+      + 'border-radius:4px;color:var(--text);font:inherit;outline:none">'
       // 标题只是卡面上显示的字，不填就用名字；单列出来省得人以为名字就是给人看的
       + '    <input id="mgRegTitle" placeholder="标题（可不填）" autocomplete="off" style="' + titleStyle + 'min-width:0;'
-      + 'height:34px;padding:0 10px;background:#1e1e1e;border:1px solid #3c3c3c;border-radius:4px;color:#e6e6e6;'
+      + 'height:34px;padding:0 10px;background:var(--crust);border:1px solid var(--surface0);border-radius:4px;color:var(--text);'
       + 'font:inherit;outline:none">'
       + '    <button type="button" id="mgRegAdd" style="flex:0 0 auto;height:34px;padding:0 14px;border:0;border-radius:4px;'
-      + 'background:#0e639c;color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer">添加</button>'
+      + 'background:var(--blue);color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer">添加</button>'
       + '  </div>'
-      + '  <div id="mgRegMsg" style="margin-top:8px;min-height:18px;color:#ff9d9d;font-size:12.5px"></div>'
+      + '  <div id="mgRegMsg" style="margin-top:8px;min-height:18px;color:var(--red);font-size:12.5px"></div>'
       + '  <div style="display:flex;justify-content:flex-end;margin-top:2px">'
-      + '    <button type="button" id="mgRegClose" style="height:30px;padding:0 12px;border:1px solid #3c3c3c;'
-      + 'border-radius:4px;background:transparent;color:#cccccc;font:inherit;cursor:pointer">关闭</button>'
+      + '    <button type="button" id="mgRegClose" style="height:30px;padding:0 12px;border:1px solid var(--surface0);'
+      + 'border-radius:4px;background:transparent;color:var(--subtext1);font:inherit;cursor:pointer">关闭</button>'
       + '  </div>'
       + '</div>';
     document.body.appendChild(mask);
@@ -114,17 +114,17 @@
 
     function draw(rows) {
       if (!rows || !rows.length) {
-        listEl.innerHTML = '<div style="color:#9d9d9d;padding:8px 0">还没注册。填名字和入口，按「添加」。</div>';
+        listEl.innerHTML = '<div style="color:var(--subtext0);padding:8px 0">还没注册。填名字和入口，按「添加」。</div>';
         return;
       }
       listEl.innerHTML = rows.map((r) =>
-        '<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #2f2f2f">'
+        '<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--surface0)">'
         + '<b style="flex:0 0 auto">' + esc(r.name) + '</b>'
-        + '<span style="flex:1;min-width:0;color:#9d9d9d;overflow:hidden;text-overflow:ellipsis;'
+        + '<span style="flex:1;min-width:0;color:var(--subtext0);overflow:hidden;text-overflow:ellipsis;'
         + 'white-space:nowrap">' + esc(r.entry) + '</span>'
-        + (r.remote ? '<span style="color:#4da3e6;font-size:11px">外链</span>' : '')
+        + (r.remote ? '<span style="color:var(--lavender);font-size:11px">外链</span>' : '')
         + '<button type="button" data-del="' + esc(r.name) + '" style="border:0;background:transparent;'
-        + 'color:#ccc;cursor:pointer;padding:2px 4px">删</button></div>').join("");
+        + 'color:var(--subtext1);cursor:pointer;padding:2px 4px">删</button></div>').join("");
     }
     function esc(s) {
       return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;",
@@ -147,10 +147,10 @@
       })
         .then((r) => r.json())
         .then((d) => {
-          if (!d || !d.ok) { msg.style.color = "#ff9d9d"; msg.textContent = (d && d.message) || "没写进去"; return; }
+          if (!d || !d.ok) { msg.style.color = "var(--red)"; msg.textContent = (d && d.message) || "没写进去"; return; }
           // 注册成功但文件没就位：不是错，只是要提醒，所以换成提示色而不是红
-          if (d.warning) { msg.style.color = "#d7ba7d"; msg.textContent = d.warning; }
-          else { msg.style.color = "#ff9d9d"; msg.textContent = ""; }
+          if (d.warning) { msg.style.color = "var(--yellow)"; msg.textContent = d.warning; }
+          else { msg.style.color = "var(--red)"; msg.textContent = ""; }
           draw(d.list);
         })
         .catch(() => { msg.textContent = "写不进去：这个打开方式没有后端"; });

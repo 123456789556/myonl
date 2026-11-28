@@ -590,7 +590,7 @@ _AUDIO_EXTS = (".wav", ".ogg", ".mp3")
 _FONT_EXTS = (".ttf", ".otf")
 _FRAME_SEQ = re.compile(r"^(.*)_\d{3}$")              # 帧序列命名：名称_001.png
 _IMPORT_NAME = re.compile(r"^[0-9A-Za-z_一-鿿]+\.[A-Za-z0-9]+$")  # 导入文件名：白名单主体 + 扩展名
-_IMPORT_MAX_BYTES = 64 * 1024 * 1024                   # 单文件上限 64MB（解码后）
+_IMPORT_MAX_BYTES = 256 * 1024 * 1024                  # 单文件上限 256MB（解码后；功能优先，不再卡 64MB）
 _IMPORT_DIRS = {"images": "images", "audio": "audio", "fonts": "fonts"}  # 可导入类别 → 目录
 _IMPORT_EXTS = {"images": _IMAGE_EXTS, "audio": _AUDIO_EXTS, "fonts": _FONT_EXTS}
 _EXEC_EXTS = {".exe", ".py", ".sh", ".bat", ".cmd", ".com", ".dll", ".msi", ".ps1"}
@@ -2284,8 +2284,9 @@ class _EditorHandler(AssetShareMixin, ProjectApiMixin, BaseHTTPRequestHandler):
         if not raw:
             self._send_json(400, {"ok": False, "message": "下载到的是空文件"})
             return
-        if len(raw) > 64 * 1024 * 1024:
-            self._send_json(400, {"ok": False, "message": "文件超过 64 MB，先压小再来"})
+        if len(raw) > _IMPORT_MAX_BYTES:
+            self._send_json(400, {"ok": False,
+                                  "message": f"文件超过 {_IMPORT_MAX_BYTES // 1024 // 1024} MB，先压小再来"})
             return
         # 类型：先看服务器给的 Content-Type，认不出再退回网址后缀
         ext = ""
