@@ -34,6 +34,7 @@ os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
 _LABEL_RE = re.compile(r"^@label\s+(\S+)(?:\s+#.*)?\s*$")
 _CHAR_RE = re.compile(r"^@character\s+(\S+)")
 _SPEAKER_RE = re.compile(r"^@\s+(\S+)")
+_BRACKET_RE = re.compile(r"^@\[([^\[\]]+)\]")  # @[名字]；@[[整屏旁白]] 不算角色
 _SET_RE = re.compile(r"^@set\s+([^\s=+\-]+)")
 _ASSET_RE = re.compile(r"^@(bg|music|sound|video)\s+(\S+)")
 _COMMENT_RE = re.compile(r"^\s*#")
@@ -122,8 +123,10 @@ def _digest(p: Path) -> dict:
     text, lines = _read_script(p)
     cfg = _config(p)
     scenes = _scenes(lines)
-    chars = sorted({m.group(1) for ln in lines if (m := _CHAR_RE.match(ln))} |
-                   {m.group(1) for ln in lines if (m := _SPEAKER_RE.match(ln))})
+    reg = {m.group(1) for ln in lines if (m := _CHAR_RE.match(ln))}
+    chars = sorted(reg |
+                   {m.group(1) for ln in lines if (m := _BRACKET_RE.match(ln))} |
+                   {m.group(1) for ln in lines if (m := _SPEAKER_RE.match(ln)) and m.group(1) in reg})
     vars_ = sorted({m.group(1) for ln in lines if (m := _SET_RE.match(ln))})
     mg = (cfg.get("minigames") or {}) if isinstance(cfg.get("minigames"), dict) else {}
     dialogue = sum(1 for ln in lines if _is_dialogue(ln))

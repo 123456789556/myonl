@@ -23,6 +23,8 @@ CLI = REPO / "tools" / "myonl_cli.py"
 
 SCRIPT = """@label 开场
 @bg 教室
+@character 林晚 #aaccff
+@ 放学后的教室只剩两个人。
 @ 林晚 第一句。
 @ 林晚 第二句。
 
@@ -63,6 +65,7 @@ def test_inspect_is_a_digest_not_the_whole_script(tmp_path):
     assert code == 0 and data["ok"]
     assert data["labels"] == ["开场", "教室", "结局"]
     assert data["characters"] == ["林晚"] and data["variables"] == ["分数"]
+    assert all("放学后" not in c for c in data["characters"]), "旁白整句被当成角色名了"
     assert "第一句" not in raw, "摘要里不该出现台词正文"
     assert len(raw) < 1000, f"摘要太胖了：{len(raw)} 字符"
 
