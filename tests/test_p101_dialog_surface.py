@@ -80,14 +80,19 @@ def test_menu_veil_no_longer_shuts_the_picture_down():
 
 
 def test_body_text_stays_centered_inside_the_inset_panel():
-    """内缩后正文按面板居中，否则左右留白一宽一窄（换行宽度仍是 L.textW）。"""
+    """内缩后正文按面板居中；宽屏双栏时改用栏内左缘（P295：整幅折行会出屏）。"""
     src = _src()
     assert "function textLeft(" in src
     left = _fn(src, "textLeft")
     assert "L.textW" in left
-    assert "const tx = textLeft(rect)" in src
+    # 常规（非双栏）仍走 textLeft 居中
+    assert "textLeft(rect) + padX" in src
+    # 双栏窄栏改按栏内宽度重折，并从栏内左缘起（900×600 曾经 x=-126 整句出屏）
+    assert "const narrowed = innerW < L.textW - 1" in src
+    assert "rect.x + padX" in src
     # 名字牌和正文用同一条左缘
-    assert "const plateX = textLeft(rect)" in src
+    assert "const plateX = tx0" in src
+    assert "const tx = tx0" in src
 
 
 def test_settings_exposes_the_dialog_group_and_wires_it():

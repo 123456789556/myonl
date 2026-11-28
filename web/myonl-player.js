@@ -47,7 +47,8 @@
   let FOCAL = {};          // 构图锚点：{背景名: [x, y]}，0 贴左/上、0.5 居中
   let vm = null;
   // P290 最小沙箱 DOM：overlay 容器 / iframe / 跳过按钮 / 超时句柄（会话状态机在 core）
-  let mgOverlay = null, mgFrame = null, mgSkipBtn = null, mgTimer = null;
+  let mgOverlay = null, mgFrame = null, mgTimer = null;
+  let mgTitleEl = null, mgExitBtn = null, mgBody = null;   // P295 全屏外壳的三块
   const assets = {};
   let L = LAYOUT.layoutFor(window.innerWidth, window.innerHeight);
 
@@ -146,6 +147,7 @@
     choiceRects: [],
     minigame: null,        // P290：卡点会话（core createMinigameSession）；null = 没卡
     minigameRects: [],     // 卡面按钮命中区 [{id,x,y,w,h}]
+    mgToast: null,         // P295：小游戏结果的一行提示 {text,t0,dur}
     bg: "",
     cg: "",                // P63：全屏 CG 名（空 = 没在放）
     sprites: [],
@@ -2000,6 +2002,18 @@
     if (state.choice) return;
     const rect = drawPanel(vis);
     const say = state.say;
+    // 宽屏双栏（L.wide）时对话栏只有 dialogColW 宽，而折行是按整幅 L.textW 折的：
+    // 800 宽的栏里塞 1224 宽的行，正文会从左边跑出屏幕（900×600 实测 x=-126，
+    // 整句看不见，只剩右边那颗「继续」圆点）。这里按栏内实际宽度重折一次。
+    const padX = vis.panel.padX;
+    const innerW = Math.max(L.fs * 6, rect.w - padX * 2);
+    let lines = state.lines;
+    const narrowed = innerW < L.textW - 1;
+    if (narrowed) {
+      lines = wrap(say.text || "", innerW);
+      state.lines = lines;      // 同一句下一帧还要用，别每帧重算
+    }
+    const tx0 = narrowed ? rect.x + padX : textLeft(rect) + padX;
     // 名字占用的高度：和 panelTargetH() 预留的完全是同一个值，两边必须一致，
     // 否则预留多出来的一截会变成面板里的空白（横屏面板"偏松"就是这么来的）
     const nameH = say.char ? Math.round(L.nameSize * 0.9) : 0;
@@ -2012,7 +2026,7 @@
       const plateH = nameH;
       const padW = Math.round(plateH * 0.66);
       // 贴着正文左缘起：原来往外探出 0.28 个牌高，和正文缩进差半格，读起来是两条线
-      const plateX = textLeft(rect) + vis.panel.padX;
+      const plateX = tx0;
       const plateY = rect.y + L.padY + vis.panel.padY;
       const tint = say.color || vis.accent;
       const pw = tw + padW * 2 + Math.round(plateH * 0.34);
@@ -2052,17 +2066,17 @@
     ctx.globalAlpha = 1;   // 面板/皮肤绘制可能留下半透明状态，台词必须不透明
     ctx.font = `${L.fs}px ${FACE}`;
     ctx.textBaseline = "top";
-    const tx = textLeft(rect) + vis.panel.padX;
+    const tx = tx0;
     const maxRows = Math.min(rect.rows, L.maxTextRows);
     // 垂直居中：面板高度是按行数补间的（短句的面板本来就矮），
     // 再顶着上沿排，底下那块永远多出一截。居中后短句上下留白相等，
     // 行数接近上限时自动退化成顶对齐。
     const innerTop = rect.y + L.padY + vis.panel.padY + nameH;
     const innerH = rect.h - (L.padY + vis.panel.padY) * 2 - nameH;
-    const textH = Math.min(maxRows, (state.lines || []).length) * L.lineH;
+    const textH = Math.min(maxRows, lines.length) * L.lineH;
     const ty = innerTop + Math.max(0, Math.round((innerH - textH) / 2));
-    for (let i = 0; i < state.lines.length && i < maxRows; i++) {
-      const line = state.lines[i];
+    for (let i = 0; i < lines.length && i < maxRows; i++) {
+      const line = lines[i];
       const txt = line.slice(0, Math.max(0, Math.min(line.length, left)));
       left -= line.length;
       if (!txt) continue;
@@ -2776,21 +2790,42 @@
     ctx.textAlign = "left";
   }
 
-  // ---------- 小游戏卡点（P290 最小运行时 + 最小沙箱）----------
-  // idle：画布卡 + 「开始 / 跳过」；running：DOM overlay 挂 sandbox iframe；
-  // failed / timeout：卡上显示如实回落说明，稍后自动继续。不做变量回传 / 多参数。
+  // ---------- 小游戏卡点（P290 最小运行时 + 最小沙箱；P295 换成全屏外壳）----------
+  // idle：画布卡 + 「开始」（跳过是纯文字，不再是灰块）；running：全屏深色外壳，
+  // 顶栏一行「小游戏 · 标题」+ 右侧文字「退出」，下面整块留给 sandbox iframe；
+  // failed / timeout：卡上显示如实回落说明，稍后自动继续。
   function mgCleanup() {
     if (mgTimer) { clearTimeout(mgTimer); mgTimer = null; }
     if (mgFrame) { if (mgFrame.parentNode) mgFrame.parentNode.removeChild(mgFrame); mgFrame = null; }
-    if (mgSkipBtn) { if (mgSkipBtn.parentNode) mgSkipBtn.parentNode.removeChild(mgSkipBtn); mgSkipBtn = null; }
     if (mgOverlay) mgOverlay.style.display = "none";
   }
 
+  // 外壳只建一次：深色底 + 一条 1px 分隔的顶栏 + iframe 容器。
+  // 之前是「半透明遮罩 + 白色 iframe + 下方灰胶囊『跳过』」，两层底色打架最显廉价。
   function mgEnsureOverlay() {
     if (mgOverlay) return mgOverlay;
     mgOverlay = document.createElement("div");
-    mgOverlay.style.cssText = "position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;"
-      + "align-items:center;justify-content:center;gap:14px;background:rgba(6,8,12,.56);padding:16px;";
+    mgOverlay.style.cssText = "position:fixed;inset:0;z-index:30;display:none;"
+      + "flex-direction:column;background:#0b0d12;";
+    const bar = document.createElement("div");
+    bar.style.cssText = "flex:0 0 auto;display:flex;align-items:center;gap:10px;"
+      + "height:calc(46px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 14px 0;"
+      + "border-bottom:1px solid rgba(255,255,255,.07);";
+    mgTitleEl = document.createElement("div");
+    mgTitleEl.style.cssText = "flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;"
+      + "white-space:nowrap;font:500 13px system-ui,sans-serif;color:#9aa3b4;letter-spacing:.04em;";
+    mgExitBtn = document.createElement("button");
+    mgExitBtn.textContent = "退出";
+    mgExitBtn.style.cssText = "flex:0 0 auto;padding:8px 2px;border:0;background:none;"
+      + "color:#c8d0de;font:600 14px system-ui,sans-serif;cursor:pointer;";
+    mgExitBtn.addEventListener("click", mgSkip);
+    bar.appendChild(mgTitleEl);
+    bar.appendChild(mgExitBtn);
+    mgBody = document.createElement("div");
+    mgBody.style.cssText = "flex:1;min-height:0;display:flex;align-items:center;"
+      + "justify-content:center;padding:10px 12px calc(10px + env(safe-area-inset-bottom));";
+    mgOverlay.appendChild(bar);
+    mgOverlay.appendChild(mgBody);
     document.body.appendChild(mgOverlay);
     return mgOverlay;
   }
@@ -2799,26 +2834,22 @@
     const s = state.minigame;
     if (!s || s.state !== "idle") return;
     // P294：单文件成品 / 编辑器试玩里入口 html 是内联的（s.html），走 srcdoc；
-    // 只有网页包（旁边真有 minigames/ 目录）才走 src。两者都没有就别硬撑，直接回落失败。
+    // 网页包（旁边真有 minigames/ 目录）或外部链接（http(s)）走 src。
     if (!s.html && !s.entry) { mgFail(); return; }
     s.start();
     state.minigameRects = [];   // 进行中由 DOM overlay 接管，清掉旧 canvas 命中区
-    const ov = mgEnsureOverlay();
+    mgEnsureOverlay();
+    mgTitleEl.textContent = "小游戏 · " + (s.title || s.name);
     mgFrame = document.createElement("iframe");
     // 只给 allow-scripts，不给 allow-same-origin，其余 allow 一律不给（core 常量钉死）
     mgFrame.setAttribute("sandbox", CORE.MINIGAME_SANDBOX);
     if (s.html) mgFrame.setAttribute("srcdoc", s.html); else mgFrame.src = s.entry;
-    mgFrame.style.cssText = "width:min(92vw,720px);height:min(68vh,560px);border:0;"
-      + "border-radius:14px;background:#fff;";
+    // 深色底铺满：白底会在深色壳里闪一块刺眼的方块；1px 发丝线收边，不做灰框。
+    mgFrame.style.cssText = "width:100%;height:100%;border:1px solid rgba(255,255,255,.08);"
+      + "border-radius:14px;background:#0f1218;";
     mgFrame.addEventListener("error", mgFail);
-    mgSkipBtn = document.createElement("button");
-    mgSkipBtn.textContent = "跳过";
-    mgSkipBtn.style.cssText = "padding:10px 28px;border:1px solid rgba(255,255,255,.18);border-radius:999px;"
-      + "background:rgba(255,255,255,.08);color:#f0f4ff;font:600 15px system-ui,sans-serif;cursor:pointer;";
-    mgSkipBtn.addEventListener("click", mgSkip);
-    ov.appendChild(mgFrame);
-    ov.appendChild(mgSkipBtn);
-    ov.style.display = "flex";
+    mgBody.appendChild(mgFrame);
+    mgOverlay.style.display = "flex";
     mgTimer = setTimeout(mgTimeout, s.timeoutMs);
   }
 
@@ -2829,6 +2860,15 @@
     // P294：先写变量再记账，保证记账那一刻的画面/后续分支看到的是玩完后的数
     if (s.resultVars) {
       const r = vm.applyMinigameVars(s.resultVars);
+      if (r.applied.length) {
+        // P295 衔接：玩完把结果当场告诉玩家。这里不能走 notice() —— 那是设置面板里
+        // 的一行字，游戏正文中没有面板，玩家根本看不见（P295 实测踩过）。
+        state.mgToast = {
+          text: "小游戏结果：" + r.applied.map((x) => x.key + " " +
+            (x.value >= 0 ? "+" + x.value : String(x.value))).join("，"),
+          t0: performance.now(), dur: 2400,
+        };
+      }
       if (r.applied.length || r.rejected.length) {
         console.log("[MYONL] @minigame 写回变量：" + r.applied.map((x) => x.key + "=" + x.value).join(" ")
           + (r.rejected.length ? "｜没收：" + r.rejected.map((x) => x.key + "（" + x.why + "）").join(" ") : ""));
@@ -2913,17 +2953,26 @@
     const labelLines = wrap(m.label || "", innerW);
     const noteLines = m.note ? wrap(m.note, innerW) : [];
     const hasButtons = m.state === "idle";
+    // P295：卡上加一行说明，把「玩完会回来、结果会记进变量」当场讲清 —— 之前卡上只有标题，
+    // 玩家不知道按开始会发生什么，也不知道能退出。
+    const hintFs = Math.round(L.fs * 0.46);
+    const hintLines = hasButtons ? wrap("玩完回到这句，结果记进变量", innerW) : [];
 
     const h = padTop
       + labelLines.length * Math.round(labelFs * 1.35)
       + (noteLines.length ? Math.round(L.fs * 0.55) + noteLines.length * Math.round(noteFs * 1.4) : 0)
+      + (hintLines.length ? Math.round(L.fs * 0.45) + hintLines.length * Math.round(hintFs * 1.4) : 0)
       + (hasButtons ? Math.round(L.fs * 0.8) + btnH : 0) + padBot;
     const w = Math.round(Math.min(L.panelW, W * 0.86));
     const x = Math.round((W - w) / 2);
     const y = Math.round((H - h) / 2);
-    const radius = Math.max(vis.radius, 18);
-    roundRect(x, y, w, h, radius, panelFill(x, y, w, h));
-    panelHairline(x, y, w, radius);
+    // P295：卡片不再自带一块渐变底 —— 一块带圆角的深色板压在画面中间，
+    // 上下两条硬边就是「贴上去的一张纸」。改成和选项同一套语言：整幅轻压暗，
+    // 字和按钮直接浮在画面上，没有边界，也就不会和背景打架。
+    ctx.save();
+    ctx.fillStyle = L.landscape ? "rgba(6,8,12,.52)" : "rgba(6,8,12,.46)";
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
 
     let cy = y + padTop;
     ctx.save();
@@ -2938,21 +2987,59 @@
       ctx.fillStyle = "rgba(240,244,255,.52)";
       noteLines.forEach((ln) => { ctx.fillText(ln, x + w / 2, cy); cy += Math.round(noteFs * 1.4); });
     }
+    if (hintLines.length) {
+      cy += Math.round(L.fs * 0.45);
+      ctx.font = `400 ${hintFs}px ${FACE}`;
+      ctx.fillStyle = "rgba(206,214,230,.72)";
+      hintLines.forEach((ln) => { ctx.fillText(ln, x + w / 2, cy); cy += Math.round(hintFs * 1.4); });
+    }
     ctx.restore();
 
     state.minigameRects = [];
     if (hasButtons) {
       const gap = Math.round(L.fs * 0.6);
-      const bw = Math.round((w - padX * 2 - gap) / 2);
+      const bw = Math.round((w - padX * 2 - gap) * 0.62);
+      // 「跳过」贴着按钮右缘，不铺到卡片最右 —— 铺满会让它变成一根孤零零的字，
+      // 中间一段空距看着像漏排版；命中区仍给足一整块高度
+      const skipW = Math.min(Math.round(btnH * 3.2), w - padX * 2 - gap - bw);
       const bx0 = x + padX;
       const by = y + h - padBot - btnH;
       uiButton("mgStart", bx0, by, bw, btnH, "开始", {on: true, fs: Math.round(btnH * 0.36)});
-      uiButton("mgSkip", bx0 + bw + gap, by, bw, btnH, "跳过", {on: false, fs: Math.round(btnH * 0.36)});
+      // 跳过不再是灰底胶囊：同一行右侧纯文字，命中区照旧整块（手不用瞄准）
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = `600 ${Math.round(btnH * 0.30)}px ${FACE}`;
+      ctx.fillStyle = "rgba(240,244,255,.58)";
+      ctx.fillText("跳过", bx0 + bw + gap + skipW / 2, by + btnH / 2 + 1);
+      ctx.restore();
       state.minigameRects.push({id: "start", x: bx0, y: by, w: bw, h: btnH});
-      state.minigameRects.push({id: "skip", x: bx0 + bw + gap, y: by, w: bw, h: btnH});
+      state.minigameRects.push({id: "skip", x: bx0 + bw + gap, y: by, w: skipW, h: btnH});
     }
     ctx.restore();
     ctx.textAlign = "left";
+  }
+
+  // 小游戏结果的一行提示：不铺底、不描边，只用一行浅色字 + 呼吸式淡入淡出。
+  // 放在画面上方居中，避开右上角的 存/回/设 和顶上的小游戏顶栏。
+  function drawMgToast() {
+    const t = state.mgToast;
+    if (!t) return;
+    const el = performance.now() - t.t0;
+    if (el >= t.dur) { state.mgToast = null; return; }
+    const fadeIn = Math.min(1, el / 200);
+    const fadeOut = Math.min(1, (t.dur - el) / 420);
+    ctx.save();
+    ctx.globalAlpha = 0.94 * Math.min(fadeIn, fadeOut);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.font = `500 ${Math.round(L.fs * 0.72)}px ${FACE}`;
+    ctx.shadowColor = "rgba(0,0,0,.62)";
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetY = 2;
+    ctx.fillStyle = "#e6ecf8";
+    ctx.fillText(t.text, Math.round(L.viewW / 2), Math.round(L.viewH * 0.10));
+    ctx.restore();
   }
 
   function frame() {
@@ -2993,6 +3080,7 @@
       drawDialogue(vis);
       drawChoices(vis);
       drawMinigameCard(vis);
+      drawMgToast();
       drawMute();
       drawMenuButton();
       drawOrbit();
@@ -3063,6 +3151,10 @@
         guide: !!state.guide,
         setup: state.setup ? {step: state.setup.step, picks: state.setup.picks} : null,
         panelH: panelHNow(), panelTop: panelTopY(),
+        // 台词打字机的实测读数：typeStart=undefined / typed=0 就是「有话但一个字没画」，
+        // 光看 lines 有没有内容判断不出来（P295 排这个空屏时补的）
+        typed: typedCount(), typeStart: state.typeStart,
+        panelRect: panelRect(),
       };
     },
     get audio() {
@@ -3344,6 +3436,9 @@
 
   function drawMenuButton() {
     if (state.scene !== "game" || state.error) return;
+    // 小游戏卡点期间收起右上角菜单钮：卡是暂停态，存档/读档此刻没有意义，
+    // 且它会和卡面右缘挤在一起（390 竖屏实测贴着「设」字）
+    if (state.minigame) return;
     const r = menuRect();
     ctx.save();
     // P97：去掉那圈 1px 描边。深色底上一圈等亮度细线就是"图标按钮"的模样，
@@ -3420,6 +3515,7 @@
 
   function drawOrbit() {
     if (state.scene !== "game" || state.error || UI.open || state.guide) return;
+    if (state.minigame) return;   // 同上：暂停态不吃这列浮钮的像素
     for (let i = 0; i < ORBIT.length; i++) {
       const r = orbitRect(i);
       const rad = r.h / 2;

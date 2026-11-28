@@ -134,8 +134,15 @@ MINIGAME_TOTAL_BYTES = 2 * 1024 * 1024
 
 
 def _safe_minigame_entry(entry) -> str:
-    """config 里登记的小游戏入口路径：只收项目内相对 .html/.htm，不许绝对、不许 .."""
+    """config 里登记的小游戏入口：项目内相对 .html/.htm，或者 http(s) 外部链接。
+
+    外链是 P295 的「从外部调用」通道：单文件成品带不动别人的网站，只能直连；
+    沙箱仍然只给 allow-scripts，外链读不到作品变量和父页面。
+    """
     rel = str(entry or "").replace("\\", "/").strip()
+    if rel.lower().startswith(("https://", "http://")):
+        host = rel.split("://", 1)[1].split("/", 1)[0].strip()
+        return rel if host else ""   # https:// 这种只有协议没有主机的，不算入口
     while rel.startswith("./"):
         rel = rel[2:]
     if not rel or rel.startswith("/") or rel.startswith("../") or "/../" in rel:
@@ -143,6 +150,10 @@ def _safe_minigame_entry(entry) -> str:
     if os.path.splitext(rel)[1].lower() not in (".html", ".htm"):
         return ""
     return rel
+
+
+def _is_remote_entry(entry: str) -> bool:
+    return str(entry or "").lower().startswith(("https://", "http://"))
 
 
 def _copy_minigames(root: str, out: str, picked: dict) -> list[str]:
@@ -159,12 +170,20 @@ def _copy_minigames(root: str, out: str, picked: dict) -> list[str]:
     missing: list[str] = []
     for name, item in reg.items():
         name = str(name)
+        if isinstance(item, str):
+            # 省事写法：只写一个入口串，标题就用名字（和 core.resolveMinigame 一致）
+            item = {"entry": item, "title": name}
         if not isinstance(item, dict):
-            missing.append(f"{name}（登记项不是对象）")
+            missing.append(f"{name}（登记项不是对象，也不是入口字符串）")
             continue
         rel = _safe_minigame_entry(item.get("entry"))
         if not rel:
-            missing.append(f"{name}（entry 必须是项目内的 .html / .htm 相对路径）")
+            missing.append(f"{name}（entry 必须是项目内 .html/.htm 或 http(s) 链接）")
+            continue
+        if _is_remote_entry(rel):
+            # P295：外部调用通道 —— 不拷文件、不改写，成品里直接按外链加载
+            clean[name] = {"entry": rel, "title": str(item.get("title") or ""),
+                           "remote": True}
             continue
         src = os.path.join(root, rel.replace("/", os.sep))
         if not os.path.isfile(src):
@@ -803,6 +822,11 @@ def build_single(project_root: str, out_file: str, *, title: str = "") -> dict:
             inline_total = 0
             notes: list[str] = []
             for name, item in mg.items():
+                if item.get("remote"):
+                    # 外链小游戏不内联：单文件里保留 URL，播放器直接 src；
+                    # 代价是必须联网 —— 如实告给作者，不假装离线也能玩
+                    notes.append(f"小游戏 {name}：用的是外部链接，玩家必须联网才能玩")
+                    continue
                 rel = str(item.get("entry") or "")
                 path = os.path.join(tmp, rel.replace("/", os.sep)) if rel else ""
                 blob = b""

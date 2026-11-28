@@ -240,6 +240,72 @@ def test_single_pack_refuses_oversize_entry(tmp_path):
     assert '"entry":""' in html
 
 
+# ---------- 3.1：P295 外部调用（http(s) 外链） ----------
+
+
+def _make_remote_project(tmp_path: Path, url: str = "https://example.com/mg.html"):
+    proj = tmp_path / "proj"
+    proj.mkdir(parents=True)
+    (proj / "script.gal").write_text("@minigame 远端的锁\n@end\n", encoding="utf-8")
+    (proj / "config.json").write_text(
+        json.dumps({"minigames": {"远端的锁": {"entry": url, "title": "远端的锁"}}},
+                   ensure_ascii=False), encoding="utf-8")
+    return proj
+
+
+def test_remote_entry_survives_web_pack(tmp_path):
+    from engine import webpack
+
+    proj = _make_remote_project(tmp_path)
+    out = tmp_path / "web"
+    webpack.build_web(str(proj), str(out), title="外链")
+    pack = json.loads((out / "pack.json").read_text(encoding="utf-8"))
+    mg = pack["config"]["minigames"]["远端的锁"]
+    assert mg["entry"] == "https://example.com/mg.html"
+    assert mg.get("remote") is True, "外链要标记，打包器才知道别去拷文件"
+    assert not (out / "minigames").exists(), "外链不该在包里造一个空目录"
+
+
+def test_bare_string_entry_is_enough(tmp_path):
+    """只写一个入口串也能注册：config 里 {"密码锁": "https://…"} 就够，不用建对象。"""
+    from engine import webpack
+
+    proj = tmp_path / "proj"
+    proj.mkdir(parents=True)
+    (proj / "script.gal").write_text("@minigame 密码锁\n@end\n", encoding="utf-8")
+    (proj / "config.json").write_text(
+        json.dumps({"minigames": {"密码锁": "https://example.com/lock.html"}},
+                   ensure_ascii=False), encoding="utf-8")
+    out = tmp_path / "web"
+    webpack.build_web(str(proj), str(out), title="省事写法")
+    pack = json.loads((out / "pack.json").read_text(encoding="utf-8"))
+    mg = pack["config"]["minigames"]["密码锁"]
+    assert mg["entry"] == "https://example.com/lock.html"
+    assert mg["title"] == "密码锁", "标题缺省用 @minigame 的名字"
+    assert mg.get("remote") is True
+
+
+def test_remote_entry_not_inlined_in_single(tmp_path):
+    from engine import webpack
+
+    proj = _make_remote_project(tmp_path)
+    out = tmp_path / "one.html"
+    webpack.build_single(str(proj), str(out), title="外链")
+    html = out.read_text(encoding="utf-8")
+    assert "https://example.com/mg.html" in html, "外链原样留在包里，别被清成空"
+    assert "必须联网" in html, "外链的代价要如实写进 unsupported"
+
+
+def test_safe_entry_rejects_paths_that_escape(tmp_path):
+    from engine import webpack
+
+    for bad in ("../evil.html", "/abs.html", "notes.txt", "https://"):
+        assert webpack._safe_minigame_entry(bad) == "", f"{bad} 不该被当成合法入口"
+    assert webpack._safe_minigame_entry("minigames/lock.html") == "minigames/lock.html"
+    assert webpack._safe_minigame_entry("http://127.0.0.1:8080/mg.html") \
+        == "http://127.0.0.1:8080/mg.html"
+
+
 # ---------- 4：播放器接线 ----------
 
 
@@ -266,10 +332,18 @@ def test_session_carries_inline_html():
 def test_player_uses_srcdoc_and_applies_vars():
     src = (ROOT / "web" / "myonl-player.js").read_text(encoding="utf-8")
     assert 'setAttribute("srcdoc", s.html)' in src
+    assert "else mgFrame.src = s.entry" in src, "外链 / 网页包必须还能走 src"
     assert "mgDone(d.vars)" in src, "完成信号里的变量必须往上传"
     assert "vm.applyMinigameVars(s.resultVars)" in src
     # source 校验不许被顺手删掉（顺手删了就等于任何 iframe 都能改作品变量）
     assert "e.source !== mgFrame.contentWindow" in src
+    # P295 外壳：顶栏标题 + 文字「退出」，不许再回到「白色 iframe + 下方灰胶囊跳过」
+    assert "小游戏 · " in src and '"退出"' in src
+    assert "mgSkipBtn" not in src, "灰胶囊跳过已撤，别留死代码"
+    assert "#0b0d12" in src and "mgBody" in src, "全屏外壳要深色底 + iframe 容器"
+    # 结果反馈必须画在画布上：notice() 只在设置面板里显示，正文里玩家看不见
+    assert "state.mgToast" in src and "drawMgToast()" in src
+    assert "function drawMgToast" in src
 
 
 # ---------- 5：文档口径 ----------

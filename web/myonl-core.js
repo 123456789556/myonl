@@ -58,7 +58,11 @@
   function resolveMinigame(name, pack) {
     const reg = (pack && pack.config && pack.config.minigames) || {};
     const key = String(name || "");
-    const entry = Object.prototype.hasOwnProperty.call(reg, key) ? reg[key] : null;
+    const raw = Object.prototype.hasOwnProperty.call(reg, key) ? reg[key] : null;
+    // P295：注册表允许两种写法 —— 对象 {"entry": "...", "title": "..."}，
+    // 或干脆只写一个入口字符串（名字就用 @minigame 里的名字）。
+    // 写一句 config 就能接外部链接，是「从外面调进来」最省事的那个办法。
+    const entry = typeof raw === "string" ? {entry: raw, title: key} : (raw || null);
     const registered = !!entry;
     const title = registered && entry.title ? String(entry.title) : key;
     return {registered: registered, entry: entry || null, title: title};
