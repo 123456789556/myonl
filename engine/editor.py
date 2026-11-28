@@ -32,6 +32,7 @@ import urllib.error
 import urllib.request
 from . import packaging
 from .asset_refs import used_asset_names as _used_asset_names
+from .asset_share import AssetShareMixin
 from .newgame import create_game
 from . import characters as characters_api
 from .parser import GalSyntaxError, dump_text, parse_text
@@ -760,7 +761,7 @@ class _BadJsonBody(Exception):
     """POST 请求体解码失败（截断 / 非 JSON / 非 UTF-8）。由 do_POST 统一回 400。"""
 
 
-class _EditorHandler(ProjectApiMixin, BaseHTTPRequestHandler):
+class _EditorHandler(AssetShareMixin, ProjectApiMixin, BaseHTTPRequestHandler):
     """编辑器请求处理器：路由集中在 _ROUTES 注册表，每路由一个方法。
 
     app（EditorApp 实例）由 make_handler 绑定到子类；全部写操作走
@@ -789,6 +790,8 @@ class _EditorHandler(ProjectApiMixin, BaseHTTPRequestHandler):
         ("GET", "/ui-fix.css"): "_serve_editor_css", ("GET", "/mobile.css"): "_serve_editor_css", ("GET", "/mobile/home.css"): "_serve_editor_css", ("GET", "/mobile/ui-layout.css"): "_serve_editor_css", ("GET", "/ui_layout.js"): "_serve_js",
         ("GET", "/editor_characters.js"): "_serve_characters_js",
         ("GET", "/editor_main.js"): "_serve_main_js",
+        # P309/P310：素材面板扩展（封面角标 / 换封面 / 其他作品借素材）单独文件
+        ("GET", "/editor_assets_ext.js"): "_serve_js",
         ("GET", "/editor_utils.js"): "_serve_utils_js",
         # 手机离线内核：没有 Python 时由它顶替全部 /api/*（自带探测，有后端就退出）
         ("GET", "/gal_offline.js"): "_serve_offline_js",
@@ -826,6 +829,12 @@ class _EditorHandler(ProjectApiMixin, BaseHTTPRequestHandler):
         ("POST", "/api/orientation"): "_set_orientation",
         # P67：工作台卡片缩略图（工程 icon.png，没有就退到 images/ 第一张）
         ("GET", "/api/thumb"): "_serve_thumb",
+        # P309：作品封面（作者指定 / 清除后回到自动选图）
+        ("GET", "/api/cover"): "_get_cover",
+        ("POST", "/api/cover"): "_set_cover",
+        # P310：跨作品借素材（列别的作品有什么 / 复制一份进当前工程）
+        ("GET", "/api/assets/borrow"): "_get_borrow",
+        ("POST", "/api/assets/borrow"): "_post_borrow",
         # P178：作品体积体检（素材多大、还能不能单文件发）
         ("GET", "/api/asset-scan"): "_serve_asset_scan",
         # 角色库（characters.json，项目级角色资产）
@@ -2643,58 +2652,6 @@ class _EditorHandler(ProjectApiMixin, BaseHTTPRequestHandler):
         from .asset_scan import scan as _scan_assets
         body = dict(ok=True, **_scan_assets(proj))
         self._send_json(200, body)
-
-    def _serve_thumb(self, parsed=None) -> None:
-        """工作台卡片缩略图：工程 icon.png；没有就用 images/ 里第一张图；都没有 → 404。
-
-        只认 games/ 的直接子目录，路径不合法一律 404（不告诉对方目录在哪）。
-        """
-        q = parse_qs(parsed.query if parsed else "")
-        folder = str((q.get("folder") or [""])[0]).strip()
-        games = self._games_dir()
-        if not folder or "/" in folder or "\\" in folder or folder in (".", ".."):
-            self._send_json(404, {"ok": False, "message": "没有这张图"})
-            return
-        base = os.path.realpath(games or "")
-        proj = os.path.realpath(os.path.join(base, folder))
-        if os.path.dirname(proj) != base or not os.path.isdir(proj):
-            self._send_json(404, {"ok": False, "message": "没有这张图"})
-            return
-        # 卡片图想要的是「这部长什么样」，而不是一张自动生成的字母图标：
-        # 先找 images 里名字带 bg 的画面图，其次 icon.png，最后随便一张图
-        imgs = []
-        img_dir = os.path.join(proj, "images")
-        if os.path.isdir(img_dir):
-            ok = (".png", ".jpg", ".jpeg", ".webp")
-            imgs = [n for n in sorted(os.listdir(img_dir))
-                    if os.path.splitext(n)[1].lower() in ok]
-        cand = ""
-        for name in imgs:
-            if "bg" in name.lower():
-                cand = os.path.join(img_dir, name)
-                break
-        if not cand and os.path.isfile(os.path.join(proj, "icon.png")):
-            cand = os.path.join(proj, "icon.png")
-        if not cand and imgs:
-            cand = os.path.join(img_dir, imgs[0])
-        if not cand or not os.path.isfile(cand):
-            self._send_json(404, {"ok": False, "message": "没有这张图"})
-            return
-        ext = os.path.splitext(cand)[1].lower()
-        ctype = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
-                 ".webp": "image/webp"}.get(ext, "image/png")
-        try:
-            with open(cand, "rb") as f:
-                blob = f.read()
-        except OSError:
-            self._send_json(404, {"ok": False, "message": "没有这张图"})
-            return
-        self.send_response(200)
-        self.send_header("Content-Type", ctype)
-        self.send_header("Content-Length", str(len(blob)))
-        self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        self.wfile.write(blob)
 
     def _switch_project(self, parsed=None) -> None:
         """切换工程：POST {folder}。工作台卡片点进去 → 当前项目改指到 games/<folder>。"""

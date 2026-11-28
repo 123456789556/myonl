@@ -1,0 +1,208 @@
+/* P309/P310：素材面板的两块扩展（不往 editor_main.js 里塞）。
+ * 1) 图片卡右上「设为封面」；素材栏新增「换封面」按钮（从电脑选图）
+ * 2) 素材列表底部「其他作品 · 点一下借过来」：点一下复制进当前工程，不覆盖同名
+ * 宿主只加一行 afterRender 钩子，其余都在这里；没有后端（静态打开）就静默不显示。
+ */
+(function () {
+  var borrowed = null, loading = null, lastGood = 0, coverNow = "", busy = false, expanded = false;
+
+  function toast(msg, err) {
+    try { if (window.__editor && window.__editor.toast) window.__editor.toast(msg, !!err); } catch (e) {}
+  }
+
+  function api(url, body) {
+    var opt = body
+      ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
+      : { cache: "no-store" };
+    return fetch(url, opt).then(function (r) {
+      var ct = (r.headers.get("content-type") || "").toLowerCase();
+      if (ct.indexOf("json") < 0) throw new Error("没有后端");
+      return r.json().then(function (d) { d._status = r.status; return d; });
+    });
+  }
+
+  function injectHeadBtn() {
+    var head = document.getElementById("assetPane") && document.getElementById("assetPane").querySelector(".asset-head");
+    if (!head || document.getElementById("assetCoverBtn")) return;
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "icon-btn";
+    btn.id = "assetCoverBtn";
+    btn.title = "换作品封面（从电脑选一张图）";
+    btn.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2.4" y="3.2" width="11.2" height="9.6" rx="1.6"/><path d="M2.8 11.2l3-3.2 2.6 2.4 2.2-2 2.4 2.4"/></svg>';
+    var file = document.createElement("input");
+    file.type = "file";
+    file.accept = "image/png,image/jpeg,image/webp";
+    file.style.display = "none";
+    btn.addEventListener("click", function () { file.click(); });
+    file.addEventListener("change", function () {
+      var f = file.files && file.files[0];
+      file.value = "";
+      if (!f) return;
+      uploadCover(f);
+    });
+    head.insertBefore(btn, document.getElementById("assetCollapse"));
+    head.appendChild(file);
+  }
+
+  function uploadCover(file) {
+    var stamp = new Date().toISOString().replace(/\D/g, "").slice(0, 14);
+    var ext = (file.name.split(".").pop() || "png").toLowerCase();
+    if (["jpeg", "jpg"].indexOf(ext) >= 0) ext = "jpg";
+    if (["png", "jpg", "webp"].indexOf(ext) < 0) ext = "png";
+    var name = "封面_" + stamp;
+    var rd = new FileReader();
+    rd.onload = function () {
+      var b64 = String(rd.result || "").split(",", 2)[1] || "";
+      api("/api/import", { category: "images", filename: name + "." + ext, data_b64: b64 }).then(function (d) {
+        if (!d.ok) throw new Error(d.message || "导入失败");
+        return api("/api/cover", { name: d.name });
+      }).then(function (d) {
+        if (!d.ok) throw new Error(d.message || "封面没设上");
+        coverNow = d.cover || "";
+        toast("封面换成这张了");
+        if (window.__editor && window.__editor.refreshAssets) window.__editor.refreshAssets();
+      }).catch(function (e) { toast(e.message || String(e), true); });
+    };
+    rd.readAsDataURL(file);
+  }
+
+  function decorateCover(body) {
+    if (!body || body.dataset.extCat !== "images") return;
+    api("/api/cover", null).then(function (d) {
+      coverNow = (d && d.ok && d.cover) || "";
+    }).catch(function () {}).then(function () {
+      body.querySelectorAll(".asset-card").forEach(function (card) {
+        if (card.dataset.borrow) return;
+        var nm = card.querySelector(".nm");
+        var name = nm ? nm.textContent : "";
+        if (!name || card.querySelector(".cover-chip")) return;
+        card.style.position = "relative";
+        var chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "cover-chip";
+        chip.textContent = name === coverNow ? "当前封面" : "设为封面";
+        chip.addEventListener("click", function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (busy) return;
+          busy = true;
+          api("/api/cover", { name: name }).then(function (d) {
+            if (!d.ok) throw new Error(d.message || "没设上");
+            coverNow = name;
+            toast("「" + name + "」现在是这部作品的封面");
+            body.querySelectorAll(".cover-chip").forEach(function (c) {
+              c.textContent = c.parentNode.querySelector(".nm").textContent === coverNow ? "当前封面" : "设为封面";
+            });
+          }).catch(function (err) { toast(err.message || String(err), true); }).then(function () { busy = false; });
+        });
+        card.appendChild(chip);
+      });
+    });
+  }
+
+  function thumbOf(p, cat, name) {
+    return "/api/thumb?project=" + encodeURIComponent(p) + "&category=" + encodeURIComponent(cat) + "&name=" + encodeURIComponent(name);
+  }
+
+  function loadBorrow(force) {
+    if (!force && borrowed && Date.now() - lastGood < 20000) return Promise.resolve(borrowed);
+    if (loading) return loading;
+    loading = api("/api/assets/borrow", null).then(function (d) {
+      borrowed = (d && d.ok && d.projects) || [];
+      lastGood = Date.now();
+      return borrowed;
+    }).catch(function () {
+      borrowed = [];
+      return borrowed;
+    }).then(function (v) { loading = null; return v; });
+    return loading;
+  }
+
+  function paintBorrow(body, cat, query) {
+    body.querySelectorAll("[data-borrow-group], [data-borrow-card]").forEach(function (n) { n.remove(); });
+    if (!body || body.dataset.extCat !== cat) return;
+    loadBorrow(false).then(function (projects) {
+      if (body.dataset.extCat !== cat) return;
+      var q = String(query || "").trim().toLowerCase();
+      var rows = [];
+      (projects || []).forEach(function (p) {
+        (p[cat] || []).forEach(function (name) {
+          if (!q || name.toLowerCase().indexOf(q) >= 0) rows.push({ project: p.project, name: name });
+        });
+      });
+      if (!rows.length) return;
+      var head = document.createElement("div");
+      head.setAttribute("data-borrow-group", "1");
+      head.style.cssText = "grid-column:1/-1;margin:10px 0 0;padding-top:8px;border-top:1px solid var(--surface0);font-size:11px;color:var(--overlay0);display:flex;justify-content:space-between;gap:8px;cursor:" + (rows.length > 8 && !expanded ? "pointer" : "default");
+      var t = document.createElement("span");
+      t.textContent = "其他作品 · 点一下借过来";
+      var n = document.createElement("span");
+      n.textContent = rows.length > 8 && !expanded ? ("看全部 " + rows.length + " 个 ›") : (rows.length + " 个");
+      if (rows.length > 8 && !expanded) {
+        head.addEventListener("click", function () { expanded = true; paintBorrow(body, cat, query); });
+      }
+      head.appendChild(t); head.appendChild(n);
+      body.appendChild(head);
+      rows.slice(0, expanded ? 120 : 8).forEach(function (r) {
+        var card = document.createElement("div");
+        card.className = "asset-card";
+        card.setAttribute("data-borrow-card", "1");
+        card.style.cursor = "pointer";
+        card.title = "从「" + r.project + "」借「" + r.name + "」（复制一份进当前作品）";
+        if (cat === "audio") {
+          var ph = document.createElement("div");
+          ph.className = "ph";
+          ph.textContent = "♪";
+          card.appendChild(ph);
+        } else if (cat === "fonts") {
+          var fa = document.createElement("div");
+          fa.className = "ph";
+          fa.textContent = "Aa";
+          card.appendChild(fa);
+        } else {
+          var img = document.createElement("img");
+          img.loading = "lazy";
+          img.alt = r.name;
+          img.src = thumbOf(r.project, cat, r.name);
+          card.appendChild(img);
+        }
+        var nm = document.createElement("div");
+        nm.className = "nm";
+        nm.textContent = r.name;
+        card.appendChild(nm);
+        var from = document.createElement("div");
+        from.textContent = "来自 " + r.project + " · 借";
+        from.style.cssText = "font-size:10px;color:var(--overlay0);padding:0 6px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
+        card.appendChild(from);
+        card.addEventListener("click", function () {
+          if (busy) return;
+          busy = true;
+          card.style.opacity = ".55";
+          api("/api/assets/borrow", { project: r.project, category: cat, name: r.name }).then(function (d) {
+            if (d._status === 409 || d.code === "ASSET_EXISTS") throw new Error("当前作品里已经有「" + r.name + "」，没有覆盖");
+            if (!d.ok) throw new Error(d.message || "没借过来");
+            borrowed = null;
+            toast("借过来了：「" + r.name + "」");
+            if (window.__editor && window.__editor.refreshAssets) window.__editor.refreshAssets();
+          }).catch(function (e) { card.style.opacity = ""; toast(e.message || String(e), true); }).then(function () { busy = false; });
+        });
+        body.appendChild(card);
+      });
+    });
+  }
+
+  function afterRender(body, cat, query) {
+    injectHeadBtn();
+    if (!body) return;
+    body.dataset.extCat = cat || "";
+    // 宿主同步渲染本地卡片；这里等一拍再挂角标 / 追加“其他作品”，不会被下一次 innerHTML 清掉误判
+    setTimeout(function () {
+      if (body.dataset.extCat !== (cat || "")) return;
+      decorateCover(body);
+      paintBorrow(body, cat || "", query || "");
+    }, 0);
+  }
+
+  window.__MYONLAssetsExt = { afterRender: afterRender, reloadBorrow: function () { borrowed = null; return loadBorrow(true); } };
+})();

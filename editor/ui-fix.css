@@ -337,3 +337,5 @@ html.kb-open .m-sheet-body { bottom: var(--kb-h, 0px) !important; }
 .sc-line { font-size: 11px; color: var(--surface2); margin-top: 2px; }
 .sc-dot { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; background: var(--blue); }
 .sc-branches { flex: 0 0 auto; font-size: 11px; color: var(--subtext0); white-space: nowrap; }
+.cover-chip{position:absolute;top:4px;right:4px;font:10px/1.2 var(--font,inherit);padding:2px 6px;border:1px solid var(--surface0);border-radius:4px;background:rgba(17,17,27,.74);color:#cdd6f4;opacity:0;cursor:pointer}
+.asset-card:hover .cover-chip,.cover-chip:focus-visible{opacity:1}

@@ -2003,6 +2003,7 @@
   function renderAssets() {
     if (assetCat === "characters") { renderCharacterAssets(); return; }
     assetBody.innerHTML = "";
+    if (window.__MYONLAssetsExt) window.__MYONLAssetsExt.afterRender(assetBody, assetCat, assetQuery);  // P309/P310：封面角标 + 其他作品（逻辑在新文件）
     const all = assets[assetCat] || [];
     const q = assetQuery.trim().toLowerCase();   // E-3：当前分类内按文件名过滤
     const list = q ? all.filter(n => String(n).toLowerCase().includes(q)) : all;
@@ -2012,8 +2013,7 @@
       empty.textContent = q
         ? CAT_LABEL[assetCat] + "：没有匹配「" + assetQuery + "」的素材"
         : CAT_LABEL[assetCat] + "：暂无素材，把文件拖到这里导入";
-      assetBody.appendChild(empty);
-      return;
+      assetBody.appendChild(empty); return;
     }
     list.forEach(name => {
       const card = document.createElement("div");

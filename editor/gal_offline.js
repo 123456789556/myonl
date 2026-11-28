@@ -1769,6 +1769,7 @@
     }
     if (thumb && thumb.parentNode) {
       thumb.removeAttribute("data-folder");
+      if (thumb.getAttribute("data-cover") === "1") return;   // P309：封面已经出图，别再铺底色盖掉首字/图
       thumb.style.backgroundImage = coverCss(name);
       thumb.style.backgroundSize = "cover";
       if (!thumb.querySelector(".off-glyph") && !/m-card-thumb-new/.test(thumb.className)) {

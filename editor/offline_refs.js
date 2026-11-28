@@ -59,7 +59,7 @@
   function coverIn(lib, folder) {
     var ps = (lib && lib.projects) || [];
     for (var i = 0; i < ps.length; i++) {
-      if (ps[i].name === folder) return coverOf(ps[i].text);
+      if (ps[i].name === folder) return ps[i].cover || coverOf(ps[i].text);
     }
     return "";
   }

@@ -135,6 +135,7 @@
   }
   var MOR_ICON = {
     ren: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2.6 12.2l.5-2.5 6.6-6.6 2 2-6.6 6.6-2.5.5zM9.4 3.6l2 2"/></svg>',
+    cover: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><rect x="2.4" y="3.2" width="11.2" height="9.6" rx="1.6"/><path d="M2.8 11.2l3-3.2 2.6 2.4 2.2-2 2.4 2.4"/></svg>',
     exp: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M8 2.2v7M5.5 6.8L8 9.3l2.5-2.5M3.2 11.4v1.6h9.6v-1.6"/></svg>',
     imp: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M8 9.3V2.3M5.5 4.8L8 2.3l2.5 2.5M3.2 11.4v1.6h9.6v-1.6"/></svg>',
     dup: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><rect x="5.6" y="5.6" width="7.8" height="7.8" rx="1.8"/><path d="M10.4 2.6H3.6a1 1 0 0 0-1 1v6.8"/></svg>',
@@ -177,6 +178,7 @@
     moreEl.innerHTML =
       // 不再写一行作品名：卡片上就有，多一行灰字既重复又难看
       '<button type="button" class="m-more-row2" id="mMoreRen">' + MOR_ICON.ren + '重命名</button>' +
+      '<button type="button" class="m-more-row2" id="mMoreCover">' + MOR_ICON.cover + '换封面</button>' +
       '<button type="button" class="m-more-row2" id="mMoreExp">' + MOR_ICON.exp + '导出这个作品</button>' +
       '<button type="button" class="m-more-row2" id="mMoreImp">' + MOR_ICON.imp + '导入文件</button>' +
       '<button type="button" class="m-more-row2" id="mMoreDup">' + MOR_ICON.dup + '复制一份</button>' +
@@ -197,6 +199,11 @@
     window.addEventListener("scroll", closeMore, { passive: true, once: true });
     window.addEventListener("resize", closeMore, { passive: true, once: true });
 
+    moreEl.querySelector("#mMoreCover").addEventListener("click", function () {
+      closeMore();
+      if (window.__openCoverPicker) window.__openCoverPicker(name);
+      else toast("换封面没加载，刷新一下页面");
+    });
     moreEl.querySelector("#mMoreRen").addEventListener("click", function () {
       closeMore();
       var box = document.createElement("div");

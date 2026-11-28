@@ -228,7 +228,113 @@
     return new Date(ts * 1000).toLocaleDateString();
   }
 
-  // P307：封面用 fetch 取回再转 blob URL，离线壳里也能出图（Image 不经过 fetch 拦截层）
+  // P309：换封面。三种来源都收在同一个页面里：素材库（全局素材，含相册导进来的）、
+  // 手机相册（导入后自动设为封面）、恢复自动（回到剧本第一张被引用的图）。
+  function coverApply(folder, name) {
+    var lib = window.__myonlLib.read();
+    var ps = lib.projects || [];
+    for (var i = 0; i < ps.length; i++) {
+      if (ps[i].name !== folder) continue;
+      if (name) ps[i].cover = name; else delete ps[i].cover;
+      window.__myonlLib.write(lib);
+      break;
+    }
+    if (window.__myonlHomeReload) window.__myonlHomeReload(false);
+  }
+
+  function openCoverPicker(folder) {
+    var lib = window.__myonlLib.read();
+    var ps = lib.projects || [];
+    var p = null;
+    for (var i = 0; i < ps.length; i++) if (ps[i].name === folder) p = ps[i];
+    if (!p) { toast("这个作品不在了"); return; }
+    var page = document.createElement("div");
+    page.className = "m-bin-page m-set-page";
+    page.innerHTML =
+      '<div class="m-bin-top">' +
+        '<button type="button" class="m-back" id="mCovLeft" aria-label="返回">‹</button>' +
+        '<span class="m-bin-title">作品封面</span><span></span>' +
+      '</div>' +
+      '<div class="m-lib-body">' +
+        '<div class="m-exp-sec">列表上那张图，换掉只影响封面，不动剧本和素材</div>' +
+        '<div class="m-cover-hero" id="mCoverNow"></div>' +
+        '<button type="button" class="m-exp-row" id="mCoverPhone">' +
+          '<span class="m-exp-ic">▣</span>从手机相册选一张</button>' +
+        '<button type="button" class="m-exp-row" id="mCoverAuto">' +
+          '<span class="m-exp-ic">↺</span>恢复自动封面（剧本第一张图）</button>' +
+        '<div class="m-exp-sec" style="margin-top:10px">素材库里挑一张</div>' +
+        '<div class="m-cover-grid" id="mCoverGrid"></div>' +
+      '</div>';
+    document.documentElement.appendChild(page);
+    var now = page.querySelector("#mCoverNow");
+    paintThumb(now, folder);
+    var cur = p.cover || "";
+    var names = [];
+    try {
+      names = window.MYONLAssets.list().filter(function (n) {
+        return window.MYONLAssets.kindOf(n) === "image";
+      });
+    } catch (e) {}
+    var grid = page.querySelector("#mCoverGrid");
+    if (!names.length) {
+      var empty = document.createElement("div");
+      empty.className = "m-cover-empty";
+      empty.textContent = "素材库还没有图片；从相册选一张就会进来";
+      grid.appendChild(empty);
+    }
+    names.slice(0, 200).forEach(function (n) {
+      var cell = document.createElement("button");
+      cell.type = "button";
+      cell.className = "m-cover-cell" + (n === cur ? " on" : "");
+      cell.title = n;
+      grid.appendChild(cell);
+      var tag = document.createElement("span");
+      tag.textContent = n;
+      cell.appendChild(tag);
+      window.MYONLAssets.thumbOf(n).then(function (u) {
+        if (!u) return;
+        cell.style.backgroundImage = 'url("' + u + '")';
+      }).catch(function () {});
+      cell.addEventListener("click", function () {
+        grid.querySelectorAll(".m-cover-cell").forEach(function (c) { c.classList.remove("on"); });
+        cell.classList.add("on");
+        coverApply(folder, n);
+        toast("封面换成「" + n + "」了");
+        now.style.backgroundImage = cell.style.backgroundImage;
+        now.classList.add("has");
+      });
+    });
+    page.querySelector("#mCoverPhone").addEventListener("click", function () {
+      var inp = document.createElement("input");
+      inp.type = "file";
+      inp.accept = "image/*";
+      inp.style.display = "none";
+      document.documentElement.appendChild(inp);
+      inp.addEventListener("change", function () {
+        var f = inp.files && inp.files[0];
+        if (!f) { inp.remove(); return; }
+        toast("正在收进素材库…");
+        window.MYONLAssets.add([f]).then(function (added) {
+          inp.remove();
+          if (!added || !added[0]) { toast("这张图没能收进来"); return; }
+          coverApply(folder, added[0]);
+          toast("封面换成这张了");
+          page.remove();
+          openCoverPicker(folder);
+        }).catch(function (e) { inp.remove(); toast("导入失败：" + (e.message || e)); });
+      });
+      inp.click();
+    });
+    page.querySelector("#mCoverAuto").addEventListener("click", function () {
+      coverApply(folder, "");
+      toast("恢复自动封面");
+      page.remove();
+      openCoverPicker(folder);
+    });
+    page.querySelector("#mCovLeft").addEventListener("click", function () { page.remove(); });
+  }
+  window.__openCoverPicker = openCoverPicker;
+
   function paintThumb(el, folder) {
     if (!el || !folder) return;
     window.fetch("/api/thumb?folder=" + encodeURIComponent(folder)).then(function (r) {
@@ -238,6 +344,9 @@
       var u = URL.createObjectURL(b);
       el.style.backgroundImage = 'url("' + u + '")';
       el.classList.add("has");
+      el.setAttribute("data-cover", "1");
+      var glyph = el.querySelector(".off-glyph");
+      if (glyph) glyph.remove();
       var hero = el.closest ? el.closest(".m-home-hero") : null;
       if (hero) hero.classList.add("cover-on");
     }).catch(function () {});
@@ -1072,6 +1181,7 @@
     });
   }
   homeReload = loadHome;
+  window.__myonlHomeReload = homeReload;
   loadHome(false);
 
   // P304：下拉刷新本体。阈值 64px，跟手距离最多 72px（再拉也不动，省得把列表拽出屏）。
