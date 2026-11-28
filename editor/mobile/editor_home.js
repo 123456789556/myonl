@@ -261,7 +261,7 @@
         '<button type="button" class="m-exp-row" id="mCoverPhone">' +
           '<span class="m-exp-ic">▣</span>从手机相册选一张</button>' +
         '<button type="button" class="m-exp-row" id="mCoverAuto">' +
-          '<span class="m-exp-ic">↺</span>恢复自动封面（剧本第一张图）</button>' +
+          '<span class="m-exp-ic">↺</span>恢复自动封面（优先用背景图）</button>' +
         '<div class="m-exp-sec" style="margin-top:10px">素材库里挑一张</div>' +
         '<div class="m-cover-grid" id="mCoverGrid"></div>' +
       '</div>';

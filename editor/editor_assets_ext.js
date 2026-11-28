@@ -82,6 +82,7 @@
         chip.type = "button";
         chip.className = "cover-chip";
         chip.textContent = name === coverNow ? "当前封面" : "设为封面";
+        if (name === coverNow) chip.classList.add("on");
         chip.addEventListener("click", function (e) {
           e.preventDefault();
           e.stopPropagation();
@@ -92,7 +93,9 @@
             coverNow = name;
             toast("「" + name + "」现在是这部作品的封面");
             body.querySelectorAll(".cover-chip").forEach(function (c) {
-              c.textContent = c.parentNode.querySelector(".nm").textContent === coverNow ? "当前封面" : "设为封面";
+              var on = c.parentNode.querySelector(".nm").textContent === coverNow;
+              c.textContent = on ? "当前封面" : "设为封面";
+              c.classList.toggle("on", on);
             });
           }).catch(function (err) { toast(err.message || String(err), true); }).then(function () { busy = false; });
         });
