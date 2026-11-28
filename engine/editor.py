@@ -970,6 +970,11 @@ class _EditorHandler(AssetShareMixin, ProjectApiMixin, BaseHTTPRequestHandler):
         if parsed.path.startswith("/web-preview/"):
             self._serve_web_preview(parsed.path)
             return
+        # P324：小游戏「测试这一条」——把作品目录里的入口文件原样服务出来，
+        # 相对 js/css/图片才能按浏览器规则解析；路径仍然锁在当前工程内。
+        if parsed.path.startswith("/minigame/"):
+            self._serve_minigame_file(parsed.path)
+            return
         if parsed.path.startswith("/single-file/"):
             self._serve_single_file(parsed.path)
             return
@@ -1885,6 +1890,38 @@ class _EditorHandler(AssetShareMixin, ProjectApiMixin, BaseHTTPRequestHandler):
         self.send_header("Content-Disposition",
                          "attachment; filename*=UTF-8''" +
                          quote(os.path.basename(target), safe=""))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _serve_minigame_file(self, path: str) -> None:
+        """P324：小游戏入口预览。只服务当前工程目录内的文件，路径不许越界。"""
+        root = self._current_project_root()
+        rel = unquote(path[len("/minigame/"):])
+        try:
+            target = _safe_within(root, rel)
+        except ValueError:
+            self._send_json(400, {"error": "小游戏路径不合法"})
+            return
+        if not os.path.isfile(target):
+            self._send_json(404, {"error": "小游戏入口文件不存在"})
+            return
+        ext = os.path.splitext(target)[1].lower()
+        mime = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
+                ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8",
+                ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+                ".webp": "image/webp", ".gif": "image/gif", ".svg": "image/svg+xml",
+                ".ogg": "audio/ogg", ".mp3": "audio/mpeg", ".wav": "audio/wav"}.get(
+                    ext, "application/octet-stream")
+        try:
+            with open(target, "rb") as f:
+                body = f.read()
+        except OSError as exc:
+            self._send_json(500, {"error": f"读小游戏文件失败：{exc}"})
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", mime)
+        self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(body)

@@ -123,9 +123,21 @@
         + '<span style="flex:1;min-width:0;color:var(--subtext0);overflow:hidden;text-overflow:ellipsis;'
         + 'white-space:nowrap">' + esc(r.entry) + '</span>'
         + (r.remote ? '<span style="color:var(--lavender);font-size:11px">外链</span>' : '')
+        + '<button type="button" data-test="' + esc(r.entry) + '" style="border:0;background:transparent;'
+        + 'color:var(--blue-ink);cursor:pointer;padding:2px 4px">测试</button>'
         + '<button type="button" data-del="' + esc(r.name) + '" style="border:0;background:transparent;'
         + 'color:var(--subtext1);cursor:pointer;padding:2px 4px">删</button></div>').join("");
     }
+    listEl.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-test]");
+      if (!b) return;
+      e.preventDefault(); e.stopPropagation();
+      var entry = String(b.getAttribute("data-test") || "");
+      if (!entry) { msg.textContent = "这一条还没填入口"; return; }
+      if (/^https?:/i.test(entry)) { window.open(entry, "_blank", "noopener"); return; }
+      if (entry.slice(-1) === "/") entry += "index.html";
+      window.open("/minigame/" + entry.split("/").map(encodeURIComponent).join("/"), "_blank", "noopener");
+    });
     function esc(s) {
       return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;",
         '"': "&quot;", "'": "&#39;" }[c]));
