@@ -10,6 +10,11 @@
     try { if (window.__editor && window.__editor.toast) window.__editor.toast(msg, !!err); } catch (e) {}
   }
 
+  function syncAutoBtn() {
+    var b = document.getElementById("assetCoverAutoBtn");
+    if (b) b.style.display = coverNow ? "" : "none";
+  }
+
   function api(url, body) {
     var opt = body
       ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
@@ -30,6 +35,27 @@
     btn.id = "assetCoverBtn";
     btn.title = "换作品封面（从电脑选一张图）";
     btn.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="2.4" y="3.2" width="11.2" height="9.6" rx="1.6"/><path d="M2.8 11.2l3-3.2 2.6 2.4 2.2-2 2.4 2.4"/></svg>';
+    var auto = document.createElement("button");
+    auto.type = "button";
+    auto.className = "icon-btn";
+    auto.id = "assetCoverAutoBtn";
+    auto.title = "恢复自动封面（优先用背景图）";
+    auto.style.display = "none";
+    auto.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a5 5 0 1 1 1.6 3.7"/><path d="M3 12V9h3"/></svg>';
+    auto.addEventListener("click", function () {
+      if (busy) return;
+      busy = true;
+      api("/api/cover", { name: "" }).then(function (d) {
+        if (!d.ok) throw new Error(d.message || "没清掉");
+        coverNow = "";
+        syncAutoBtn();
+        document.querySelectorAll(".cover-chip").forEach(function (c) {
+          c.textContent = "设为封面";
+          c.classList.remove("on");
+        });
+        toast("恢复自动封面了");
+      }).catch(function (e) { toast(e.message || String(e), true); }).then(function () { busy = false; });
+    });
     var file = document.createElement("input");
     file.type = "file";
     file.accept = "image/png,image/jpeg,image/webp";
@@ -42,6 +68,7 @@
       uploadCover(f);
     });
     head.insertBefore(btn, document.getElementById("assetCollapse"));
+    head.insertBefore(auto, document.getElementById("assetCollapse"));
     head.appendChild(file);
   }
 
@@ -60,6 +87,7 @@
       }).then(function (d) {
         if (!d.ok) throw new Error(d.message || "封面没设上");
         coverNow = d.cover || "";
+        syncAutoBtn();
         toast("封面换成这张了");
         if (window.__editor && window.__editor.refreshAssets) window.__editor.refreshAssets();
       }).catch(function (e) { toast(e.message || String(e), true); });
@@ -71,6 +99,7 @@
     if (!body || body.dataset.extCat !== "images") return;
     api("/api/cover", null).then(function (d) {
       coverNow = (d && d.ok && d.cover) || "";
+      syncAutoBtn();
     }).catch(function () {}).then(function () {
       body.querySelectorAll(".asset-card").forEach(function (card) {
         if (card.dataset.borrow) return;
@@ -91,6 +120,7 @@
           api("/api/cover", { name: name }).then(function (d) {
             if (!d.ok) throw new Error(d.message || "没设上");
             coverNow = name;
+            syncAutoBtn();
             toast("「" + name + "」现在是这部作品的封面");
             body.querySelectorAll(".cover-chip").forEach(function (c) {
               var on = c.parentNode.querySelector(".nm").textContent === coverNow;
