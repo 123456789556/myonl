@@ -67,7 +67,7 @@ def server(tmp_path):
     srv.server_close()
 
 
-def test_跨作品借素材列表_不含当前工程(server):
+def test_借素材列表_不含当前工程(server):
     port, _ = server
     status, _, body = _get(port, "/api/assets/borrow")
     assert status == 200
@@ -75,6 +75,23 @@ def test_跨作品借素材列表_不含当前工程(server):
     names = [p["project"] for p in data["projects"]]
     assert names == ["乙"]
     assert "bg_共享" in data["projects"][0]["images"]
+
+
+def test_借素材列表_已在本作品的同名不再列(server):
+    """P313：同名借过来只会 409，列表里就别再占一格。"""
+    port, games = server
+    (games / "甲" / "images" / "两边都有.png").write_bytes(_PNG)
+    (games / "乙" / "images" / "两边都有.png").write_bytes(_PNG)
+    status, _, body = _get(port, "/api/assets/borrow")
+    assert status == 200
+    images = json.loads(body.decode("utf-8"))["projects"][0]["images"]
+    assert "两边都有" not in images
+    assert "bg_共享" in images
+    # 编辑器垫底的灰纹理不算作者素材
+    (games / "乙" / "images" / "paper.png").write_bytes(_PNG)
+    (games / "乙" / "images" / "textbox.png").write_bytes(_PNG)
+    images = json.loads(_get(port, "/api/assets/borrow")[2].decode("utf-8"))["projects"][0]["images"]
+    assert "paper" not in images and "textbox" not in images
 
 
 def test_借素材复制_同名不覆盖(server):

@@ -19,6 +19,7 @@ _BORROW_CATS = ("images", "audio", "fonts", "videos", "anims")
 _AUDIO_EXTS = (".wav", ".ogg", ".mp3", ".m4a", ".flac", ".opus")
 _FONT_EXTS = (".ttf", ".otf", ".ttc")
 _COVER_KEY = "cover"
+_UI_TEXTURES = {"paper", "textbox"}   # P313：编辑器垫底的灰纹理，不是作者素材，不借
 
 
 def _find(root: str, category: str, name: str) -> str | None:
@@ -136,6 +137,7 @@ def list_borrowable(games: str | None, current: str) -> list[dict]:
         return []
     base = os.path.realpath(games)
     cur = os.path.realpath(current or "")
+    have = {cat: set(_names(cur, cat)) for cat in _BORROW_CATS}
     out = []
     for entry in sorted(os.listdir(base)):
         if entry.startswith("."):
@@ -147,7 +149,11 @@ def list_borrowable(games: str | None, current: str) -> list[dict]:
             continue
         item: dict[str, Any] = {"project": entry}
         for cat in _BORROW_CATS:
-            item[cat] = _names(proj, cat)
+            # P313：同名已经在当前作品里的不再列——借过来也只会 409，白占一屏
+            names = [n for n in _names(proj, cat) if n not in have[cat]]
+            if cat == "images":
+                names = [n for n in names if n not in _UI_TEXTURES]
+            item[cat] = names
         if any(item[cat] for cat in _BORROW_CATS):
             out.append(item)
     return out
