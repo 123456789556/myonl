@@ -64,7 +64,7 @@ engine/timeline.py（镜头 / 转场 / 立绘补间 / 停留调度，不进 Game
 ## 2. 指令表
 
 > 计数口径：下表按**指令种类**列。`@[角色]` / `@` / `@[[…]]` 是台词的三种写法，
-> 不算独立指令；`@plug:` 是插件前缀。手机端未实现的指令在第 2.9 节单独列出。
+> 不算独立指令；`@plug:` 是插件前缀。手机端边界在第 2.9 节单独列出。
 
 ### 2.1 对话与角色
 
@@ -113,8 +113,8 @@ engine/timeline.py（镜头 / 转场 / 立绘补间 / 停留调度，不进 Game
 | `@choice:` | `@choice:` + 缩进选项列表 | 见 2.6 | 暂停推进等待玩家选择 |
 | `@video` | `@video 视频名 [file] [fps=N] [loop=0\|1] [mute]` | `@video rain fps=24` / `@video op file loop=1 mute` | 视频背景，两条通道见 2.8 |
 | `@minigame` | `@minigame 小游戏名字` | `@minigame 密码锁` | 小游戏入口；名字在 config 的 `minigames` 注册表里登记。演到就停住给「开始 / 跳过」，小游戏跑在 `sandbox="allow-scripts"` 的 iframe 里，收到完成信号才继续；结果可以写回变量，见 2.10 |
-| `@plug:` | `@plug:插件指令名 [参数...]` | `@plug:shake 1.0` | 插件入口，见 [插件开发指南](desktop/插件开发指南.md) |
-| `@include` | `@include 相对路径.gal` | `@include 章节/第一章.gal` | 顶层内联展开另一个剧本；路径相对当前文件目录，禁止循环引用 |
+| `@plug:` | `@plug:插件指令名 [参数...]` | `@plug:shake 1.0` | 插件入口；桌面走 Python `plugins/*.py`，手机走 JS 注册表，见 2.9 |
+| `@include` | `@include 相对路径.gal` | `@include 章节/第一章.gal` | 顶层内联展开另一个剧本；手机端通过「剧本文件」页接入，单文件直接写会报错 |
 
 ### 2.6 `@choice:` 缩进格式
 
@@ -160,13 +160,15 @@ engine/timeline.py（镜头 / 转场 / 立绘补间 / 停留调度，不进 Game
 `fps=` 只对帧序列有意义；`file` 形式接受但忽略 `fps=`。播放器同时只解一个视频，
 切幕 / 切背景 / 读档 / 退出立刻释放。
 
-### 2.9 手机端未实现的指令
+### 2.9 手机端指令边界
 
-手机端解析器遇到下列指令会抛清楚的中文错误并指出第几行，不静默走偏：
-`@plug` `@include`。
+`@include`：单文件文本里直接写会报错并指出行号；通过「剧本文件」页接入多个 `.gal` 后，检查、预览、导出按展开后的整部作品处理，成品里没有这条 op。
+
+`@plug`：手机端可解析、可演。播放器内置 `toast` / `shake` / `flash`；其他名字可用 `MYONLRegisterPlugin` 注册 JS 效果；没注册的名字提示一次后跳过。桌面 Python 的 `plugins/*.py` 只在电脑运行时加载，不进成品。
+
 手机端已覆盖：`@character` `@bg` `@music` `@sfx` `@show` `@hide` `@wait` `@chapter`
-`@label` `@jump` `@end` `@set` `@if` `@video` `@voice` `@cg` `@fg` `@camera` `@transition` `@anim` `@minigame`
-+ `@choice:` + 台词行。完整边界见 [手机端编游戏](mobile/手机端编游戏.md)。
+`@label` `@jump` `@end` `@set` `@if` `@video` `@voice` `@cg` `@fg` `@camera` `@transition` `@anim` `@minigame` `@plug`
++ `@choice:` + 文件级 `@include` + 台词行。完整边界见 [手机端编游戏](mobile/手机端编游戏.md)。
 
 ---
 
