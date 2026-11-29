@@ -544,9 +544,62 @@
     }, 500);
   }
 
+  // 手机/平板上，检查与试玩都按整部作品（script.gal 展开 @include）跑。
+  // 只查当前文件会把「跳转到别的章节的 label」误报成不存在，作者看到的检查结果和成品不是一回事。
+  function wholeScript(editorText) {
+    if (!document.documentElement.classList.contains("m-shell")) return null;
+    if (!window.MYONLFiles || !window.MYONLFiles.rootTextMap) return null;
+    window.MYONLFiles.applyEditorText(null, editorText);
+    return window.MYONLFiles.rootTextMap();
+  }
+
+  function mapCheckError(resp, map) {
+    if (!map || !resp || !resp.line) return resp;
+    var src = map[resp.line - 1];
+    if (!src) return resp;
+    return Object.assign({}, resp, { line: src.line, file: src.file, flatLine: resp.line });
+  }
+
+  function sameFile(a, b) {
+    if (!a || !b) return true;
+    var na = String(a).replace(/\\/g, "/");
+    var nb = String(b).replace(/\\/g, "/");
+    return na === nb || na.split("/").pop() === nb.split("/").pop();
+  }
+
   async function checkAndPreview(force) {
-    const text = source.value;
+    const editorText = source.value;
     const curPath = (window.__proCurPath && window.__proCurPath()) || undefined;
+    let text = editorText;
+    let sourceMap = null;
+    let wholeRoot = null;
+    if (document.documentElement.classList.contains("m-shell") && window.MYONLFiles) {
+      try {
+        var whole = wholeScript(editorText);
+        if (whole) { text = whole.text; sourceMap = whole.map; wholeRoot = whole.root; }
+      } catch (e) {
+        checkAbort = null;
+        lastError = null;
+        setStatus(false, "剧本文件不完整");
+        setPreviewBar(false, String(e.message || e));
+        highlightError(null);
+        renderProblems([]);
+        return;
+      }
+    } else if (window.__proRootPath && window.__proText) {
+      // 桌面：文件树里正在编辑的是某一章时，检查/预览也从 script.gal 跑整部作品。
+      // 章节自己的标签、跳转仍然按目录解析，不把 @include 拍平。
+      const rootPath = window.__proRootPath();
+      if (rootPath && curPath && rootPath !== curPath) {
+        const rootText = window.__proText(rootPath);
+        if (rootText && rootText.trim()) { text = rootText; wholeRoot = rootPath; }
+      }
+    }
+    if (window.__proRootPath && !wholeRoot) {
+      const rp = window.__proRootPath();
+      if (rp && curPath === rp) wholeRoot = rp;
+    }
+    const checkPath = sourceMap ? undefined : (wholeRoot || curPath);
     const reqSeq = ++previewSeq;
     if (checkAbort) checkAbort.abort();
     const ctrl = new AbortController();
@@ -556,6 +609,7 @@
     if (!text.trim()) {
       checkAbort = null;
       lastPreviewKey = "";
+      window.__previewWholeRoot = false;
       setStatus(true, "空剧本");
       previewWrap.innerHTML = '<div class="preview-placeholder">输入剧本后自动预览</div>';
       setPreviewBar(true, "就绪");
@@ -576,7 +630,7 @@
       checkResp = await fetch("/api/check", {
         method: "POST",
         headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({text, path: curPath, client: previewClient, seq: reqSeq}),
+        body: JSON.stringify({text, path: checkPath, client: previewClient, seq: reqSeq}),
         signal: ctrl.signal,
       }).then(r => r.json());
     } catch (e) {
@@ -606,16 +660,28 @@
         updateLineNumbers();
         return;
       }
-      lastError = {line: checkResp.line, file: checkResp.file, message: checkResp.message};
-      setStatus(false, `语法错误 · 第 ${checkResp.line} 行`);
-      setPreviewBar(false, `解析失败：${checkResp.file} 第 ${checkResp.line} 行：${checkResp.message}`);
-      highlightError(checkResp.line);
+      const mapped = mapCheckError(checkResp, sourceMap);
+      const errLine = mapped.line || checkResp.line;
+      const errFile = mapped.file || checkResp.file || "script.gal";
+      const activeFile = sourceMap
+        ? (window.MYONLFiles ? window.MYONLFiles.activeName() : "")
+        : (curPath || "");
+      const inActive = sameFile(errFile, activeFile);
+      const otherPrefix = inActive ? "" : (errFile + " 第 " + errLine + " 行：");
+      lastError = inActive
+        ? {line: errLine, file: errFile, message: mapped.message}
+        : null;
+      setStatus(false, inActive
+        ? `语法错误 · 第 ${errLine} 行`
+        : `语法错误 · ${errFile} 第 ${errLine} 行`);
+      setPreviewBar(false, `解析失败：${errFile} 第 ${errLine} 行：${mapped.message}`);
+      highlightError(inActive ? errLine : null);
       renderProblems([{
-        line: checkResp.line,
-        summary: checkResp.summary || checkResp.message,
-        detail: checkResp.detail || "",
-        hint: checkResp.hint || "",
-        message: checkResp.message || "语法错误",
+        line: inActive ? errLine : 0,
+        summary: otherPrefix + (mapped.summary || mapped.message),
+        detail: mapped.detail || "",
+        hint: mapped.hint || "",
+        message: mapped.message || "语法错误",
       }]);
       updateLineNumbers();
       return;
@@ -636,8 +702,10 @@
     jsonView.textContent = JSON.stringify(checkResp.instructions || checkResp, null, 2);
     // 预览：文本/文件/光标行都没变时不重复渲染（撤销/重做、重载同一文件、同一位置刷新等场景）
     // 光标行参与 key，是因为 T4 预览会按光标台词锚定，换行位置不同画面可能不同
-    const cursorLine = text.slice(0, source.selectionStart).split("\n").length;
-    const previewKey = (curPath || "") + "\n" + cursorLine + "\n" + text;
+    // 预览：整部作品时从 script.gal 的 @label start 起，不跟随正在编辑章节的光标行
+    window.__previewWholeRoot = !!wholeRoot && wholeRoot !== curPath;
+    const cursorLine = window.__previewWholeRoot ? 0 : text.slice(0, source.selectionStart).split("\n").length;
+    const previewKey = (wholeRoot || curPath || "") + "\n" + cursorLine + "\n" + text;
     if (!force && previewKey === lastPreviewKey) {
       setPreviewBar(true, "解析成功 · 实时预览");
       checkAbort = null;
@@ -648,14 +716,15 @@
       const blob = await fetch("/api/preview", {
         method: "POST",
         headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({text, frames: 30, path: curPath,
+        body: JSON.stringify({text, frames: 30, path: checkPath,
                               client: previewClient, seq: reqSeq,
                               portrait: window.innerWidth < window.innerHeight}),
         signal: ctrl.signal,
       }).then(async r => {
         if (r.status === 422) {
           const err = await r.json();
-          setPreviewBar(false, `解析失败：${err.file} 第 ${err.line} 行：${err.message}`);
+          const m = mapCheckError(err, sourceMap);
+          setPreviewBar(false, `解析失败：${m.file || "script.gal"} 第 ${m.line || "?"} 行：${m.message}`);
           return null;
         }
         // 不是图就别当图用：离线版（手机 / 单文件 HTML）没有渲染服务，

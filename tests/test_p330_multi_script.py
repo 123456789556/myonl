@@ -18,6 +18,8 @@ def test_files_store_is_wired():
     assert "window.MYONLFiles" in js
     assert 'var ROOT = "script.gal"' in js
     assert "rootText" in js and "@include" in js
+    assert "rootTextMap" in js and "activeName" in js
+    assert "function walk" in js and "map.push" in js
     assert "function link" in js and "function unlink" in js and "function linked" in js
     assert "新建文件会自动接到主剧本末尾" in js
     assert 'data-act="link"' in js and 'data-act="unlink"' in js
@@ -29,6 +31,17 @@ def test_file_menu_opens_files_page():
     js = (ROOT / "editor" / "editor_shell.js").read_text(encoding="utf-8")
     assert 'label: "剧本文件"' in js
     assert "window.MYONLFiles.open()" in js
+
+
+def test_check_and_preview_use_whole_work():
+    main = (ROOT / "editor" / "editor_main.js").read_text(encoding="utf-8")
+    assert "wholeScript(editorText)" in main
+    assert "window.__previewWholeRoot" in main
+    assert "mapCheckError" in main and "sameFile" in main
+    assert "checkPath = sourceMap ? undefined" in main
+    pro = (ROOT / "editor" / "editor_pro.js").read_text(encoding="utf-8")
+    assert "window.__proRootPath" in pro and "window.__proText" in pro
+    assert "!wholeRoot && userMoved" in pro
 
 
 def test_export_and_import_keep_all_gal_files():

@@ -20,6 +20,19 @@
 
   // 同步给主编辑器：检查/预览/运行请求都带上当前文件（@include 基准）
   window.__proCurPath = () => curPath;
+  // 桌面多文件：预览/检查从根剧本 script.gal 跑整部作品；正在编辑的是哪一章都能看到全貌。
+  window.__proRootPath = () => {
+    var r = (files || []).filter(function (f) {
+      return f === "script.gal" || /(^|\/)script\.gal$/.test(f);
+    })[0];
+    return r || "";
+  };
+  window.__proText = (path) => {
+    if (!path) return "";
+    if (path === curPath) return E.getText();
+    if (buffers[path] != null) return buffers[path];
+    return savedText[path] || "";
+  };
   window.__proLabel = () => curPath;
   window.__proOpenFile = openFile;   // UI 搜索面板等壳层模块跳转用（openFile 是函数声明，已提升）
 
@@ -651,6 +664,12 @@
           E.setFileLabel(curPath);
           if (openTabs.indexOf(curPath) < 0) openTabs.push(curPath);
         }
+      }
+      // P331：编辑某一章时，检查/预览要读根剧本；先把 script.gal 的磁盘内容备好。
+      const rootPath = window.__proRootPath();
+      if (rootPath && rootPath !== curPath) {
+        const rr = await apiGet("/api/file/read?path=" + encodeURIComponent(rootPath));
+        if (rr.ok) savedText[rootPath] = rr.text;
       }
       renderTabs();
       renderTree();
@@ -1359,7 +1378,8 @@
         if (String(text).trim()) {
           var lines = text.split("\n");
           var startIdx = startLabelIndex(lines);
-          var begin1 = userMoved ? cursorLine1() : (startIdx >= 0 ? startIdx + 1 : 1);
+          var wholeRoot = !!window.__previewWholeRoot;
+          var begin1 = (!wholeRoot && userMoved) ? cursorLine1() : (startIdx >= 0 ? startIdx + 1 : 1);
           var target = targetSayLine(lines, begin1);
           if (target) {
             var path = payload.path || (window.__proCurPath && window.__proCurPath()) || undefined;

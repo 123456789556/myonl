@@ -86,6 +86,11 @@
     return true;
   }
 
+  function activeName(p) {
+    p = ensure(p);
+    return p ? p.active : "";
+  }
+
   function applyEditorText(p, text) {
     p = ensure(p);
     if (!p) return null;
@@ -221,7 +226,9 @@
     persist(p);
   }
 
-  function expand(p, name, stack) {
+  // 展开 @include，同时记下每个输出行来自哪个文件、第几行。
+  // 检查/预览要按整部作品跑，但报错必须还能指回原文件，不能只给一个拍平后的行号。
+  function walk(p, name, stack, out, map) {
     p = ensure(p);
     name = name || p.root || ROOT;
     stack = stack || [];
@@ -229,19 +236,36 @@
     if (stack.indexOf(name) >= 0) throw new Error("@include 绕回来了：" + stack.concat([name]).join(" → "));
     if (stack.length > 30) throw new Error("@include 套得太深，停在第 30 层");
     var next = stack.concat([name]);
-    return String(p.files[name]).split("\n").map(function (line) {
+    String(p.files[name]).split("\n").forEach(function (line, i) {
       var m = /^\s*@include\s+(.+?)\s*$/.exec(line);
-      if (!m) return line;
+      if (!m) {
+        out.push(line);
+        if (map) map.push({ file: name, line: i + 1 });
+        return;
+      }
       var target = includeTarget(p, includeName(line));
       if (!target) throw new Error("找不到 @include 的剧本文件：" + m[1] + "（文件页里新建一个，或改对文件名）");
-      return expand(p, target, next);
-    }).join("\n");
+      walk(p, target, next, out, map);
+    });
+  }
+
+  function expand(p, name, stack) {
+    p = ensure(p);
+    var out = [];
+    walk(p, name || p.root || ROOT, stack, out, null);
+    return out.join("\n");
+  }
+
+  function rootTextMap(p) {
+    p = saveActive(p);
+    if (!p) throw new Error("没有正在编辑的作品");
+    var out = [], map = [];
+    walk(p, p.root || ROOT, [], out, map);
+    return { text: out.join("\n"), map: map, root: p.root || ROOT };
   }
 
   function rootText(p) {
-    p = saveActive(p);
-    if (!p) throw new Error("没有正在编辑的作品");
-    return expand(p, p.root || ROOT, []);
+    return rootTextMap(p).text;
   }
 
   // ---------- 手机上的「剧本文件」页 ----------
@@ -417,7 +441,8 @@
 
   window.MYONLFiles = {
     ensure: ensure, list: list, switchTo: switchTo, applyEditorText: applyEditorText,
-    add: add, rename: rename, remove: remove, rootText: rootText, expand: expand,
+    activeName: activeName, add: add, rename: rename, remove: remove,
+    rootText: rootText, rootTextMap: rootTextMap, expand: expand,
     link: link, linked: linked, unlink: unlink,
     saveActive: saveActive, persist: persist, open: open, close: close, validName: validName
   };
