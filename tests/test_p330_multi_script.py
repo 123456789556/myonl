@@ -18,6 +18,8 @@ def test_files_store_is_wired():
     assert "window.MYONLFiles" in js
     assert 'var ROOT = "script.gal"' in js
     assert "rootText" in js and "@include" in js
+    assert "function link" in js and "function unlink" in js and "function linked" in js
+    assert "新建文件会自动接到主剧本末尾" in js
     assert "mFilNew" in js and "m-files-page" in js
 
 

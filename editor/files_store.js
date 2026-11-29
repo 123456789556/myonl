@@ -126,6 +126,14 @@
     if (!to) return { ok: false, message: "文件名不合法" };
     if (to === ROOT || p.files[to] != null) return { ok: false, message: "已经有同名文件了" };
     saveActive(p);
+    Object.keys(p.files).forEach(function (fname) {
+      var lines = String(p.files[fname] || "").split("\n"), changed = false;
+      lines.forEach(function (line, i) {
+        var raw = includeName(line);
+        if (raw && includeTarget(p, raw) === from) { lines[i] = line.replace(raw, to); changed = true; }
+      });
+      if (changed) p.files[fname] = lines.join("\n");
+    });
     p.files[to] = p.files[from];
     delete p.files[from];
     if (p.active === from) p.active = to;
@@ -141,6 +149,7 @@
     if (typeof p.files[name] !== "string") return { ok: false, message: "没有这个文件" };
     if (Object.keys(p.files).length <= 1) return { ok: false, message: "至少保留一个剧本文件" };
     saveActive(p);
+    unlink(p, name);
     delete p.files[name];
     if (p.active === name) p.active = ROOT;
     p.text = p.files[p.active];
@@ -158,6 +167,60 @@
     return "";
   }
 
+  function includeName(line) {
+    var m = /^\s*@include\s+(.+?)\s*$/.exec(String(line || "").split("#")[0]);
+    return m ? m[1].replace(/^["']|["']$/g, "").replace(/\\/g, "/").replace(/^\.\//, "") : "";
+  }
+
+  function linked(p, name) {
+    p = ensure(p);
+    if (!p || name === p.root) return false;
+    var lines = String(p.files[p.root] || "").split("\n");
+    return lines.some(function (line) {
+      var raw = includeName(line);
+      return raw && includeTarget(p, raw) === name;
+    });
+  }
+
+  // 把文件接到主剧本：插在最后一个顶层 @end 之前；没有 @end 就放末尾。
+  function link(p, name) {
+    p = ensure(p);
+    if (!p || typeof p.files[name] !== "string") return { ok: false, message: "没有这个文件" };
+    if (name === p.root) return { ok: false, message: "主剧本不用接入自己" };
+    if (linked(p, name)) return { ok: true, changed: false };
+    saveActive(p);
+    var root = p.root || ROOT;
+    var lines = String(p.files[root] || "").split("\n");
+    var at = -1;
+    for (var i = lines.length - 1; i >= 0; i--) {
+      if (/^\s*@end\b/.test(lines[i])) { at = i; break; }
+    }
+    var inc = "@include " + name;
+    if (at >= 0) lines.splice(at, 0, inc);
+    else {
+      while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+      lines.push(inc);
+    }
+    p.files[root] = lines.join("\n") + "\n";
+    persist(p);
+    return { ok: true, changed: true };
+  }
+
+  function unlink(p, name) {
+    p = ensure(p);
+    if (!p) return;
+    saveActive(p);
+    Object.keys(p.files).forEach(function (fname) {
+      var lines = String(p.files[fname] || "").split("\n");
+      var kept = lines.filter(function (line) {
+        var raw = includeName(line);
+        return !(raw && includeTarget(p, raw) === name);
+      });
+      p.files[fname] = kept.join("\n");
+    });
+    persist(p);
+  }
+
   function expand(p, name, stack) {
     p = ensure(p);
     name = name || p.root || ROOT;
@@ -169,7 +232,7 @@
     return String(p.files[name]).split("\n").map(function (line) {
       var m = /^\s*@include\s+(.+?)\s*$/.exec(line);
       if (!m) return line;
-      var target = includeTarget(p, m[1]);
+      var target = includeTarget(p, includeName(line));
       if (!target) throw new Error("找不到 @include 的剧本文件：" + m[1] + "（文件页里新建一个，或改对文件名）");
       return expand(p, target, next);
     }).join("\n");
@@ -223,17 +286,20 @@
     if (!p) { close(); return; }
     var body = pageEl.querySelector(".m-lib-body");
     var rows = list(p).map(function (name) {
-      var active = name === p.active, root = name === p.root;
+      var active = name === p.active, root = name === p.root, on = linked(p, name);
       return '<button type="button" class="m-exp-row" data-file="' + esc(name) + '">' +
         '<span class="m-exp-ic">文</span>' +
         '<span class="m-exp-b"><b>' + esc(name) + (root ? " · 主剧本" : "") + '</b>' +
-        '<span>' + (active ? "正在编辑" : "点一下切换到这个文件") + "</span></span>" +
+        '<span>' + (active ? "正在编辑" : (root ? "主剧本，预览和导出从这里开始" : (on ? "已接入主剧本" : "未接入主剧本"))) + "</span></span>" +
         '<em>' + (active ? "✓" : "›") + "</em></button>";
     }).join("");
+    var linkRow = (p.active !== p.root && !linked(p, p.active))
+      ? '<button type="button" class="m-exp-row" data-act="link"><span class="m-exp-ic">接</span><span class="m-exp-b"><b>接入主剧本</b><span>在 script.gal 的末尾加一行 @include ' + esc(p.active) + '</span></span><em>›</em></button>'
+      : "";
     body.innerHTML =
       '<div class="m-exp-sec">当前作品的剧本文件</div>' + rows +
-      '<div class="m-set-note">主剧本 script.gal 是预览和导出的入口；其他文件在 script.gal 里用 @include 文件名 接进来。</div>' +
-      '<div class="m-exp-sec">当前文件：' + esc(p.active) + '</div>' +
+      '<div class="m-set-note">新建文件会自动接到主剧本末尾；接错位置可在源码里调整 @include 行。</div>' +
+      '<div class="m-exp-sec">当前文件：' + esc(p.active) + '</div>' + linkRow +
       '<button type="button" class="m-exp-row" data-act="rename"><span class="m-exp-ic">改</span><span class="m-exp-b"><b>重命名</b><span>主剧本不能改名</span></span><em>›</em></button>' +
       '<button type="button" class="m-exp-row" data-act="delete"><span class="m-exp-ic">删</span><span class="m-exp-b"><b>删除这个文件</b><span>删之前会确认；主剧本不能删</span></span><em>›</em></button>';
     body.querySelectorAll("[data-file]").forEach(function (b) {
@@ -243,6 +309,13 @@
         refreshEditor();
         toast("已切换到「" + b.dataset.file + "」");
       });
+    });
+    var lk = body.querySelector('[data-act="link"]');
+    if (lk) lk.addEventListener("click", function () {
+      var r = link(p, p.active);
+      if (!r.ok) { toast(r.message, true); return; }
+      paint();
+      toast(r.changed ? "已接入主剧本" : "已经在主剧本里了");
     });
     var rn = body.querySelector('[data-act="rename"]');
     if (rn) rn.addEventListener("click", function () { renameFlow(p); });
@@ -268,10 +341,11 @@
       if (!name) return;
       var r = add(p, name, "# " + name.replace(/\.gal$/i, "") + "\n");
       if (!r.ok) { toast(r.message, true); return; }
+      var lr = link(p, r.name);
       paint();
       close();
       refreshEditor();
-      toast("已新建「" + r.name + "」，现在是当前文件");
+      toast(lr.changed ? "已新建「" + r.name + "」，并接入主剧本末尾" : "已新建「" + r.name + "」，现在是当前文件");
     });
   }
 
@@ -335,6 +409,7 @@
   window.MYONLFiles = {
     ensure: ensure, list: list, switchTo: switchTo, applyEditorText: applyEditorText,
     add: add, rename: rename, remove: remove, rootText: rootText, expand: expand,
+    link: link, linked: linked, unlink: unlink,
     saveActive: saveActive, persist: persist, open: open, close: close, validName: validName
   };
 })();
