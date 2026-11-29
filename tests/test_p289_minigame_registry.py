@@ -14,6 +14,8 @@
 
 本机没有 node 时，JS 实跑部分跳过；源码级断言照跑。
 """
+from __future__ import annotations
+
 import json
 import shutil
 import subprocess
