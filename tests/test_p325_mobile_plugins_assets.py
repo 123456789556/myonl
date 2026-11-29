@@ -50,3 +50,13 @@ def test_video_poster_and_lazy_library():
     assert "if (v.thumb) return v.thumb;" in js
     mobile = _read("editor/mobile/editor_trash.js")
     assert 'loading="lazy" data-th=' in mobile
+
+
+def test_mobile_include_expands_on_multi_file_import():
+    core = _read("editor/gal_offline.js")
+    assert "window.MYONLIncludes" in core
+    assert "function expandOne(map, item, seen)" in core
+    assert "找不到 @include 的文件" in core
+    exporter = _read("editor/mobile/editor_export.js")
+    assert "inp.multiple = true" in exporter
+    assert "window.MYONLIncludes.expand(fl)" in exporter

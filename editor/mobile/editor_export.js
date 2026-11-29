@@ -534,6 +534,7 @@
     }
     var inp = document.createElement("input");
     inp.type = "file";
+    inp.multiple = true;
     // 安卓的系统选择器按 MIME 过滤，按扩展名过滤会把 .gal/.myonl 全部灰掉；
     // 内容本来就靠 importText 自己认，这里放宽成 */*。
     inp.accept = /Android/i.test(navigator.userAgent || "") ? "*/*"
@@ -541,9 +542,16 @@
     inp.style.display = "none";
     document.body.appendChild(inp);
     inp.addEventListener("change", function () {
-      var f = (inp.files || [])[0];
+      var fl = Array.prototype.slice.call(inp.files || []);
+      var f = fl[0];
       inp.remove();
       if (!f) return;
+      // P325：一次选多个 .gal 时按 @include 展开成一份；单个仍走原来的 importText。
+      if (fl.length > 1 && window.MYONLIncludes) {
+        window.MYONLIncludes.expand(fl).then(function (txt) { importText(txt); })
+          .catch(function (e) { if (window.toast) window.toast("合并失败：" + (e.message || e)); });
+        return;
+      }
       var rd = new FileReader();
       rd.onload = function () { importText(rd.result); };
       rd.onerror = function () { if (window.toast) window.toast("这个文件读不出来"); };

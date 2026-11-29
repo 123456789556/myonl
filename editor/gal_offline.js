@@ -420,6 +420,56 @@
     return new Response(bin, { status: 200, headers: { "Content-Type": mime } });
   }
 
+  // P325：手机也能用 @include —— 一次选多个 .gal，导入时按相对路径递归展开成一份文本。
+  // 展开后落库的仍是单文件作品，编辑/导出/打 APK 全走原来的路；缺失文件直接报出来，不静默少内容。
+  function readTextFiles(files) {
+    return Promise.all(Array.prototype.map.call(files, function (f) {
+      return new Promise(function (res, rej) {
+        var rd = new FileReader();
+        rd.onload = function () {
+          var rel = String(f.webkitRelativePath || f.name || "").replace(/\\/g, "/");
+          res({ rel: rel, dir: rel.indexOf("/") >= 0 ? rel.slice(0, rel.lastIndexOf("/")) : "", text: String(rd.result || "") });
+        };
+        rd.onerror = function () { rej(new Error("读不出来：" + (f.name || "文件"))); };
+        rd.readAsText(f);
+      });
+    }));
+  }
+  function joinRel(dir, p) {
+    var parts = (dir ? dir.split("/") : []).concat(String(p).replace(/\\/g, "/").split("/"));
+    var out = [];
+    for (var i = 0; i < parts.length; i++) {
+      if (!parts[i] || parts[i] === ".") continue;
+      if (parts[i] === "..") out.pop(); else out.push(parts[i]);
+    }
+    return out.join("/");
+  }
+  function expandOne(map, item, seen) {
+    if (seen.indexOf(item.rel) >= 0) throw new Error("@include 转圈了：" + item.rel);
+    seen = seen.concat([item.rel]);
+    return item.text.split(/\r?\n/).map(function (line) {
+      var m = /^\s*@include\s+(\S+)\s*$/.exec(line);
+      if (!m) return line;
+      var target = map[joinRel(item.dir, m[1])] || map[m[1].replace(/\\/g, "/")]
+        || map[(item.dir ? item.dir + "/" : "") + m[1].replace(/\\/g, "/")];
+      if (!target) throw new Error("找不到 @include 的文件：" + m[1] + "（在 " + item.rel + " 里）");
+      return expandOne(map, target, seen);
+    }).join("\n");
+  }
+
+  window.MYONLIncludes = {
+    // 选中的第一个文件是主剧本；如果其中有 main.gal / index.gal，优先用它
+    expand: function (files) {
+      return readTextFiles(files).then(function (arr) {
+        if (!arr.length) throw new Error("没选到剧本文件");
+        var map = {};
+        arr.forEach(function (it) { map[it.rel] = it; });
+        var main = arr.filter(function (it) { return /(^|\/)(main|index)\.gal$/i.test(it.rel); })[0] || arr[0];
+        return expandOne(map, main, []);
+      });
+    }
+  };
+
   window.MYONLAssets = {
     list: function () { return idxRead(); },
     kindOf: kindOf,
