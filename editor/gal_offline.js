@@ -943,9 +943,10 @@
     // 否则改坏之后连"从哪儿开始的"都查不到。
     function commit() {
       p.text = next;
+      if (window.MYONLFiles) window.MYONLFiles.applyEditorText(p, next);
       p.mtime = now();
       writeLib(lib);
-      return jsonRes({ ok: true, path: "script.gal", message: "已保存到手机本地" });
+      return jsonRes({ ok: true, path: (p.active || "script.gal"), message: "已保存到手机本地" });
     }
     if (p.text !== next && window.MYONLSnapshots) {
       return Promise.resolve(window.MYONLSnapshots.capture({ name: p.name, text: p.text }, next))
@@ -963,9 +964,10 @@
     // P197d：这条也是写正文的路，原来不拍快照 —— 走这条路改的内容回退不了。
     function commit() {
       p.text = next;
+      if (window.MYONLFiles) window.MYONLFiles.applyEditorText(p, next);
       p.mtime = now();
       writeLib(lib);
-      return jsonRes({ ok: true, path: "script.gal" });
+      return jsonRes({ ok: true, path: (p.active || "script.gal") });
     }
     if (p.text !== next && window.MYONLSnapshots) {
       return Promise.resolve(window.MYONLSnapshots.capture({ name: p.name, text: p.text }, next))
@@ -985,6 +987,7 @@
     // P217：新建给真空白（一幕零台词）。示范内容只在默认那一份「示范案例」里 —— 每建一个都塞 15 句别人的台词，等于逼人先删干净。
     var seed = typeof b.text === "string" && b.text ? b.text : "@label start\n";
     lib.projects.push({ name: name, text: seed, ctime: now(), mtime: now() });
+    if (window.MYONLFiles) window.MYONLFiles.ensure(lib.projects[lib.projects.length - 1]);
     lib.current = name;
     writeLib(lib);
     return jsonRes({ ok: true, path: name, message: "已新建「" + name + "」" });
@@ -1328,8 +1331,13 @@
       var src = both[0], sp = both[1] || {};
       var assets = sp.assets || {}, audio = sp.audio || {};
       var moviesPack = moviesOf(sp, assets);
+      var scriptText = p.text;
+      if (window.MYONLFiles) {
+        try { scriptText = window.MYONLFiles.rootText(p); }
+        catch (e) { toast(String(e.message || e), true); return; }
+      }
       var r = window.MYONLPack.buildPack({
-        title: p.name, scriptText: p.text,
+        title: p.name, scriptText: scriptText,
         assets: assets, audio: audio, videos: {}, movies: moviesPack,
         config: mgConfig(), orientation: readOrient(),
       });
@@ -1386,8 +1394,10 @@
     return Promise.all([playerSources(), assetsP]).then(function (both) {
       var src = both[0], sp = both[1] || {};
       var assets = sp.assets || {}, audio = sp.audio || {}, moviesPack = moviesOf(sp, assets);
+      var scriptText = p.text;
+      if (window.MYONLFiles) scriptText = window.MYONLFiles.rootText(p);
       var r = window.MYONLPack.buildPack({
-        title: p.name, scriptText: p.text, assets: assets, audio: audio,
+        title: p.name, scriptText: scriptText, assets: assets, audio: audio,
         videos: {}, movies: moviesPack, config: mgConfig(), orientation: readOrient(),
       });
       if (!r.ok) { var err = new Error(r.error.message || "剧本有问题"); err.line = r.error.line; throw err; }

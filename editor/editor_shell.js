@@ -392,6 +392,7 @@
       { label: "换作品（切到另一部工程）", action: () => window.__openProjectSwitch && window.__openProjectSwitch() },
       { label: "保存", shortcut: "Ctrl+S", action: () => $("btnSave").click() },
       { label: "新建章节", action: () => $("btnNewChapter").click() },
+      { label: "剧本文件", action: () => window.MYONLFiles && window.MYONLFiles.open() },
       // P302：小游戏不是主线功能（作品里九成用不到），放进「更多」二级菜单，
       // 一级菜单不再露这个词；手机壳只收 file 一组，所以「更多」必须在 file 里。
       { label: "更多…（进阶）", keepOpen: true, action: () => openMenu(_menuBtn, "fileMore") },

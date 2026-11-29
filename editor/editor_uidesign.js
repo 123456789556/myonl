@@ -958,7 +958,7 @@
         + (resp.images || 0) + " 张素材"
         + (resp.audio ? " / " + resp.audio + " 段音频" : "")
         + (resp.saved_kb ? " · 压缩省 " + resp.saved_kb + " KB" : "")
-        + "）— 手机浏览器直接打开就能玩，也可以发给别人"));
+        + "）已导出，可用手机浏览器直接打开"));
       // P63：缺素材必须当面说清，不然发出去别人看到的是空白
       if (resp.missing && resp.missing.length) {
         const warn = document.createElement("div");

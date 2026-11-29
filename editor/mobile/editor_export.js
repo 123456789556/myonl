@@ -22,17 +22,17 @@
   }
 
   var ROWS = [
-    ["pack", "网页版 HTML", "一个文件，浏览器打开就能玩，发给谁都能开", "⬇"],
-    ["apk", "安装包 APK", "装到手机上像 App，图标点开就是游戏", "⬇"],
-    ["proj", "作品文件 .myonl", "剧本和素材打成一个文件，换手机、换电脑接着改", "⤓"],
-    ["zip", "工程目录 .zip", "解压就是 script.gal + images / audio / videos，电脑上能直接改", "⤓"],
-    ["lib", "全部作品 .json", "所有作品合成一份，当总备份", "⤓"],
-    ["hist", "版本历史", "改坏了退回上一版，不用重写", "↺"],
-    ["imp", "导入别人的作品", "粘贴、选文件、网页版 html 三条路，都能导", "⤒"],
-    ["dir", "导入工程目录", "选一个文件夹：script.gal 连同 images / videos / audio 一起进来", "⤒"],
-    ["zimp", "导入工程 .zip", "别人发来的 zip 也行：找 script.gal，素材一起进库", "⤓"],
-    // P326：小游戏九成作品用不到，用户要求“藏深一点”，放在导出页最底下，不占主线位。
-    ["mg", "小游戏（可选）", "藏在这里：选手机里的一个 html，或填外链；不填就当没有", "▸"]
+    ["pack", "网页版 HTML", "导出为单个 HTML 文件，可用浏览器直接打开", "⬇"],
+    ["apk", "安装包 APK", "导出 Android 安装包（APK）", "⬇"],
+    ["proj", "作品文件 .myonl", "包含剧本和全部素材，可在其他设备继续编辑", "⤓"],
+    ["zip", "工程目录 .zip", "包含 script.gal 和素材文件夹，可在电脑上直接编辑", "⤓"],
+    ["lib", "全部作品 .json", "导出全部作品数据，用于整体备份", "⤓"],
+    ["hist", "版本历史", "查看并恢复历史版本", "↺"],
+    ["imp", "导入作品", "从文件或文本导入作品", "⤒"],
+    ["dir", "导入工程目录", "选择包含 script.gal 与素材的文件夹导入", "⤒"],
+    ["zimp", "导入工程 .zip", "选择工程 .zip 文件导入，包含 script.gal 与素材", "⤓"],
+    // P326：小游戏九成作品用不到，放在导出页最底下，不占主线位。
+    ["mg", "小游戏（可选）", "选择 HTML 文件或填写网址；不设置则跳过", "▸"]
   ];
 
   // P212：这格原来叫「项目备份 .gal」，副题写「把这一份连素材打包」—— 但 __myonlExportGal
@@ -296,9 +296,17 @@
       ? window.MYONLAssets.allSplit() : Promise.resolve({ assets: {}, audio: {}, movies: {} });
     if (window.toast) window.toast("正在把剧本和素材打成一个文件…");
     sp.then(function (s) {
-      var bag = pickAssets(p.text, s || {});
+      var scanText = p.text;
+      try { if (window.MYONLFiles) scanText = window.MYONLFiles.rootText(p); } catch (e) {}
+      var bag = pickAssets(scanText, s || {});
+      var files = null, active = null;
+      if (window.MYONLFiles) {
+        window.MYONLFiles.saveActive(p);
+        files = p.files; active = p.active; p.text = p.files[p.active];
+      }
       var out = {
         myonl: "proj", v: 1, name: p.name, text: String(p.text || ""),
+        files: files, active: active, root: p.root,
         ctime: p.ctime || 0, mtime: p.mtime || 0,
         assets: bag.assets, audio: bag.audio, movies: bag.movies, kinds: bag.kinds
       };
@@ -359,14 +367,24 @@
       ? window.MYONLAssets.allSplit() : Promise.resolve({});
     if (window.toast) window.toast("正在把工程摊成目录…");
     Promise.resolve(sp).then(function (s) {
-      var bag = pickAssets(p.text, s || {});
-      var entries = [
-        { name: "script.gal", data: new TextEncoder().encode(String(p.text || "")) },
-        { name: "project.json", data: new TextEncoder().encode(JSON.stringify({
-          myonl: "proj-dir", v: 1, name: p.name, kinds: bag.kinds,
+      var scanText = p.text;
+      try { if (window.MYONLFiles) scanText = window.MYONLFiles.rootText(p); } catch (e) {}
+      var bag = pickAssets(scanText, s || {});
+      var entries = [], files = {};
+      if (window.MYONLFiles) {
+        window.MYONLFiles.saveActive(p);
+        files = p.files;
+      } else {
+        files["script.gal"] = String(p.text || "");
+      }
+      Object.keys(files).forEach(function (name) {
+        if (/\.gal$/i.test(name)) entries.push({ name: name, data: new TextEncoder().encode(String(files[name] || "")) });
+      });
+      entries.push({ name: "project.json", data: new TextEncoder().encode(JSON.stringify({
+          myonl: "proj-dir", v: 1, name: p.name, active: p.active || "script.gal",
+          root: p.root || "script.gal", kinds: bag.kinds,
           ctime: p.ctime || 0, mtime: p.mtime || 0
-        }, null, 2)) }
-      ];
+        }, null, 2)) });
       [["images", bag.assets], ["audio", bag.audio], ["videos", bag.movies]].forEach(function (pair) {
         Object.keys(pair[1] || {}).forEach(function (k) {
           entries.push({ name: pair[0] + "/" + k + mimeExt(pair[1][k], k), data: dataUrlBytes(pair[1][k]) });
@@ -396,9 +414,17 @@
       ? window.MYONLAssets.allSplit() : Promise.resolve({ assets: {}, audio: {}, movies: {} });
     if (window.toast) window.toast("正在把「" + name + "」打成一个文件…");
     Promise.resolve(sp).then(function (s) {
-      var bag = pickAssets(p.text, s || {});
+      var scanText = p.text;
+      try { if (window.MYONLFiles) scanText = window.MYONLFiles.rootText(p); } catch (e) {}
+      var bag = pickAssets(scanText, s || {});
+      var files = null, active = null;
+      if (window.MYONLFiles) {
+        window.MYONLFiles.saveActive(p);
+        files = p.files; active = p.active; p.text = p.files[p.active];
+      }
       var out = {
         myonl: "proj", v: 1, name: p.name, text: String(p.text || ""),
+        files: files, active: active, root: p.root,
         ctime: p.ctime || 0, mtime: p.mtime || 0,
         assets: bag.assets, audio: bag.audio, movies: bag.movies, kinds: bag.kinds
       };
@@ -424,8 +450,16 @@
     // P287：副本也走同一套 `_2` 后缀；基名里的空格先被洗成下划线
     var nm = myonlUniqueName(name + "_副本", Object.keys(taken));
     var now = Math.round(Date.now() / 1000);
-    mergeProj([{ name: nm, folder: "dup" + Date.now().toString(36), text: String(p.text || ""),
-                 ctime: now, mtime: now }]);
+    var proj = { name: nm, folder: "dup" + Date.now().toString(36), text: String(p.text || ""),
+                 ctime: now, mtime: now };
+    if (window.MYONLFiles) {
+      window.MYONLFiles.saveActive(p);
+      proj.files = JSON.parse(JSON.stringify(p.files || {}));
+      proj.active = p.active; proj.root = p.root;
+      proj.text = String(proj.files[proj.active] || "");
+      window.MYONLFiles.ensure(proj);
+    }
+    mergeProj([proj]);
   }
 
   // 单作品包导入：素材先按原名进库，再建一条作品；同名不覆盖，走统一 `_2` 后缀
@@ -439,6 +473,13 @@
     var now = Math.round(Date.now() / 1000);
     var proj = { name: name, folder: "imp" + Date.now().toString(36),
       text: text, ctime: obj.ctime || now, mtime: now };
+    if (obj.files && typeof obj.files === "object") {
+      proj.files = obj.files;
+      proj.active = obj.active || obj.root || "script.gal";
+      proj.root = obj.root || "script.gal";
+      proj.text = String(proj.files[proj.active] || text);
+    }
+    if (window.MYONLFiles) window.MYONLFiles.ensure(proj);
     finishImport({
       projects: [proj].concat(cur.projects || []).slice(0, 200),
       current: name,
@@ -468,7 +509,7 @@
     return importOne(null, txt);
   }
 
-  function importOne(name, text) {
+  function importOne(name, text, extra) {
     var D = window.MYONLDialog;
     var asked = name
       ? Promise.resolve(name)
@@ -481,8 +522,16 @@
       nm = String(nm || "").trim();
       if (!nm) return;
       var now = Math.round(Date.now() / 1000);
-      mergeProj([{ name: nm, folder: "imp" + Date.now().toString(36),
-        text: String(text || ""), ctime: now, mtime: now }]);
+      var proj = { name: nm, folder: "imp" + Date.now().toString(36),
+        text: String(text || ""), ctime: now, mtime: now };
+      if (extra && extra.files) {
+        proj.files = extra.files;
+        proj.active = extra.active || extra.root || "script.gal";
+        proj.root = extra.root || "script.gal";
+        proj.text = String(proj.files[proj.active] || text || "");
+      }
+      if (window.MYONLFiles) window.MYONLFiles.ensure(proj);
+      mergeProj([proj]);
     });
   }
 
@@ -506,7 +555,7 @@
     add = add.filter(function (p) { return p && p.name && !have[p.name]; });
     if (!add.length) { if (window.toast) window.toast("这些作品本机都有了，没覆盖"); return; }
     // __myonlImportLib 是整表替换，所以合并后的完整列表交给它，本机老作品才留得住
-    finishImport({ projects: add.concat(cur.projects || []).slice(0, 200) }, add.length);
+    finishImport({ projects: add.concat(cur.projects || []).slice(0, 200), current: add[0].name }, add.length);
   }
 
   function mergeLib(obj) {
@@ -523,6 +572,7 @@
     if (!list.length) { if (window.toast) window.toast("这些作品本机都有了，没覆盖"); return; }
     finishImport({
       projects: list.concat(cur.projects || []).slice(0, 200),
+      current: obj.current || list[0].name,
       assets: obj.assets, audio: obj.audio, movies: obj.movies, kinds: obj.kinds
     }, list.length);
   }
@@ -646,6 +696,15 @@
 
   // P326：真文件工程目录的替代入口。WebView 拿不到 SAF，但目录选择（webkitdirectory）
    // 在安卓 Chrome / 桌面浏览器能读整棵文件树：找 script.gal，其余图/音/视频直接进素材库。
+  function readTextFile(f) {
+    return new Promise(function (resolve, reject) {
+      var rd = new FileReader();
+      rd.onload = function () { resolve(String(rd.result || "")); };
+      rd.onerror = function () { reject(new Error("读不出来：" + (f && f.name || "文件"))); };
+      rd.readAsText(f);
+    });
+  }
+
   function pickDir() {
     var inp = document.createElement("input");
     inp.type = "file";
@@ -658,28 +717,33 @@
       var fl = Array.prototype.slice.call(inp.files || []);
       inp.remove();
       if (!fl.length) return;
-      var gal = null, rel = {};
-      fl.forEach(function (f) { rel[f.webkitRelativePath || f.name] = f; });
+      var gal = null, rel = {}, gals = {};
+      fl.forEach(function (f) {
+        var k = f.webkitRelativePath || f.name;
+        rel[k] = f;
+        if (/\.gal$/i.test(k)) gals[k.split("/").pop()] = f;
+      });
       ["script.gal", "main.gal", "index.gal"].forEach(function (n) {
         if (gal) return;
         Object.keys(rel).forEach(function (k) { if (!gal && k.split("/").pop() === n) gal = rel[k]; });
       });
       if (!gal) { if (window.toast) window.toast("这个文件夹里没找到 script.gal", true); return; }
       var media = fl.filter(function (f) { return /^(image|audio|video)\//i.test(String(f.type || "")); });
-      var txt = "";
-      var rd = new FileReader();
-      rd.onload = function () {
-        txt = String(rd.result || "");
-        var add = media.length && window.MYONLAssets
-          ? window.MYONLAssets.add(media, function (_n, i, n, _e) {
-              if (i === n && window.toast) window.toast("素材 " + media.length + " 个已进库");
-            })
-          : Promise.resolve([]);
-        add.then(function () { importOne(null, txt); })
-          .catch(function (e) { if (window.toast) window.toast("工程导入失败：" + (e.message || e), true); });
-      };
-      rd.onerror = function () { if (window.toast) window.toast("script.gal 读不出来", true); };
-      rd.readAsText(gal);
+      var names = Object.keys(gals);
+      Promise.all(names.map(function (n) { return readTextFile(gals[n]).then(function (t) { gals[n] = t; }); }))
+        .then(function () {
+          var add = media.length && window.MYONLAssets
+            ? window.MYONLAssets.add(media, function (_n, i, n, _e) {
+                if (i === n && window.toast) window.toast("素材 " + media.length + " 个已进库");
+              })
+            : Promise.resolve([]);
+          return Promise.resolve(add).then(function () {
+            var root = "script.gal";
+            if (!gals[root]) root = Object.keys(gals).filter(function (n) { return /^(main|index)\.gal$/i.test(n); })[0] || Object.keys(gals)[0];
+            importOne(null, gals[root], { files: gals, active: root, root: root });
+          });
+        })
+        .catch(function (e) { if (window.toast) window.toast("工程导入失败：" + (e.message || e), true); });
     });
     inp.click();
   }
@@ -712,17 +776,20 @@
       if (!f) return;
       if (window.toast) window.toast("正在解 " + f.name + "…");
       f.arrayBuffer().then(function (buf) { return window.MYONLZip.unpack(buf); }).then(function (items) {
-        var gal = null, meta = null, media = [];
+        var gals = {}, meta = null, media = [];
         items.forEach(function (it) {
           var base = it.name.split("/").pop();
-          if (/^(script|main|index)\.gal$/i.test(base)) gal = it;
+          if (/\.gal$/i.test(base)) gals[base] = it;
           else if (/^project\.json$/i.test(base)) meta = it;
           else if (/^(images|audio|videos)\//i.test(it.name)) media.push(it);
         });
-        if (!gal) throw new Error("这个 zip 里没找到 script.gal");
-        var name = null;
-        if (meta) { try { name = JSON.parse(new TextDecoder().decode(meta.data)).name || null; } catch (e) {} }
-        var text = new TextDecoder().decode(gal.data);
+        if (!Object.keys(gals).length) throw new Error("这个 zip 里没找到 .gal 剧本文件");
+        var name = null, fields = {};
+        if (meta) { try { fields = JSON.parse(new TextDecoder().decode(meta.data)) || {}; name = fields.name || null; } catch (e) {} }
+        var filesText = {}, root = "script.gal";
+        Object.keys(gals).forEach(function (n) { filesText[n] = new TextDecoder().decode(gals[n].data); });
+        if (!filesText[root]) root = Object.keys(filesText).filter(function (n) { return /^(main|index)\.gal$/i.test(n); })[0] || Object.keys(filesText)[0];
+        var text = filesText[fields.active || root] || filesText[root];
         var files = media.map(function (it) {
           try { return new File([it.data], it.name.split("/").pop(), { type: zipMime(it.name) }); }
           catch (e) { return null; }
@@ -732,7 +799,9 @@
               if (i === n && window.toast) window.toast("素材 " + files.length + " 个已进库");
             })
           : Promise.resolve([]);
-        return Promise.resolve(add).then(function () { return importOne(name, text); });
+        return Promise.resolve(add).then(function () {
+          return importOne(name, text, { files: filesText, active: fields.active || root, root: fields.root || root });
+        });
       }).catch(function (e) {
         if (window.toast) window.toast("zip 没解开：" + (e && e.message ? e.message : e), true);
       });
@@ -751,20 +820,20 @@
         '<span></span>' +
       '</div>' +
       '<div class="m-lib-body">' +
-        '<div class="m-exp-sec">三种来源，用能走通的那个</div>' +
+        '<div class="m-exp-sec">导入方式</div>' +
         '<button type="button" class="m-exp-row" data-src="paste">' +
           '<span class="m-exp-ic">⤒</span>' +
-          '<span class="m-exp-b"><b>粘贴内容</b><span>.myonl、.gal、作品库 .json，整段贴，自动认</span></span>' +
+          '<span class="m-exp-b"><b>粘贴内容</b><span>.myonl、.gal、作品库 .json 文件内容；自动识别格式</span></span>' +
           '<em>›</em></button>' +
         '<button type="button" class="m-exp-row" data-src="file">' +
           '<span class="m-exp-ic">📄</span>' +
-          '<span class="m-exp-b"><b>选文件</b><span>电脑上直接挑；安卓系统窗弹不出，用上面那条</span></span>' +
+          '<span class="m-exp-b"><b>选择文件</b><span>在电脑上选择文件；安卓旧版安装包不支持文件选择，请使用上一项</span></span>' +
           '<em>›</em></button>' +
         '<button type="button" class="m-exp-row" data-src="html">' +
           '<span class="m-exp-ic">🌐</span>' +
-          '<span class="m-exp-b"><b>从网页版 html 取素材</b><span>图画声音放回素材库；剧本取不回</span></span>' +
+          '<span class="m-exp-b"><b>从网页版 HTML 取回素材</b><span>图片、音频、视频放回素材库；剧本无法还原</span></span>' +
           '<em>›</em></button>' +
-        '<div class="m-set-note">同名不重复，本机已有的作品不会被盖掉。</div>' +
+        '<div class="m-set-note">同名作品不会覆盖。</div>' +
       '</div>';
     document.documentElement.appendChild(impEl);
     impEl.querySelector("#mImpLeft").addEventListener("click", closeImport);
@@ -836,7 +905,7 @@
     if (!D || !D.prompt) { if (window.toast) window.toast("面板没加载，刷新一下页面"); return; }
     D.prompt({
       title: "小游戏（可选）",
-      msg: "九成作品用不到。填外链 https://…，或直接留空点确定，下一步选单个 html 或整个小游戏文件夹。",
+      msg: "多数作品不需要。可填写外链 https://…，或留空后在下一步选择 HTML 文件或文件夹。",
       placeholder: "https://…（可留空）", value: "", ok: "下一步"
     }).then(function (v) {
       var entry = String(v || "").trim();
@@ -858,7 +927,7 @@
       }
       return D.confirm({
         title: "小游戏从哪来",
-        msg: "选整个文件夹：index.html 连同 js/css/图片一起内联；选单个文件：只收一个 html。",
+        msg: "选择文件夹：将 index.html 与 js/css/图片一起内联；选择单个文件：仅导入一个 HTML。",
         ok: "选文件夹", cancel: "选单个 html"
       }).then(function (dir) { if (dir) pickMgDir(D); else pickMgFile(D); });
     });
@@ -888,9 +957,9 @@
       ("现在约 " + fmtMB(size) + " · 体积不设上限，功能优先");
     var rows = ROWS.map(function (r, i) {
       var sec = "";
-      if (i === 0) sec = '<div class="m-exp-sec">发给别人</div>';
-      if (i === 2) sec = '<div class="m-exp-sec">给自己留后路</div>';
-      if (i === 6) sec = '<div class="m-exp-sec">从别处拿回来</div>';
+      if (i === 0) sec = '<div class="m-exp-sec">分享与导出</div>';
+      if (i === 2) sec = '<div class="m-exp-sec">备份</div>';
+      if (i === 6) sec = '<div class="m-exp-sec">导入</div>';
       return sec +
         '<button type="button" class="m-exp-row" data-act="' + r[0] + '">' +
           '<span class="m-exp-ic">' + r[3] + '</span>' +
@@ -905,7 +974,7 @@
       '</div>' +
       '<div class="m-exp-size" id="mExpSize">' + sizeTxt + '</div>' +
       '<div class="m-lib-body">' + rows +
-        '<div class="m-set-note">导出的东西都在本机，不上网。</div>' +
+        '<div class="m-set-note">导出的文件只保存在本机，不会上传。</div>' +
       '</div>';
     el.querySelector("#mExpLeft").addEventListener("click", close);
     el.querySelectorAll("[data-act]").forEach(function (b) {
