@@ -792,6 +792,7 @@ class _EditorHandler(AssetShareMixin, ProjectApiMixin, BaseHTTPRequestHandler):
         ("GET", "/editor_scene_stage.js"): "_serve_scene_stage_js",
         ("GET", "/editor_strip.js"): "_serve_js", ("GET", "/editor_perf.js"): "_serve_js", ("GET", "/editor_setup.js"): "_serve_js",  # 预算不允许涨行，转发合并一行
         ("GET", "/editor_scene_strip.js"): "_serve_js", ("GET", "/editor_scene_strip.css"): "_serve_editor_css",  # P326 手机分镜预演条
+        ("GET", "/mg_pack.js"): "_serve_js",  # P327 小游戏整目录内联
         ("GET", "/asset_thumb.js"): "_serve_js", ("GET", "/gal_offline_seed.js"): "_serve_js",
         ("GET", "/ui_polish.js"): "_serve_js",
         ("GET", "/strip.css"): "_serve_editor_css",

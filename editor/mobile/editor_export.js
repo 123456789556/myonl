@@ -651,14 +651,70 @@
     });
   }
 
-  // P326：小游戏入口藏在导出页最底下。手机只做“单个 html 内联”这一条真能走通的，
-  // 不假装支持整目录（目录里的 js/图片要一起内联，那是另一个工程）。
+  // P327：小游戏入口藏在导出页最底下。单 html 和整文件夹两条路都能走：
+  // 文件夹交给 mg_pack.js 把同目录的 js/css/图片换进 html 文本，再走同一条 Store。
+  function saveMg(D, stem, html, tip) {
+    D.prompt({ title: "小游戏名字", msg: "剧本里写 @minigame 后面那个名字。",
+      placeholder: stem, value: stem, maxlength: 20, ok: "保存" }).then(function (name) {
+      name = String(name || "").trim();
+      if (!name) return;
+      return postJSON("/api/minigames", {
+        action: "add", name: name,
+        entry: "minigames/" + name.replace(/[^\w\u4e00-\u9fa5-]/g, "_") + ".html",
+        html: html
+      }).then(function (r) {
+        if (window.toast) window.toast(r && r.ok ? "已登记「" + name + "」，" + tip : ((r && r.message) || "没存上"));
+      });
+    });
+  }
+
+  function pickMgFile(D) {
+    var inp = document.createElement("input");
+    inp.type = "file"; inp.accept = ".html,.htm,text/html"; inp.multiple = false;
+    inp.style.display = "none";
+    document.body.appendChild(inp);
+    inp.addEventListener("change", function () {
+      var f = (inp.files || [])[0];
+      inp.remove();
+      if (!f) return;
+      var rd = new FileReader();
+      rd.onload = function () {
+        var text = String(rd.result || "");
+        if (!/<html[\s>]/i.test(text)) { if (window.toast) window.toast("这不是一个 html 文件"); return; }
+        saveMg(D, String(f.name || "小游戏").replace(/\.html?$/i, "").slice(0, 20) || "小游戏", text, "html 已内联");
+      };
+      rd.onerror = function () { if (window.toast) window.toast("这个文件读不出来"); };
+      rd.readAsText(f);
+    });
+    inp.click();
+  }
+
+  function pickMgDir(D) {
+    var inp = document.createElement("input");
+    inp.type = "file"; inp.multiple = true;
+    inp.setAttribute("webkitdirectory", ""); inp.setAttribute("directory", "");
+    inp.style.display = "none";
+    document.body.appendChild(inp);
+    inp.addEventListener("change", function () {
+      var fl = Array.prototype.slice.call(inp.files || []);
+      inp.remove();
+      if (!fl.length) return;
+      if (!window.MYONLMG) { if (window.toast) window.toast("内联模块没加载，刷新一下页面", true); return; }
+      window.MYONLMG.inline(fl).then(function (html) {
+        saveMg(D, "小游戏", html, fl.length + " 个文件已内联");
+      }).catch(function (e) {
+        if (window.toast) window.toast("文件夹没内联成：" + (e.message || e), true);
+      });
+    });
+    inp.click();
+  }
+
   function openMg() {
     var D = window.MYONLDialog;
     if (!D || !D.prompt) { if (window.toast) window.toast("面板没加载，刷新一下页面"); return; }
     D.prompt({
       title: "小游戏（可选）",
-      msg: "九成作品用不到。填外链 https://…，或直接留空点确定后选手机里的一个 .html。",
+      msg: "九成作品用不到。填外链 https://…，或直接留空点确定，下一步选单个 html 或整个小游戏文件夹。",
       placeholder: "https://…（可留空）", value: "", ok: "下一步"
     }).then(function (v) {
       var entry = String(v || "").trim();
@@ -678,36 +734,11 @@
         if (window.toast) window.toast("这个安装包还选不了文件，先用外链");
         return;
       }
-      var inp = document.createElement("input");
-      inp.type = "file"; inp.accept = ".html,.htm,text/html"; inp.multiple = false;
-      inp.style.display = "none";
-      document.body.appendChild(inp);
-      inp.addEventListener("change", function () {
-        var f = (inp.files || [])[0];
-        inp.remove();
-        if (!f) return;
-        var rd = new FileReader();
-        rd.onload = function () {
-          var text = String(rd.result || "");
-          if (!/<html[\s>]/i.test(text)) { if (window.toast) window.toast("这不是一个 html 文件"); return; }
-          var stem = String(f.name || "小游戏").replace(/\.html?$/i, "").slice(0, 20) || "小游戏";
-          D.prompt({ title: "小游戏名字", msg: "剧本里写 @minigame 后面那个名字。",
-            placeholder: stem, value: stem, maxlength: 20, ok: "保存" }).then(function (name) {
-            name = String(name || "").trim();
-            if (!name) return;
-            return postJSON("/api/minigames", {
-              action: "add", name: name,
-              entry: "minigames/" + name.replace(/[^\w\u4e00-\u9fa5-]/g, "_") + ".html",
-              html: text
-            }).then(function (r) {
-              if (window.toast) window.toast(r && r.ok ? "已登记「" + name + "」，html 已内联" : ((r && r.message) || "没存上"));
-            });
-          });
-        };
-        rd.onerror = function () { if (window.toast) window.toast("这个文件读不出来"); };
-        rd.readAsText(f);
-      });
-      inp.click();
+      return D.confirm({
+        title: "小游戏从哪来",
+        msg: "选整个文件夹：index.html 连同 js/css/图片一起内联；选单个文件：只收一个 html。",
+        ok: "选文件夹", cancel: "选单个 html"
+      }).then(function (dir) { if (dir) pickMgDir(D); else pickMgFile(D); });
     });
   }
 
