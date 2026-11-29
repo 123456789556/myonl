@@ -266,9 +266,12 @@
         rows = rows.filter(function (r) { return r.type !== "chapter" || r.title !== group; });
       }
     }
+    var lastBg = "";
     scenes.forEach(function (sc, i) {
       var segLines = lines.slice(sc.start + 1, sc.end);
       var seg = segLines.join("\n");
+      var bgM = /^@bg\s+(\S+)/m.exec(seg);
+      if (bgM) lastBg = /^(无|none|off)$/i.test(bgM[1]) ? "" : bgM[1];  // 背景是延续的：这一幕没改 @bg 就沿用上一幕
       var isVideo = /^@video\s+\S/m.test(seg);
       var hasShow = /^@show\s+\S/m.test(seg);
       var hasSay = /^(?:@\s+\S|@\[)/m.test(seg);
@@ -300,7 +303,9 @@
       }
       var branchN = 0;
       segLines.forEach(function (l) { if (/^\s*>\s*.+?\s*->\s*\S+\s*$/.test(l)) branchN++; });
-      rows.push({ type: "scene", i: i, h: ROW_H, name: sc.name, asset: hasAsset, line: firstSay, branches: branchN });
+      var bgM = /^@bg\s+(\S+)/m.exec(seg);
+      if (bgM) lastBg = /^(无|none|off)$/i.test(bgM[1]) ? "" : bgM[1];  // 背景是延续的：这一幕没改 @bg 就沿用上一幕
+      rows.push({ type: "scene", i: i, h: ROW_H, name: sc.name, asset: hasAsset, bg: lastBg, line: firstSay, branches: branchN });
     });
     flushGroup();
     return rows;
@@ -353,7 +358,7 @@
       var say = r.line ? '<div class="sc-line">' + esc(r.line) + "</div>" : "";
       var br = r.branches > 0 ? '<span class="sc-branches">' + r.branches + " 分支</span>" : "";
       html += '<div class="scene-item' + (r.i === curIdx ? " active" : "") + '" data-i="' + r.i +
-        '" style="top:' + y + 'px" title="' + esc(r.name) + '">' + dot +
+        '" data-bg="' + esc(r.bg || "") + '" style="top:' + y + 'px" title="' + esc(r.name) + '">' + dot +
         '<div class="sc-main"><div class="sc-name">' + esc(r.name) + "</div>" + say + "</div>" + br + "</div>";
     }
     holder.innerHTML = html;

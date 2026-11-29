@@ -54,6 +54,8 @@ body.m-has-projects .m-home-list { flex: 1 1 auto !important; }
 /* 卡片按下要有反馈：按下去和按完一个样，像没收到 */
 .m-home-card { transition: transform .12s ease; }
 .m-home-card:active { transform: scale(.986); }
+/* P326：长按那一瞬放大一点，跟 QQ/相册“按住浮起来”的手感一致；抬手就落回去。 */
+.m-home-card.press { transform: scale(1.015); }
 
 /* 只有一个作品时列表末尾那张虚线卡 */
 .m-card-ghost { border-style: dashed; background: transparent; }

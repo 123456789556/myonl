@@ -582,6 +582,7 @@
       b.addEventListener("pointerdown", function () {
         if (!b.dataset.folder || selMode) return;
         pressFired = false;
+        b.classList.add("press");
         clearTimeout(pressTimer);
         pressTimer = setTimeout(function () {
           pressFired = true; pressAt = Date.now();
@@ -592,7 +593,7 @@
         }, 480);
       });
       ["pointerup", "pointercancel", "pointerleave"].forEach(function (ev) {
-        b.addEventListener(ev, function () { clearTimeout(pressTimer); });
+        b.addEventListener(ev, function () { clearTimeout(pressTimer); b.classList.remove("press"); });
       });
     });
     list.querySelectorAll("[data-more]").forEach(function (m) {

@@ -27,7 +27,10 @@
     ["proj", "作品文件 .myonl", "剧本和素材打成一个文件，换手机、换电脑接着改", "⤓"],
     ["lib", "全部作品 .json", "所有作品合成一份，当总备份", "⤓"],
     ["hist", "版本历史", "改坏了退回上一版，不用重写", "↺"],
-    ["imp", "导入别人的作品", "粘贴、选文件、网页版 html 三条路，都能导", "⤒"]
+    ["imp", "导入别人的作品", "粘贴、选文件、网页版 html 三条路，都能导", "⤒"],
+    ["dir", "导入工程目录", "选一个文件夹：script.gal 连同 images / videos / audio 一起进来", "⤒"],
+    // P326：小游戏九成作品用不到，用户要求“藏深一点”，放在导出页最底下，不占主线位。
+    ["mg", "小游戏（可选）", "藏在这里：选手机里的一个 html，或填外链；不填就当没有", "▸"]
   ];
 
   // P212：这格原来叫「项目备份 .gal」，副题写「把这一份连素材打包」—— 但 __myonlExportGal
@@ -575,6 +578,46 @@
     return pickFile();
   }
 
+  // P326：真文件工程目录的替代入口。WebView 拿不到 SAF，但目录选择（webkitdirectory）
+   // 在安卓 Chrome / 桌面浏览器能读整棵文件树：找 script.gal，其余图/音/视频直接进素材库。
+  function pickDir() {
+    var inp = document.createElement("input");
+    inp.type = "file";
+    inp.multiple = true;
+    inp.setAttribute("webkitdirectory", "");
+    inp.setAttribute("directory", "");
+    inp.style.display = "none";
+    document.body.appendChild(inp);
+    inp.addEventListener("change", function () {
+      var fl = Array.prototype.slice.call(inp.files || []);
+      inp.remove();
+      if (!fl.length) return;
+      var gal = null, rel = {};
+      fl.forEach(function (f) { rel[f.webkitRelativePath || f.name] = f; });
+      ["script.gal", "main.gal", "index.gal"].forEach(function (n) {
+        if (gal) return;
+        Object.keys(rel).forEach(function (k) { if (!gal && k.split("/").pop() === n) gal = rel[k]; });
+      });
+      if (!gal) { if (window.toast) window.toast("这个文件夹里没找到 script.gal", true); return; }
+      var media = fl.filter(function (f) { return /^(image|audio|video)\//i.test(String(f.type || "")); });
+      var txt = "";
+      var rd = new FileReader();
+      rd.onload = function () {
+        txt = String(rd.result || "");
+        var add = media.length && window.MYONLAssets
+          ? window.MYONLAssets.add(media, function (_n, i, n, _e) {
+              if (i === n && window.toast) window.toast("素材 " + media.length + " 个已进库");
+            })
+          : Promise.resolve([]);
+        add.then(function () { importOne(null, txt); })
+          .catch(function (e) { if (window.toast) window.toast("工程导入失败：" + (e.message || e), true); });
+      };
+      rd.onerror = function () { if (window.toast) window.toast("script.gal 读不出来", true); };
+      rd.readAsText(gal);
+    });
+    inp.click();
+  }
+
   function openImport() {
     if (impEl) { closeImport(); return; }
     impEl = document.createElement("div");
@@ -608,6 +651,66 @@
     });
   }
 
+  // P326：小游戏入口藏在导出页最底下。手机只做“单个 html 内联”这一条真能走通的，
+  // 不假装支持整目录（目录里的 js/图片要一起内联，那是另一个工程）。
+  function openMg() {
+    var D = window.MYONLDialog;
+    if (!D || !D.prompt) { if (window.toast) window.toast("面板没加载，刷新一下页面"); return; }
+    D.prompt({
+      title: "小游戏（可选）",
+      msg: "九成作品用不到。填外链 https://…，或直接留空点确定后选手机里的一个 .html。",
+      placeholder: "https://…（可留空）", value: "", ok: "下一步"
+    }).then(function (v) {
+      var entry = String(v || "").trim();
+      if (entry) {
+        return D.prompt({ title: "小游戏名字", msg: "剧本里写 @minigame 后面那个名字。",
+          placeholder: "密码锁", value: "小游戏", maxlength: 20, ok: "保存" })
+          .then(function (name) {
+            name = String(name || "").trim();
+            if (!name) return;
+            return postJSON("/api/minigames", { action: "add", name: name, entry: entry })
+              .then(function (r) {
+                if (window.toast) window.toast(r && r.ok ? "已登记「" + name + "」" : ((r && r.message) || "没存上"));
+              });
+          });
+      }
+      if (/Android/i.test(navigator.userAgent || "") && !window.__MYONL_CAN_PICK) {
+        if (window.toast) window.toast("这个安装包还选不了文件，先用外链");
+        return;
+      }
+      var inp = document.createElement("input");
+      inp.type = "file"; inp.accept = ".html,.htm,text/html"; inp.multiple = false;
+      inp.style.display = "none";
+      document.body.appendChild(inp);
+      inp.addEventListener("change", function () {
+        var f = (inp.files || [])[0];
+        inp.remove();
+        if (!f) return;
+        var rd = new FileReader();
+        rd.onload = function () {
+          var text = String(rd.result || "");
+          if (!/<html[\s>]/i.test(text)) { if (window.toast) window.toast("这不是一个 html 文件"); return; }
+          var stem = String(f.name || "小游戏").replace(/\.html?$/i, "").slice(0, 20) || "小游戏";
+          D.prompt({ title: "小游戏名字", msg: "剧本里写 @minigame 后面那个名字。",
+            placeholder: stem, value: stem, maxlength: 20, ok: "保存" }).then(function (name) {
+            name = String(name || "").trim();
+            if (!name) return;
+            return postJSON("/api/minigames", {
+              action: "add", name: name,
+              entry: "minigames/" + name.replace(/[^\w\u4e00-\u9fa5-]/g, "_") + ".html",
+              html: text
+            }).then(function (r) {
+              if (window.toast) window.toast(r && r.ok ? "已登记「" + name + "」，html 已内联" : ((r && r.message) || "没存上"));
+            });
+          });
+        };
+        rd.onerror = function () { if (window.toast) window.toast("这个文件读不出来"); };
+        rd.readAsText(f);
+      });
+      inp.click();
+    });
+  }
+
   function call(id) {
     if (id === "pack" && window.__myonlExportPack) window.__myonlExportPack();
     else if (id === "apk" && window.__myonlExportApk) window.__myonlExportApk();
@@ -618,6 +721,8 @@
       if (window.MYONLSnapshotsUI && window.MYONLSnapshotsUI.open) window.MYONLSnapshotsUI.open();
       else if (window.toast) window.toast("版本历史没加载，刷新一下页面");
     } else if (id === "imp") openImport();
+    else if (id === "dir") pickDir();
+    else if (id === "mg") openMg();
     else if (window.toast) window.toast("这一项还没准备好，刷新一下页面");
   }
 

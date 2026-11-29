@@ -1,0 +1,51 @@
+/* P326：手机分镜预演条。只在 m-shell 下由 editor_scene_strip.js 建出来。 */
+.m-sf-strip {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 8px 10px 6px;
+  border-bottom: 1px solid var(--surface0, #d2c3a8);
+  background: var(--mantle, #ece2cd);
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.m-sf-strip::-webkit-scrollbar { display: none; }
+.m-sf-chip {
+  flex: 0 0 auto;
+  width: 76px;
+  height: 66px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 0;
+  background: transparent;
+  color: var(--text, #191510);
+  font: inherit;
+  cursor: pointer;
+  overflow: hidden;
+}
+.m-sf-chip.on { border-color: var(--blue-ink, #0e639c); background: var(--surface0, #d2c3a8); }
+.m-sf-img {
+  display: flex;
+  width: 74px;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--crust, #e2d7bf);
+  color: var(--subtext0, #7a6f5c);
+  font-size: 18px;
+}
+.m-sf-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.m-sf-name {
+  display: block;
+  padding: 4px 2px 5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  line-height: 1.2;
+  text-align: center;
+}
+.m-sf-chip.on .m-sf-name { color: var(--blue-ink, #0e639c); }
