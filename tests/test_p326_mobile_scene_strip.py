@@ -13,6 +13,7 @@ def test_scene_strip_is_wired():
     assert "/editor_scene_strip.js?v=p326" in html
     assert "/editor_scene_strip.css?v=p326" in html
     assert "/mg_pack.js?v=p327" in html
+    assert "/zip_store.js?v=p328" in html
     server = (ROOT / "engine" / "editor.py").read_text(encoding="utf-8")
     assert '"/editor_scene_strip.js"' in server
     assert '"/editor_scene_strip.css"' in server
@@ -33,6 +34,7 @@ def test_minigame_entry_is_last_and_accepts_local_html():
     assert rows.rstrip().splitlines()[-1].lstrip().startswith('["mg"')
     assert "function openMg" in js and '"html"' in js
     assert "MYONLMG" in (ROOT / "editor" / "mg_pack.js").read_text(encoding="utf-8")
+    assert "MYONLZip" in (ROOT / "editor" / "zip_store.js").read_text(encoding="utf-8")
     assert "srcdoc" in (ROOT / "web" / "myonl-player.js").read_text(encoding="utf-8")
 
 

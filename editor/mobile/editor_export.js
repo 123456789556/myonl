@@ -25,6 +25,7 @@
     ["pack", "网页版 HTML", "一个文件，浏览器打开就能玩，发给谁都能开", "⬇"],
     ["apk", "安装包 APK", "装到手机上像 App，图标点开就是游戏", "⬇"],
     ["proj", "作品文件 .myonl", "剧本和素材打成一个文件，换手机、换电脑接着改", "⤓"],
+    ["zip", "工程目录 .zip", "解压就是 script.gal + images / audio / videos，电脑上能直接改", "⤓"],
     ["lib", "全部作品 .json", "所有作品合成一份，当总备份", "⤓"],
     ["hist", "版本历史", "改坏了退回上一版，不用重写", "↺"],
     ["imp", "导入别人的作品", "粘贴、选文件、网页版 html 三条路，都能导", "⤒"],
@@ -311,6 +312,70 @@
       if (window.toast) window.toast("已导出「" + p.name + "」：" + parts.join("、"));
     }).catch(function (e) {
       if (window.toast) window.toast("素材没读出来：" + (e && e.message ? e.message : e), true);
+    });
+  }
+
+  // P328：真目录树导出。手机里点一下，电脑上解压就是能直接改的文件夹；
+  // .myonl 仍是给两端互相恢复用的私有包，这里不替换它。
+  function dataUrlBytes(u) {
+    var b = String(u || "");
+    if (b.indexOf("base64,") < 0) return new Uint8Array(0);
+    var bin = atob(b.slice(b.indexOf("base64,") + 7));
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function saveBlob(blob, filename) {
+    var bridge = window.__MYONLSave;
+    if (bridge && typeof bridge.save === "function" && window.FileReader) {
+      var rd = new FileReader();
+      rd.onload = function () {
+        var b64 = String(rd.result || "").split(",")[1] || "";
+        try {
+          bridge.save(filename, "application/zip", b64);
+          if (window.toast) window.toast("已导出 " + filename + "，解压就能改");
+        } catch (e) { if (window.toast) window.toast("保存没成功：" + (e.message || e), true); }
+      };
+      rd.readAsDataURL(blob);
+      return;
+    }
+    try {
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { try { URL.revokeObjectURL(a.href); a.remove(); } catch (e) {} }, 4000);
+      if (window.toast) window.toast("已导出 " + filename + "（在下载里找）");
+    } catch (e2) { if (window.toast) window.toast("这个环境不让直接下载", true); }
+  }
+
+  function exportZip() {
+    if (!window.MYONLZip) { if (window.toast) window.toast("打包模块没加载，刷新一下页面", true); return; }
+    var p = currentProj();
+    if (!p) { if (window.toast) window.toast("还没有作品可导出"); return; }
+    var sp = (window.MYONLAssets && window.MYONLAssets.allSplit)
+      ? window.MYONLAssets.allSplit() : Promise.resolve({});
+    if (window.toast) window.toast("正在把工程摊成目录…");
+    Promise.resolve(sp).then(function (s) {
+      var bag = pickAssets(p.text, s || {});
+      var entries = [
+        { name: "script.gal", data: new TextEncoder().encode(String(p.text || "")) },
+        { name: "project.json", data: new TextEncoder().encode(JSON.stringify({
+          myonl: "proj-dir", v: 1, name: p.name, kinds: bag.kinds,
+          ctime: p.ctime || 0, mtime: p.mtime || 0
+        }, null, 2)) }
+      ];
+      [["images", bag.assets], ["audio", bag.audio], ["videos", bag.movies]].forEach(function (pair) {
+        Object.keys(pair[1] || {}).forEach(function (k) {
+          entries.push({ name: pair[0] + "/" + k + mimeExt(pair[1][k], k), data: dataUrlBytes(pair[1][k]) });
+        });
+      });
+      var blob = window.MYONLZip.pack(entries);
+      var base = String(p.name || "作品").replace(/[\\/:*?"<>|]/g, "_");
+      saveBlob(blob, base + ".zip");
+    }).catch(function (e) {
+      if (window.toast) window.toast("工程目录没打出来：" + (e && e.message ? e.message : e), true);
     });
   }
 
@@ -746,6 +811,7 @@
     if (id === "pack" && window.__myonlExportPack) window.__myonlExportPack();
     else if (id === "apk" && window.__myonlExportApk) window.__myonlExportApk();
     else if (id === "proj") exportProj();
+    else if (id === "zip") exportZip();
     else if (id === "gal" && window.__myonlExportGal) window.__myonlExportGal();
     else if (id === "lib" && window.__myonlExportLib) window.__myonlExportLib();
     else if (id === "hist") {
@@ -766,7 +832,7 @@
       var sec = "";
       if (i === 0) sec = '<div class="m-exp-sec">发给别人</div>';
       if (i === 2) sec = '<div class="m-exp-sec">给自己留后路</div>';
-      if (i === 5) sec = '<div class="m-exp-sec">从别处拿回来</div>';
+      if (i === 6) sec = '<div class="m-exp-sec">从别处拿回来</div>';
       return sec +
         '<button type="button" class="m-exp-row" data-act="' + r[0] + '">' +
           '<span class="m-exp-ic">' + r[3] + '</span>' +
