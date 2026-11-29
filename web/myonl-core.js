@@ -179,7 +179,7 @@
       reason: "",               // manual | error | timeout | ""
       note: "",                 // 回落说明文案（失败 / 超时）
       record: null,             // {kind:"played"} 或 {kind:"skipped", reason}
-      resultVars: null,         // P294：小游戏回传的 {变量: 数字}，原样留一手给调用层过滤
+      resultVars: null, resultSave: null, // P335：小游戏自己的存档，原样带回，最多 64 KB
       timeoutMs: MINIGAME_TIMEOUT_MS,
     };
     s.start = function () { if (s.state === "idle") s.state = "running"; };
@@ -198,11 +198,15 @@
       s.state = "timeout"; s.reason = "timeout"; s.note = MINIGAME_TIMEOUT_TEXT;
       s.record = {kind: "skipped", reason: "timeout"};
     };
-    s.done = function (vars) {
+    s.done = function (vars, save) {
       if (s.state !== "running" && s.state !== "idle") return;
       s.state = "done"; s.record = {kind: "played"};
       // P294：完成信号可以带 {vars:{...}}；先原样收着，白名单过滤在 VM 里做
       if (vars && typeof vars === "object" && !Array.isArray(vars)) s.resultVars = vars;
+      // P335：小游戏自己的存档也只收普通对象，超过 64 KB 拒收（不悄悄截断）
+      if (save && typeof save === "object" && !Array.isArray(save)) {
+        try { if (JSON.stringify(save).length <= 65536) s.resultSave = save; } catch (e) {}
+      }
     };
     return s;
   }
@@ -252,6 +256,7 @@
       choice: null,      // 当前挂起的选项
       minigameSkipped: [], // P290：跳过 / 失败 / 超时回落的小游戏点（{name,title,line,registered,kind,reason}）
       minigamePlayed: [],  // P290：真正玩完（收到 done 信号）的小游戏点，不和 skipped 混
+      minigameSave: {},    // P335：小游戏自己的存档（按名字存，JSON ≤64 KB）
       lastSay: null,
     };
 
@@ -496,6 +501,7 @@
       if (!session || !session.record) return;
       const base = {name: session.name, title: session.title, line: session.line,
                     registered: session.registered};
+      if (session.resultSave !== undefined) state.minigameSave[base.name] = session.resultSave;
       if (session.record.kind === "played") {
         if (!state.minigamePlayed.some((x) => x.name === base.name && x.line === base.line)) {
           state.minigamePlayed.push(Object.assign({}, base, {kind: "played"}));
@@ -538,7 +544,7 @@
                              animFinal: finals,
                              sprites: state.sprites, ended: state.ended,
                              minigameSkipped: state.minigameSkipped,
-                             minigamePlayed: state.minigamePlayed,
+                             minigamePlayed: state.minigamePlayed, minigameSave: state.minigameSave,
                              framePc: frame.pc, frameRoot: frame.root});
     }
 
@@ -571,6 +577,8 @@
         state.ended = !!s.ended;
         state.minigameSkipped = Array.isArray(s.minigameSkipped) ? s.minigameSkipped : [];
         state.minigamePlayed = Array.isArray(s.minigamePlayed) ? s.minigamePlayed : [];
+        state.minigameSave = (s.minigameSave && typeof s.minigameSave === "object"
+          && !Array.isArray(s.minigameSave)) ? s.minigameSave : {};
         frame = {ins: instrs, pc: Math.max(0, Number(s.pc) || 0), root: true};
         state.choice = null;
         return true;
@@ -595,6 +603,7 @@
       state.warnings = [];
       state.minigameSkipped = [];
       state.minigamePlayed = [];
+      state.minigameSave = {};
       frame = {ins: instrs, pc: 0, root: true};
       if (atLabel) jumpTo(atLabel);
     }
@@ -608,6 +617,7 @@
       applyMinigameRecord: applyMinigameRecord,
       applyMinigameVars: applyMinigameVars,
       minigameInitVars: function () { return minigameInitVars(state.vars); },
+      minigameSave: function (name) { return state.minigameSave[String(name || "")] || null; },
       labels: labels,
       characters: chars,
       state: state,

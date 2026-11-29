@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import difflib
 import json
 import os
 import re
@@ -232,6 +233,81 @@ def cmd_scene_add(args) -> dict:
             "note": "新幕是独立块；要让玩家走到它，还得自己加 @jump 或选项指向它"}
 
 
+_HUNK_RE = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
+
+
+def _parse_patch(text: str) -> list[dict]:
+    """解析 unified diff 的 hunk；行号按幕内正文（不含 @label）算。"""
+    raw = text.splitlines()
+    hunks: list[dict] = []
+    i = 0
+    while i < len(raw):
+        m = _HUNK_RE.match(raw[i])
+        if not m:
+            i += 1
+            continue
+        old_start = int(m.group(1))
+        old_count = int(m.group(2) or 1)
+        new_count = int(m.group(4) or 1)
+        i += 1
+        old_block: list[str] = []
+        new_block: list[str] = []
+        while i < len(raw) and not _HUNK_RE.match(raw[i]) and not raw[i].startswith("diff --git"):
+            ln = raw[i]
+            tag, body = (ln[:1], ln[1:]) if ln else (" ", "")
+            if tag == "\\":          # "\ No newline at end of file"
+                i += 1
+                continue
+            if tag == "-":
+                old_block.append(body)
+            elif tag == "+":
+                new_block.append(body)
+            else:
+                old_block.append(body)
+                new_block.append(body)
+            i += 1
+        if len(old_block) != old_count or len(new_block) != new_count:
+            raise CliError("PATCH_BAD_HUNK",
+                           f"第 {len(hunks) + 1} 个 hunk 的行数对不上："
+                           f"头写 -{old_count}/+{new_count}，实际 -{len(old_block)}/+{len(new_block)}")
+        hunks.append({"old_start": old_start, "old_count": old_count,
+                      "old": old_block, "new": new_block})
+    if not hunks:
+        raise CliError("PATCH_EMPTY", "没有找到 @@ -a,b +c,d @@ 形式的 hunk")
+    return hunks
+
+
+def cmd_scene_patch(args) -> dict:
+    p = _project(args.project)
+    if args.file:
+        patch = Path(args.file).expanduser().read_text(encoding="utf-8")
+    else:
+        patch = sys.stdin.read()
+    hunks = _parse_patch(patch)
+    _, lines = _read_script(p)
+    start, end = _find_scene(lines, args.scene)
+    body = lines[start:end]
+    added = removed = 0
+    delta = 0
+    for idx, h in enumerate(hunks, 1):
+        pos = (h["old_start"] if h["old_count"] == 0 else h["old_start"] - 1) + delta
+        if pos < 0 or pos > len(body) or body[pos:pos + len(h["old"])] != h["old"]:
+            raise CliError(
+                "PATCH_CONFLICT",
+                f"第 {idx} 个 hunk 对不上「{args.scene}」第 {h['old_start']} 行；"
+                "先用 line list 看当前原文",
+                scene=args.scene, hunk=idx, at_line=h["old_start"],
+                expected=h["old"], actual=body[pos:pos + len(h["old"])])
+        body[pos:pos + len(h["old"])] = h["new"]
+        delta += len(h["new"]) - len(h["old"])
+        added += len(h["new"])
+        removed += len(h["old"])
+    lines[start:end] = body
+    _write_script(p, lines)
+    return {"scene": args.scene, "hunks": len(hunks), "added": added,
+            "removed": removed, "lines": len(body)}
+
+
 def cmd_line_list(args) -> dict:
     p = _project(args.project)
     _, lines = _read_script(p)
@@ -276,6 +352,39 @@ def cmd_line_delete(args) -> dict:
     return {"scene": args.scene, "n": args.n, "removed": removed}
 
 
+def _asset_pool(p: Path, need: str) -> list[str]:
+    first = need.split(" 或 ", 1)[0]
+    subs = ["images"] if first.startswith("images/") else (
+        ["audio"] if first.startswith("audio/") else ["videos", "images/videos"])
+    if first.startswith("images/videos/"):
+        subs = ["images/videos", "videos"]
+    pool: list[str] = []
+    for sub in subs:
+        d = p / sub
+        if d.is_dir():
+            pool += [x.relative_to(p).as_posix() for x in d.rglob("*") if x.is_file()]
+    return pool
+
+
+def _check_suggestions(p: Path, digest: dict) -> list[dict]:
+    """把 inspect 的行号缺口翻成「放哪个文件、现有最近的叫什么」。"""
+    out: list[dict] = []
+    for gap in digest.get("gaps") or []:
+        for miss in gap.get("missing") or []:
+            need = str(miss.get("need") or "")
+            pool = _asset_pool(p, need)
+            want = Path(need.split(" 或 ", 1)[0]).stem
+            by_stem = {Path(x).stem: x for x in pool}
+            closest = [by_stem[n] for n in difflib.get_close_matches(
+                want, list(by_stem), n=3, cutoff=0.24)]
+            hint = f"把文件放到 {need}"
+            if closest:
+                hint += "；工程里最接近的是 " + "、".join(closest)
+            out.append({"scene": gap.get("label") or "", "line": miss.get("n"),
+                        "need": need, "closest": closest, "hint": hint})
+    return out
+
+
 def cmd_check(args) -> dict:
     p = _project(args.project)
     from engine import webpack  # 只有这里需要打包器，inspect 不背这个依赖
@@ -283,7 +392,9 @@ def cmd_check(args) -> dict:
         stat = webpack.build_web(str(p), tmp)
     keep = ("missing", "unsupported", "warnings", "instructions", "images",
             "audio", "videos", "size_mb", "zip_mb")
-    return {k: stat[k] for k in keep if k in stat}
+    data = {k: stat[k] for k in keep if k in stat}
+    data["suggestions"] = _check_suggestions(p, _digest(p))
+    return data
 
 
 def cmd_build(args) -> dict:
@@ -308,7 +419,7 @@ def _lib_load(path: str) -> tuple[Path, dict]:
         lib = json.loads(f.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise CliError("LIB_BAD_JSON", f"读不了作品库：{exc}")
-    if not isinstance(lib, dict) or lib.get("myonl") != "lib":
+    if not isinstance(lib, dict) or lib.get("myonl") not in ("lib", "lib-delta"):
         raise CliError("LIB_NOT_LIB", "不是 MYONL 作品库 JSON（缺 myonl:\"lib\" 标记）")
     return f, lib
 
@@ -407,7 +518,11 @@ def cmd_library_unpack(args) -> dict:
 
 
 def cmd_library_pack(args) -> dict:
-    """电脑上的工程目录 → 手机能导入的作品库 JSON（素材编成 data URI）。"""
+    """电脑上的工程目录 → 手机能导入的作品库 JSON（素材编成 data URI）。
+
+    给 `--base` 时只回传相对这份手机作品库发生变化的作品与素材；
+    手机端识别 `myonl:"lib-delta"` 后合并，不拿增量包覆盖整库。
+    """
     p = _project(args.project)
     text = (p / "script.gal").read_text(encoding="utf-8")
     name = args.name or p.name
@@ -433,14 +548,47 @@ def cmd_library_pack(args) -> dict:
             groups[group][f.stem] = f"data:{mime};base64,{b64}"
             kinds[f.stem] = kind
     now = int(time.time())
-    lib = {"myonl": "lib", "v": 3, "current": name,
-           "projects": [{"name": name, "text": text, "ctime": now, "mtime": now}],
-           "assets": groups["assets"], "audio": groups["audio"],
-           "movies": groups["movies"], "kinds": kinds}
+    project = {"name": name, "text": text, "ctime": now, "mtime": now}
+    if args.base:
+        _, base = _lib_load(args.base)
+        old = next((x for x in (base.get("projects") or [])
+                    if isinstance(x, dict) and (x.get("name") or "") == name), None)
+        changed = not old or str(old.get("text") or "") != text
+        if not changed:
+            project = dict(old)
+        kept_groups: dict[str, dict] = {"assets": {}, "audio": {}, "movies": {}}
+        skipped = 0
+        for group in kept_groups:
+            old_group = base.get(group) if isinstance(base.get(group), dict) else {}
+            for key, val in groups[group].items():
+                if old_group.get(key) == val:
+                    skipped += 1
+                else:
+                    kept_groups[group][key] = val
+        lib = {"myonl": "lib-delta", "v": 3, "current": name,
+               "projects": [project] if changed else [],
+               "assets": kept_groups["assets"], "audio": kept_groups["audio"],
+               "movies": kept_groups["movies"],
+               "kinds": {k: v for k, v in kinds.items()
+                         if k in {x for g in kept_groups.values() for x in g}},
+               "meta": {"base_project": name, "project_changed": changed,
+                        "unchanged_assets": skipped}}
+    else:
+        lib = {"myonl": "lib", "v": 3, "current": name,
+               "projects": [project],
+               "assets": groups["assets"], "audio": groups["audio"],
+               "movies": groups["movies"], "kinds": kinds}
     out = Path(args.out).expanduser().resolve()
     out.parent.mkdir(parents=True, exist_ok=True)
     raw = json.dumps(lib, ensure_ascii=False, separators=(",", ":"))
     out.write_text(raw, encoding="utf-8")
+    if args.base:
+        return {"out": str(out), "bytes": len(raw.encode("utf-8")),
+                "delta": True, "project_changed": bool(lib["projects"]),
+                "assets": len(lib["assets"]), "audio": len(lib["audio"]),
+                "movies": len(lib["movies"]),
+                "unchanged_assets": lib["meta"]["unchanged_assets"],
+                "note": "手机上用「导入作品库」合并这个增量；不会删掉库里没改的作品"}
     return {"out": str(out), "bytes": len(raw.encode("utf-8")),
             "assets": len(groups["assets"]), "audio": len(groups["audio"]),
             "movies": len(groups["movies"]),
@@ -464,6 +612,10 @@ def _parser() -> argparse.ArgumentParser:
     a = sc.add_parser("text"); proj(a); a.add_argument("--scene", required=True); a.set_defaults(fn=cmd_scene_text)
     a = sc.add_parser("add"); proj(a); a.add_argument("--label", required=True)
     a.add_argument("--text", default=""); a.set_defaults(fn=cmd_scene_add)
+    a = sc.add_parser("patch", help="按 unified diff 改一幕（--file 或 stdin）")
+    proj(a); a.add_argument("--scene", required=True)
+    a.add_argument("--file", default=""); a.add_argument("--stdin", action="store_true")
+    a.set_defaults(fn=cmd_scene_patch)
 
     s = sub.add_parser("line", help="按「幕内第几行」改，不重写全文")
     ln = s.add_subparsers(dest="line_cmd", required=True)
@@ -489,6 +641,7 @@ def _parser() -> argparse.ArgumentParser:
     a.set_defaults(fn=cmd_library_unpack)
     a = lb.add_parser("pack"); a.add_argument("--project", "-p", required=True)
     a.add_argument("--out", required=True); a.add_argument("--name", default="")
+    a.add_argument("--base", default="", help="可选的手机作品库；给了就只回传改动部分")
     a.set_defaults(fn=cmd_library_pack)
     return ap
 

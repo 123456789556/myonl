@@ -271,6 +271,118 @@
     return want + "_" + i;
   }
 
+  // ---------- P338：导入先认内容，再落库 ----------
+  // 以前只信 file.type / 后缀：`坏图.png`、`文本.mp3` 都能进库，等列表/预览才炸。
+  // 这里用文件头认一遍类型，再用浏览器真解一次（图片解码、音视频读 metadata）。
+  var EXT_KIND = { png: "image", jpg: "image", jpeg: "image", webp: "image",
+                   wav: "audio", ogg: "audio", mp3: "audio", m4a: "audio", aac: "audio",
+                   mp4: "video", webm: "video", mov: "video" };
+  function kindOfFile(f) {
+    var t = String((f && f.type) || "").toLowerCase();
+    if (t.indexOf("image/") === 0) return "image";
+    if (t.indexOf("audio/") === 0) return "audio";
+    if (t.indexOf("video/") === 0) return "video";
+    var ext = String((f && f.name) || "").split(".").pop().toLowerCase();
+    return EXT_KIND[ext] || "";
+  }
+  function headOfDataUrl(url, n) {
+    var comma = String(url).indexOf(",");
+    if (comma < 0) return "";
+    var body = String(url).slice(comma + 1);
+    var bin;
+    try { bin = atob(body.slice(0, 64)); } catch (e) { return ""; }
+    return bin.slice(0, n || 16);
+  }
+  function sniffKind(url) {
+    var h = headOfDataUrl(url, 16);
+    if (!h) return "";
+    function ch(i) { return h.charCodeAt(i) || 0; }
+    if (h.indexOf("\x89PNG") === 0 || h.indexOf("GIF8") === 0) return "image";
+    if (ch(0) === 0xFF && ch(1) === 0xD8) return "image";
+    if (h.indexOf("RIFF") === 0 && h.slice(8, 12) === "WEBP") return "image";
+    if (h.indexOf("RIFF") === 0 && h.slice(8, 12) === "WAVE") return "audio";
+    if (h.indexOf("OggS") === 0 || h.indexOf("ID3") === 0 || h.indexOf("fLaC") === 0) return "audio";
+    if (h.slice(4, 8) === "ftyp") return "video";   // mp4 / mov；m4a 也走这里，音视频互认
+    if (ch(0) === 0x1A && ch(1) === 0x45 && ch(2) === 0xDF && ch(3) === 0xA3) return "video";
+    if (h.indexOf("OTTO") === 0 ||
+        (ch(0) === 0 && ch(1) === 1 && ch(2) === 0 && ch(3) === 0)) return "font";
+    return "";
+  }
+  function sniffFits(declared, sniff) {
+    if (!sniff) return true;                       // 认不出来交给真解码兜底
+    if (declared === sniff) return true;
+    // mp4 容器同时能装音频/视频，扩展名说了算，别把 m4a 判成视频
+    var pair = { audio: 1, video: 1 };
+    return !!(pair[declared] && pair[sniff]);
+  }
+  function b64Bytes(url) {
+    var comma = String(url).indexOf(",");
+    if (comma < 0) return 0;
+    var body = String(url).slice(comma + 1);
+    var pad = body.slice(-2).split("=").length - 1;
+    return Math.max(0, Math.round(body.length * 3 / 4) - pad);
+  }
+  function mimeOfDataUrl(url) {
+    var m = /^data:([^;,]+)/i.exec(String(url));
+    return m ? m[1] : "";
+  }
+  function decodeImage(url, edge) {
+    if (window.MYONLThumb && window.MYONLThumb.inspect) {
+      return window.MYONLThumb.inspect(url, edge || 240);
+    }
+    return new Promise(function (res, rej) {
+      var img = new Image();
+      img.onload = function () {
+        var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+        if (!w || !h) { rej(new Error("这张图没有有效尺寸")); return; }
+        res({ thumb: null, width: w, height: h });
+      };
+      img.onerror = function () { rej(new Error("这张图读不出来")); };
+      img.src = url;
+    });
+  }
+  function mediaInfo(kind, url) {
+    return new Promise(function (res, rej) {
+      var el = document.createElement(kind === "audio" ? "audio" : "video");
+      var done = false, timer = null;
+      function finish(err, val) {
+        if (done) return; done = true;
+        if (timer) clearTimeout(timer);
+        el.onloadedmetadata = el.onerror = null;
+        try { el.src = ""; el.load(); } catch (e) {}
+        if (err) rej(err); else res(val);
+      }
+      timer = setTimeout(function () { finish(new Error("这段媒体 8 秒内没读出信息")); }, 8000);
+      el.preload = "metadata";
+      el.muted = true;
+      el.onloadedmetadata = function () {
+        finish(null, {
+          duration: isFinite(el.duration) ? Math.round(el.duration * 100) / 100 : null,
+          width: kind === "video" ? (el.videoWidth || null) : null,
+          height: kind === "video" ? (el.videoHeight || null) : null
+        });
+      };
+      el.onerror = function () {
+        finish(new Error(kind === "audio" ? "这段音频在这个设备上解不开" : "这段视频在这个设备上解不开"));
+      };
+      el.src = url;
+      try { el.load(); } catch (e) {}
+    });
+  }
+  function probeKind(kind, url) {
+    if (kind === "image") return decodeImage(url, 240);
+    if (kind === "audio" || kind === "video") return mediaInfo(kind, url);
+    return Promise.reject(new Error("只收图片、音频和视频"));
+  }
+  function guardKind(declared, url) {
+    var sniff = sniffKind(url);
+    if (!sniffFits(declared, sniff)) {
+      throw new Error("这个文件的内容像" + (sniff === "image" ? "图片" : sniff === "audio" ? "音频" :
+        sniff === "video" ? "视频" : "字体") + "，不是" +
+        (declared === "image" ? "图片" : declared === "audio" ? "音频" : "视频"));
+    }
+  }
+
   // 音频不压：mp3 / ogg / m4a 本来就是有损或用专门编码压过的，
   // 再转一道只有掉质量、不掉体积。原样转 dataURL 存着，成品里 base64 直接喂给 new Audio。
   function audioDataUrl(file) {
@@ -322,7 +434,7 @@
                 bin += String.fromCharCode.apply(null, u8.subarray(i, i + CH));
               }
               ac.close();
-              res("data:audio/webm;base64," + btoa(bin));
+              res({ dataUrl: "data:audio/webm;base64," + btoa(bin), duration: Math.round(buf.duration * 100) / 100 });
             });
           };
           src.onended = function () { try { rec.stop(); } catch (e) {} };
@@ -365,7 +477,9 @@
           var tw = 240, th = Math.max(1, Math.round(h * tw / w));
           var c = document.createElement("canvas"); c.width = tw; c.height = th;
           c.getContext("2d").drawImage(v, 0, 0, tw, th);
-          done(c.toDataURL("image/jpeg", 0.72));
+          done({ thumb: c.toDataURL("image/jpeg", 0.72),
+                 width: v.videoWidth || null, height: v.videoHeight || null,
+                 duration: isFinite(v.duration) ? Math.round(v.duration * 100) / 100 : null });
         } catch (e) { done(null); }
       };
       v.onerror = function () { done(null); };
@@ -373,15 +487,28 @@
     });
   }
 
+  // P340：素材内容版本号。试玩成品缓存靠它判断「素材有没有变」；
+  // 只改名字索引不会让旧图被当成新图。
+  var assetsRev = 0;
+  function bumpAssets() { assetsRev++; }
+
   // 落库一条素材：起不重名的名字、写名字索引 / 类型索引、存进 IndexedDB。
   // add()（选文件、拖进来）和 importShared()（别的 App 分享进来）共用这一套，
   // 避免两条链路对重名、类型、落库的处理出现分叉。
-  function persistAsset(wantName, kind, dataUrl, taken, kinds, thumb) {
+  function persistAsset(wantName, kind, dataUrl, taken, kinds, thumb, meta) {
     var name = uniqueName(wantName, taken);
+    meta = meta || {};
+    meta.bytes = meta.bytes != null ? meta.bytes : b64Bytes(dataUrl);
+    meta.mime = meta.mime || mimeOfDataUrl(dataUrl);
+    meta.width = meta.width != null ? meta.width : null;
+    meta.height = meta.height != null ? meta.height : null;
+    meta.duration = meta.duration != null ? meta.duration : null;
+    meta.added_at = meta.added_at || Date.now();
+    meta.source = "copied";       // 收进本机素材库；删相册原图不影响作品
     // 先把素材体写进 IndexedDB，成功后才写名字 / 类型索引；顺序反过来，
     // put 失败就会在索引里留下幽灵名字——列表看得见、素材体取不到。
     return dbRun("readwrite", function (st) {
-      return st.put({ dataUrl: dataUrl, kind: kind, thumb: thumb || null }, name);
+      return st.put({ dataUrl: dataUrl, kind: kind, thumb: thumb || null, meta: meta }, name);
     }).then(function () {
       taken.push(name);
       kinds[name] = kind;
@@ -392,6 +519,7 @@
         return dbRun("readwrite", function (st) { return st.delete(name); })
           .then(function () { throw new Error("素材索引写不进本机存储"); });
       }
+      bumpAssets();
       return name;
     }).catch(function (e) {
       // DB 写失败（或上面回滚路径）：把内存里刚推的名字撤掉，别让脏名字卡住下次重选
@@ -472,6 +600,7 @@
 
   window.MYONLAssets = {
     list: function () { return idxRead(); },
+    revision: function () { return assetsRev; },
     kindOf: kindOf,
     // 加一组文件，返回真的加进去的名字（重名会自动加 _2）
     // 图片：原图原样存（画质不丢），另存一张 240 边小图给列表显示；音频 / 视频原样存；其它类型不收
@@ -482,45 +611,60 @@
       var added = [];
       return list.reduce(function (chain, f) {
         return chain.then(function () {
-          var t = String(f.type || "");
-          var isImg = /^image\//i.test(t);
-          var isAud = /^audio\//i.test(t);
-          var isVid = /^video\//i.test(t);
-          if (!isImg && !isAud && !isVid) {
+          var kind = kindOfFile(f);
+          if (!kind) {
             // 跳过也要回一次，否则多选里混进一个不收的类型，进度条就永远卡在"导入中"
             if (onEach) onEach(null, added.length, list.length, new Error("只收图片、音频和视频"));
             return null;
           }
-          if (isVid && (f.size || 0) > MAX_BYTES) {
+          if (kind === "video" && (f.size || 0) > MAX_BYTES) {
             var bigErr = new Error("这段视频超过 24 MB，先在手机里剪短或压一下再导");
             if (onEach) onEach(null, added.length, list.length, bigErr);
             return null;
           }
-          var step = isImg
-            ? readDataUrl(f).then(function (u) {
-                // 原图原样存；另出一张 240 边的小图，只给素材列表显示用
-                var t = window.MYONLThumb
-                  ? window.MYONLThumb.fromDataUrl(u, 240).catch(function () { return null; })
-                  : Promise.resolve(null);
-                return t.then(function (th) { return { dataUrl: u, kind: "image", thumb: th }; });
-              })
-            : isVid
-              ? videoDataUrl(f).then(function (u) {
-                  return videoThumb(f).then(function (th) { return { dataUrl: u, kind: "video", thumb: th }; });
-                })
-              : (looksLikeWav(f)
-                // WAV 先转，转不了就算了——退回原样存，别让导入失败
-                ? wavToOpus(f)
-                    .then(function (u) { return { dataUrl: u, kind: "audio" }; })
-                    .catch(function () {
-                      return audioDataUrl(f).then(function (u) {
-                        if (onEach) onEach(null, added.length, list.length, new Error("这段 WAV 没能转小，原样存了（成品会很大）"));
-                        return { dataUrl: u, kind: "audio" };
-                      });
-                    })
-                : audioDataUrl(f).then(function (u) { return { dataUrl: u, kind: "audio" }; }));
+          var step;
+          if (kind === "image") {
+            step = readDataUrl(f).then(function (u) {
+              guardKind("image", u);
+              // decodeImage 顺手出 240 边小图；解不开直接拒，不再「先存进去再说」
+              return decodeImage(u, 240).then(function (r) {
+                return { dataUrl: u, kind: "image", thumb: r.thumb,
+                         meta: { width: r.width, height: r.height } };
+              });
+            });
+          } else if (kind === "video") {
+            step = videoDataUrl(f).then(function (u) {
+              guardKind("video", u);
+              // 原片原样存，另抽一帧；抽不出说明这段视频真解不开，拒掉
+              return videoThumb(f).then(function (r) {
+                if (!r) throw new Error("这段视频在这个设备上解不开");
+                return { dataUrl: u, kind: "video", thumb: r.thumb,
+                         meta: { width: r.width, height: r.height, duration: r.duration } };
+              });
+            });
+          } else if (looksLikeWav(f)) {
+            // WAV 先转；转不了退回原样，但退回后仍要真解一次，解不开才拒
+            step = wavToOpus(f).then(function (r) {
+              return { dataUrl: r.dataUrl, kind: "audio", meta: { duration: r.duration } };
+            }).catch(function () {
+              return audioDataUrl(f).then(function (u) {
+                guardKind("audio", u);
+                return mediaInfo("audio", u).then(function (m) {
+                  if (onEach) onEach(null, added.length, list.length, new Error("这段 WAV 没能转小，原样存了（成品会很大）"));
+                  return { dataUrl: u, kind: "audio", meta: { duration: m.duration } };
+                });
+              });
+            });
+          } else {
+            step = audioDataUrl(f).then(function (u) {
+              guardKind("audio", u);
+              return mediaInfo("audio", u).then(function (m) {
+                return { dataUrl: u, kind: "audio", meta: { duration: m.duration } };
+              });
+            });
+          }
           return step.then(function (r) {
-            return persistAsset(baseName(f), r.kind, r.dataUrl, taken, kinds, r.thumb).then(function (name) {
+            return persistAsset(baseName(f), r.kind, r.dataUrl, taken, kinds, r.thumb, r.meta).then(function (name) {
               added.push(name);
               if (onEach) onEach(name, added.length, list.length);
             });
@@ -532,6 +676,35 @@
     },
     get: function (name) {
       return dbRun("readonly", function (st) { return st.get(name); });
+    },
+    // P338：素材卡详情。只回摘要，不把 dataURL 丢给 UI（大图会把内存再翻一倍）。
+    // 老素材没存过 meta：大小按 base64 长度估算，尺寸/时间标 null，不假装有。
+    info: function (name) {
+      return dbRun("readonly", function (st) { return st.get(name); }).then(function (v) {
+        if (!v) return null;
+        var m = v.meta || {};
+        return {
+          name: name, kind: v.kind || kindOf(name) || "image",
+          bytes: m.bytes != null ? m.bytes : b64Bytes(v.dataUrl || ""),
+          width: m.width != null ? m.width : null,
+          height: m.height != null ? m.height : null,
+          duration: m.duration != null ? m.duration : null,
+          added_at: m.added_at || null,
+          mime: m.mime || mimeOfDataUrl(v.dataUrl || ""),
+          source: m.source || "library",
+          note: m.note || "",
+          has_thumb: !!v.thumb
+        };
+      });
+    },
+    // 备注只属于作者，不参与打包；只写 meta，不碰 dataUrl，也不让试玩缓存失效
+    setNote: function (name, note) {
+      return dbRun("readonly", function (st) { return st.get(name); }).then(function (v) {
+        if (!v) throw new Error("这条素材的记录找不到了");
+        v.meta = v.meta || {};
+        v.meta.note = String(note == null ? "" : note).trim().slice(0, 60);
+        return dbRun("readwrite", function (st) { return st.put(v, name); });
+      });
     },
     // 列表用的小图：老素材没存过缩略图就退回原图，别因为缺一张就显示空白
     thumbOf: function (name) {
@@ -545,6 +718,7 @@
       return dbRun("readwrite", function (st) { return st.delete(name); }).then(function () {
         idxWrite(idxRead().filter(function (n) { return n !== name; }));
         var k = kindRead(); delete k[name]; kindWrite(k);
+        bumpAssets();
       });
     },
     // 导出用：{名字: dataURL}，一次全取（图片 / 音频合在一起，调用方自己分）
@@ -564,11 +738,12 @@
     allSplit: function () {
       var names = idxRead();
       var kinds = kindRead();
-      var out = { assets: {}, audio: {}, movies: {} };
+      var out = { assets: {}, audio: {}, movies: {}, meta: {} };
       return names.reduce(function (chain, n) {
         return chain.then(function () {
           return dbRun("readonly", function (st) { return st.get(n); }).then(function (v) {
             if (!v || !v.dataUrl) return;
+            if (v.meta) out.meta[n] = v.meta;
             if (kinds[n] === "audio") out.audio[n] = v.dataUrl;
             else if (kinds[n] === "video") {
               out.assets[n] = v.dataUrl;
@@ -631,26 +806,30 @@
     // 恢复备份用：**按原名写回，不再压缩、不改名**。
     // 名字就是剧本里 @bg / @音乐 后面那个词，改名等于把整部作品的图全变成缺图——
     // 所以这里绝不能走 add()（它会 uniqueName + 重新压一遍）。
-    restore: function (map, kinds) {
+    restore: function (map, kinds, metas) {
       var names = idxRead();
       var kd = kindRead();
       var list = Object.keys(map || {});
       var changed = false;
       var failed = [];
+      var okCount = 0;
       return list.reduce(function (chain, n) {
         return chain.then(function () {
           var k = (kinds && kinds[n]) || "image";
+          var m = (metas && metas[n]) ? metas[n] : null;
           return dbRun("readwrite", function (st) {
-            return st.put({ dataUrl: map[n], kind: k }, n);
+            return st.put({ dataUrl: map[n], kind: k, meta: m }, n);
           }).then(function () {
             // 落库成功才进索引：失败的名字不进，避免索引项指向缺素材体
             if (names.indexOf(n) < 0) { names.push(n); changed = true; }
             kd[n] = k;
+            okCount++;
           }).catch(function () {
             failed.push(n);
           });
         });
       }, Promise.resolve()).then(function () {
+        if (okCount) bumpAssets();
         if (!failed.length) {
           if (changed) idxWrite(names);
           kindWrite(kd);
@@ -842,12 +1021,12 @@
     if (t) item.title = t;
     // P326：手机选进来的单个 html 直接内联存进工程 config；成品用 srcdoc 演，不依赖文件路径。
     var html = String(d.html || "");
+    if (html && Object.keys(m).reduce(function (n, k) { return n + (m[k].html ? new Blob([m[k].html]).size : 0); }, 0) + new Blob([html]).size > 2097152) return jsonRes({ ok: false, message: "这个小游戏让内联总量超过 2 MB，先精简或改外链" }, 400);
     if (html) item.html = html;
     m[name] = item;
     mgSave(p, m);
     return jsonRes({ ok: true, list: mgRows() });
   };
-
   ROUTES["GET /api/home"] = function () {
     var lib = readLib();    var rows = lib.projects.map(function (p) {
       return {
@@ -901,11 +1080,13 @@
     var ext = (fname.split(".").pop() || "").toLowerCase();
     var mime = cat === "audio"
       ? ({ wav: "audio/wav", mp3: "audio/mpeg", ogg: "audio/ogg" }[ext] || "audio/mpeg")
-      : ({ png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp" }[ext] || "image/png");
+      : cat === "movies"
+        ? ({ mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime" }[ext] || "video/mp4")
+        : ({ png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp" }[ext] || "image/png");
     var url = "data:" + mime + ";base64," + b64;
     var stem = fname.replace(/\.[^.]+$/, "").slice(0, 40) || "素材";
     var taken = idxRead(), kinds = kindRead();
-    var kind = cat === "audio" ? "audio" : "image";
+    var kind = cat === "audio" ? "audio" : cat === "movies" ? "video" : "image";
     var existed = taken.indexOf(stem) >= 0;
     var pre = Promise.resolve();
     if (b.overwrite && existed) {
@@ -913,11 +1094,15 @@
         taken.splice(taken.indexOf(stem), 1); delete kinds[stem];
       });
     }
-    var th = kind === "image" && window.MYONLThumb
-      ? window.MYONLThumb.fromDataUrl(url, 240).catch(function () { return null; })
-      : Promise.resolve(null);
-    return Promise.all([pre, th]).then(function (r) {
-      return persistAsset(stem, kind, url, taken, kinds, r[1]);
+    // P338：/api/import 原来绕过 add()，只信后缀；这里补上同一次真解码，
+    // 图片出缩略图 + 尺寸，音视频读 metadata，坏文件不落库。
+    var th = pre.then(function () {
+      guardKind(kind, url);
+      return probeKind(kind, url);
+    });
+    return th.then(function (r) {
+      var meta = { width: r.width, height: r.height, duration: r.duration };
+      return persistAsset(stem, kind, url, taken, kinds, r.thumb, meta);
     }).then(function (name) {
       return jsonRes({
         ok: true, name: name, path: name,
@@ -925,7 +1110,8 @@
         renamed_from: name !== stem ? stem : undefined
       });
     }).catch(function (e) {
-      return jsonRes({ ok: false, message: String((e && e.message) || e) }, 500);
+      var msg = String((e && e.message) || e);
+      return jsonRes({ ok: false, message: msg }, /存储|DB/.test(msg) ? 500 : 400);
     });
   };
 
@@ -1017,6 +1203,24 @@
     return jsonRes({ ok: true, assets: {
       images: imgs, videos: vids, anims: [], audio: auds, fonts: []
     } });
+  };
+
+  ROUTES["GET /api/assets/meta"] = function (input) {
+    var cat = queryOf(input).category || "images";
+    var kinds = kindRead();
+    var names = idxRead().filter(function (n) {
+      var k = kinds[n] || "image";
+      if (cat === "audio") return k === "audio";
+      if (cat === "videos" || cat === "movies") return k === "video";
+      if (cat === "fonts") return false;
+      return k !== "audio" && k !== "video";
+    });
+    return Promise.all(names.map(function (n) { return window.MYONLAssets.info(n); }))
+      .then(function (rows) {
+        var meta = {};
+        rows.forEach(function (r) { if (r) meta[r.name] = r; });
+        return jsonRes({ ok: true, category: cat, meta: meta });
+      });
   };
 
   ROUTES["GET /api/characters"] = function () {
@@ -1219,6 +1423,7 @@
       var assets = (s && s.assets) || {};
       var audio = (s && s.audio) || {};
       var movies = (s && s.movies) || {};
+      var meta = (s && s.meta) || {};
       // 视频在 allSplit 里同时留在 assets（播放器只认名字）；备份不存两遍，摘到 movies 桶，
       // 类型单独记进 kinds。以前导出只带 assets+audio，导入又把 assets 一律标成图 ——
       // 带 mp4 的作品换机恢复后视频全变回图片，播放器按图处理，等于假备份。
@@ -1232,9 +1437,14 @@
       var out = {
         myonl: "lib", v: 3,
         projects: bag.projects || [], current: bag.current || "",
-        assets: assets, audio: audio, movies: movies, kinds: kinds
+        assets: assets, audio: audio, movies: movies, kinds: kinds, meta: meta
       };
       download(JSON.stringify(out, null, 1), "myonl-作品库.json");
+      try {
+        localStorage.setItem("myonl:backup:last:v1", JSON.stringify({
+          at: Date.now(), projects: out.projects.length, images: ni, audio: nu, videos: nv
+        }));
+      } catch (eBackup) { /* 配额/隐私模式：记不住时间不影响备份文件本身 */ }
       var parts = [out.projects.length + " 个作品"];
       if (ni) parts.push(ni + " 张图");
       if (nv) parts.push(nv + " 段视频");
@@ -1274,6 +1484,8 @@
   }
   /** 二进制下载（APK 用）。文本那条走 UTF-8 编码，二进制不能那么转。 */
   function downloadBinary(bytes, filename, mime) {
+    // 先走流式桥：成品多大都不在 JS/Java 里堆整份 base64。
+    if (window.MYONLStreamSave && window.MYONLStreamSave.saveBytes(bytes, filename, mime)) return;
     var bin = "", CH = 4096;
     for (var i = 0; i < bytes.length; i += CH) {
       bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
@@ -1289,12 +1501,8 @@
         return;
       } catch (e) { /* 桥坏了再往下退 */ }
     }
-    var blob = new Blob([bytes], { type: mime });
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    a.click();
+    var blob = new Blob([bytes], { type: mime }); var url = URL.createObjectURL(blob);
+    var a = document.createElement("a"); a.href = url; a.download = filename; a.click();
     setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
   }
 
@@ -1386,30 +1594,49 @@
 
   /** P201：把当前作品编成一份成品 HTML，不落盘。
    *  试玩层与「导出网页版」共用这一条 —— 试玩跑的必须就是导出的那份，不能是第二套实现，
-   *  否则「试玩通过、导出翻车」这类事永远查不清。 */
-  function buildPackHtml(p) {
+   *  否则「试玩通过、导出翻车」这类事永远查不清。
+   *  P340：剧本、素材、设置、方向都没变时，连着点几次试玩不重编，直接复用上一份。 */
+  var packCache = null;
+  function buildPackHtml(p, opts) {
     if (!window.MYONLPack || !window.MYONLParser) return Promise.reject(new Error("打包器没加载，刷新一下"));
+    var noHtml = !!(opts && opts.noHtml);
+    var scriptText, cfg, orient, cacheKey;
+    try {
+      scriptText = p.text;
+      if (window.MYONLFiles) scriptText = window.MYONLFiles.rootText(p);
+      cfg = mgConfig(); orient = readOrient();
+      cacheKey = noHtml ? "" : [p.name || "", scriptText, orient,
+        JSON.stringify(cfg || {}), window.MYONLAssets ? window.MYONLAssets.revision() : -1].join("\u0001");
+    } catch (e) { return Promise.reject(e); }
+    if (!noHtml && packCache && packCache.key === cacheKey) return Promise.resolve(packCache.r);
     var assetsP = (window.MYONLAssets ? window.MYONLAssets.allSplit()
                                       : Promise.resolve({ assets: {}, audio: {} }));
     return Promise.all([playerSources(), assetsP]).then(function (both) {
       var src = both[0], sp = both[1] || {};
       var assets = sp.assets || {}, audio = sp.audio || {}, moviesPack = moviesOf(sp, assets);
-      var scriptText = p.text;
-      if (window.MYONLFiles) scriptText = window.MYONLFiles.rootText(p);
       var r = window.MYONLPack.buildPack({
         title: p.name, scriptText: scriptText, assets: assets, audio: audio,
-        videos: {}, movies: moviesPack, config: mgConfig(), orientation: readOrient(),
+        videos: {}, movies: moviesPack, config: mgConfig(), orientation: orient,
       });
       if (!r.ok) { var err = new Error(r.error.message || "剧本有问题"); err.line = r.error.line; throw err; }
-      return {
-        html: window.MYONLPack.renderSingle(r.pack, src), mb: r.fileMb || 0, bytes: r.bytes || 0,
+      var out = {
+        html: noHtml ? "" : window.MYONLPack.renderSingle(r.pack, src), pack: r.pack, playerSrc: src,
+        mb: r.fileMb || 0, bytes: r.bytes || 0,
         warn: r.fileWarning || "", warnLevel: r.fileWarningLevel || "",
         images: Object.keys(assets).length, audio: Object.keys(audio).length, movies: Object.keys(moviesPack).length,
         minigames: Object.keys(mgOf(p)).length,
       };
+      if (!noHtml) {
+        // 只留 html 和体积摘要；pack 里带着整份素材，留着它等于把内存翻倍
+        var keep = {};
+        for (var k in out) keep[k] = out[k];
+        keep.pack = null;
+        packCache = { key: cacheKey, r: keep };
+      }
+      return out;
     });
   }
-  window.__myonlBuildPackHtml = function () { return buildPackHtml(curProject()); };
+  window.__myonlBuildPackHtml = function (opts) { return buildPackHtml(curProject(), opts); }; window.__myonlDownloadBinary = downloadBinary;
 
   window.__myonlExportPack = function () {
     var p = curProject();
@@ -1436,29 +1663,53 @@
   // 调用方必须等它 —— 素材没铺完就 reload，等于恢复了一半。
   window.__myonlImportLib = function (json) {
     var lib;
+    var delta = false;
     try {
       lib = typeof json === "string" ? JSON.parse(json) : json;
-      if (!lib || !lib.projects || !lib.projects.length) throw new Error("这份文件里没有作品");
-      writeLib({ projects: lib.projects, current: lib.current || "" });
+      delta = !!lib && lib.myonl === "lib-delta";
+      var incoming = (lib && lib.projects) || [];
+      if (!delta && !incoming.length) throw new Error("这份文件里没有作品");
+      if (delta && !incoming.length) {
+        toast("增量包没有改动");
+        return Promise.resolve(true);
+      }
+      if (delta) {
+        // 增量只回传改过的作品：按名字合并，库里其他作品必须原样保留。
+        var old = readLib() || { projects: [] };
+        var merged = (old.projects || []).slice();
+        incoming.forEach(function (p) {
+          var hit = -1;
+          for (var i = 0; i < merged.length; i++) {
+            if (merged[i] && merged[i].name === p.name) { hit = i; break; }
+          }
+          if (hit >= 0) merged[hit] = Object.assign({}, merged[hit], p);
+          else merged.push(p);
+        });
+        writeLib({ projects: merged, current: lib.current || old.current || "" });
+      } else {
+        writeLib({ projects: incoming, current: lib.current || "" });
+      }
     } catch (e) {
       toast("导入失败：" + (e.message || e), true);
       return Promise.resolve(false);
     }
-    var n = lib.projects.length;
+    var n = (lib.projects || []).length;
+    if (delta) n = ((readLib() || {}).projects || []).length;
     var assets = (lib.assets && typeof lib.assets === "object") ? lib.assets : {};
     var audio = (lib.audio && typeof lib.audio === "object") ? lib.audio : {};
     var movies = (lib.movies && typeof lib.movies === "object") ? lib.movies : {};
     var kindsIn = (lib.kinds && typeof lib.kinds === "object") ? lib.kinds : null;
+    var metas = (lib.meta && typeof lib.meta === "object") ? lib.meta : null;
     // 旧格式（v1/v2）只有 assets+audio，没有类型索引：assets 按图、audio 按音频还原。
     // 旧文件里混进去的视频当时就被标成了图，救不回来；提示必须说实话，不能假装视频回来了。
     var legacy = !kindsIn && !Object.keys(movies).length;
     var na = Object.keys(assets).length, nu = Object.keys(audio).length, nv = Object.keys(movies).length;
     if (!na && !nu && !nv) {
-      toast("已导入 " + n + " 个作品（这份备份里没有素材）");
+      toast((delta ? "已合并增量：" : "已导入 ") + n + " 个作品（这份文件里没有素材）");
       return Promise.resolve(true);
     }
     if (!window.MYONLAssets || !window.MYONLAssets.restore) {
-      toast("已导入 " + n + " 个作品；素材这条链路没加载，图和声音要重新放", true);
+      toast((delta ? "已合并增量：" : "已导入 ") + n + " 个作品；素材这条链路没加载，图和声音要重新放", true);
       return Promise.resolve(false);
     }
     var all = {};
@@ -1474,7 +1725,7 @@
       var kind = kindsIn && (kindsIn[k] === "audio" || kindsIn[k] === "video") ? kindsIn[k] : "image";
       put(k, assets[k], kind);
     });
-    return window.MYONLAssets.restore(all, kinds).then(function (r) {
+    return window.MYONLAssets.restore(all, kinds, metas).then(function (r) {
       var failed = (r && r.fail) || [];
       var okCount = (r && typeof r.ok === "number") ? r.ok : Object.keys(all).length;
       if (failed.length) {
@@ -1487,7 +1738,7 @@
       }
       var parts = [n + " 个作品", okCount + " 个素材（原名放回）"];
       if (legacy) parts.push("旧格式备份：视频类型没带走，若有视频会按图片还原");
-      toast("已导入 " + parts.join("、"), legacy);
+      toast((delta ? "已合并增量：" : "已导入 ") + parts.join("、"), legacy);
       return true;
     }).catch(function (e) {
       // 整条链路抛错也算失败：不能再 return true 让调用方照常刷新
@@ -1531,6 +1782,7 @@
       .catch(function () { sizeLine.textContent = ""; });
 
     [["⬇ 网页版 HTML", "浏览器打开就能玩", function () { window.__myonlExportPack(); }, 1],
+     ["⬇ 网页版 ZIP", "大素材走这条，素材放旁边", function () { window.MYONLWebZip.export(); }, 1],
      ["⬇ 安装包 APK", "装到手机像 App", function () { window.__myonlExportApk(); }, 1],
      ["↺ 版本历史", "改坏了能退回", function () { if (window.MYONLSnapshotsUI) window.MYONLSnapshotsUI.open(); }, 0],
      ["⬇ 项目备份 .gal", "换设备接着改", function () { window.__myonlExportGal(); }, 0],

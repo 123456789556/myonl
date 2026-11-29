@@ -6,17 +6,22 @@
  *
  * 所以存两份：原图（导出用）+ 240 边的缩略图（列表用）。
  * 缩略图丢了也没关系，取不到就退回原图。
+ *
+ * P338：`inspect` 与缩略图共用同一次解码，顺手把原图尺寸带回来——
+ * 导入时能解不开就拒，素材卡也能写「1920×1080」，不用再解第二遍。
  */
 (function () {
   "use strict";
   var EDGE = 240;
 
-  function fromDataUrl(url, edge) {
+  function inspect(url, edge) {
     return new Promise(function (res, rej) {
       var img = new Image();
       img.onload = function () {
-        var w = img.naturalWidth || img.width;
-        var h = img.naturalHeight || img.height;
+        var ow = img.naturalWidth || img.width;
+        var oh = img.naturalHeight || img.height;
+        if (!ow || !oh) { rej(new Error("这张图没有有效尺寸")); return; }
+        var w = ow, h = oh;
         var m = Math.max(w, h), e = edge || EDGE;
         if (m > e) { var k = e / m; w = Math.round(w * k); h = Math.round(h * k); }
         var cv = document.createElement("canvas");
@@ -27,12 +32,17 @@
         if (!isPng) { cx.fillStyle = "#000"; cx.fillRect(0, 0, w, h); }
         if ("imageSmoothingQuality" in cx) cx.imageSmoothingQuality = "high";
         cx.drawImage(img, 0, 0, w, h);
-        res(isPng ? cv.toDataURL("image/png") : cv.toDataURL("image/jpeg", 0.72));
+        res({ thumb: isPng ? cv.toDataURL("image/png") : cv.toDataURL("image/jpeg", 0.72),
+              width: ow, height: oh });
       };
       img.onerror = function () { rej(new Error("这张图读不出来")); };
       img.src = url;
     });
   }
 
-  window.MYONLThumb = { EDGE: EDGE, fromDataUrl: fromDataUrl };
+  function fromDataUrl(url, edge) {
+    return inspect(url, edge).then(function (r) { return r.thumb; });
+  }
+
+  window.MYONLThumb = { EDGE: EDGE, fromDataUrl: fromDataUrl, inspect: inspect };
 })();

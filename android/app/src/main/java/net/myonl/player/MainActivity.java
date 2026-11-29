@@ -38,7 +38,18 @@ public class MainActivity extends Activity {
     // WebView 不处理 <a download> + blob：点了什么都不会发生，而网页那边还会提示「已导出」。
     // 所以开一条桥：JS 把内容转成 base64 递过来，这里走系统「保存到」（SAF），用户选位置，真落地。
     private static final int REQ_SAVE = 1001;
+    private static final int REQ_SAVE_STREAM = 1003;
     private String pendingName, pendingMime, pendingB64;
+    private String pendingStreamName, pendingStreamMime;
+    private java.io.File pendingStreamFile;
+
+    // 流式导出：JS 分片送进来，Java 直接写 cache 临时文件，用户选完目标再拷贝。
+    // 不再要求整份 base64 一次性过桥 —— 峰值只跟单分片有关，不跟成品大小有关。
+    private java.io.OutputStream streamOut;
+    private java.io.File streamFile;
+    private String streamName, streamMime;
+    private long streamBytes;
+    private static final int MAX_STREAM_CHUNK_B64 = 16 * 1024 * 1024;
 
     // 一次导出能塞多大。
     // base64 字符串本身占一份，decode 出来的 byte[] 又占一份 —— 峰值约两倍。
@@ -75,9 +86,104 @@ public class MainActivity extends Activity {
             });
         }
 
+        // ---- 流式保存：给手机端 zip / 大成品用 ----
+        // 顺序：begin → append（可多次）→ finish；中途失败调 abort。
+        // 数据先落 cache 临时文件，finish 才弹系统保存窗口，用户选完再拷贝。
+        @android.webkit.JavascriptInterface
+        public synchronized String begin(String filename, String mime) {
+            abort();
+            try {
+                java.io.File dir = new java.io.File(getCacheDir(), "stream-save");
+                if (!dir.exists() && !dir.mkdirs()) return "err:建不了临时目录";
+                streamFile = new java.io.File(dir, "export-" + System.nanoTime() + ".bin");
+                streamOut = new java.io.BufferedOutputStream(
+                        new java.io.FileOutputStream(streamFile), 1024 * 1024);
+                streamName = filename == null || filename.isEmpty() ? "myonl-export" : filename;
+                streamMime = mime == null || mime.isEmpty() ? "application/octet-stream" : mime;
+                streamBytes = 0;
+                return "ok";
+            } catch (Throwable t) {
+                abort();
+                return "err:" + (t.getMessage() == null ? "开不了临时文件" : t.getMessage());
+            }
+        }
+
+        @android.webkit.JavascriptInterface
+        public synchronized String append(String base64) {
+            if (streamOut == null) return "err:没有开始导出";
+            if (base64 == null || base64.isEmpty()) return "err:空分片";
+            if (base64.length() > MAX_STREAM_CHUNK_B64) return "err:分片太大";
+            try {
+                byte[] chunk = android.util.Base64.decode(base64, android.util.Base64.DEFAULT);
+                streamOut.write(chunk);
+                streamBytes += chunk.length;
+                return "ok";
+            } catch (Throwable t) {
+                abort();
+                return "err:" + (t.getMessage() == null ? "写临时文件失败" : t.getMessage());
+            }
+        }
+
+        @android.webkit.JavascriptInterface
+        public synchronized String finish() {
+            if (streamOut == null || streamFile == null) return "err:没有开始导出";
+            try {
+                streamOut.flush();
+                streamOut.close();
+            } catch (Throwable t) {
+                abort();
+                return "err:收尾失败";
+            }
+            streamOut = null;
+            pendingStreamName = streamName;
+            pendingStreamMime = streamMime;
+            pendingStreamFile = streamFile;
+            streamFile = null;
+            runOnUiThread(() -> {
+                try {
+                    android.content.Intent i = new android.content.Intent(
+                            android.content.Intent.ACTION_CREATE_DOCUMENT);
+                    i.addCategory(android.content.Intent.CATEGORY_OPENABLE);
+                    i.setType(pendingStreamMime);
+                    i.putExtra(android.content.Intent.EXTRA_TITLE, pendingStreamName);
+                    startActivityForResult(i, REQ_SAVE_STREAM);
+                } catch (Throwable t) {
+                    deletePendingStream();
+                    say("打不开系统的保存窗口");
+                }
+            });
+            return "ok";
+        }
+
+        @android.webkit.JavascriptInterface
+        public synchronized void abort() {
+            if (streamOut != null) {
+                try { streamOut.close(); } catch (Throwable ignored) { }
+                streamOut = null;
+            }
+            if (streamFile != null) {
+                try { streamFile.delete(); } catch (Throwable ignored) { }
+                streamFile = null;
+            }
+            streamBytes = 0;
+        }
+
+        @android.webkit.JavascriptInterface
+        public synchronized long bytes() {
+            return streamBytes;
+        }
+
         @android.webkit.JavascriptInterface
         public String platform() {
             return "android";
+        }
+
+        // P336：标题页「退出」走这条；网页侧 window.close() 在 WebView 里不生效。
+        @android.webkit.JavascriptInterface
+        public void exit() {
+            runOnUiThread(new Runnable() {
+                @Override public void run() { finish(); }
+            });
         }
 
         // P136：导出落地后直接「发给朋友」。WebView 没有系统分享面板，只能由 Java 走
@@ -121,6 +227,14 @@ public class MainActivity extends Activity {
                 }
             });
         }
+    }
+
+    private void deletePendingStream() {
+        java.io.File f = pendingStreamFile;
+        pendingStreamFile = null;
+        try {
+            if (f != null) f.delete();
+        } catch (Throwable ignored) { }
     }
 
     private void say(String msg) {
@@ -184,6 +298,36 @@ public class MainActivity extends Activity {
             pendingPick = null;
             if (cb != null) cb.onReceiveValue(out);
             if (out == null) say("没有选文件");
+            return;
+        }
+        if (req == REQ_SAVE_STREAM) {
+            java.io.File src = pendingStreamFile;
+            String name = pendingStreamName;
+            pendingStreamName = null;
+            pendingStreamMime = null;
+            pendingStreamFile = null;
+            if (res != RESULT_OK || data == null || data.getData() == null) {
+                if (src != null) src.delete();
+                say("没有保存");
+                return;
+            }
+            if (src == null || !src.isFile()) {
+                say("临时文件没了，重新导出一次");
+                return;
+            }
+            try (java.io.InputStream in = new java.io.FileInputStream(src);
+                 java.io.OutputStream out = getContentResolver().openOutputStream(data.getData())) {
+                if (out == null) { say("写不进去"); return; }
+                byte[] buf = new byte[1024 * 1024];
+                int n;
+                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                out.flush();
+                say("已保存到手机：" + name);
+            } catch (Throwable t) {
+                say("写入失败：" + t.getMessage());
+            } finally {
+                try { src.delete(); } catch (Throwable ignored) { }
+            }
             return;
         }
         if (req != REQ_SAVE) return;

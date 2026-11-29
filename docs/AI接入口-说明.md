@@ -1,4 +1,4 @@
-# AI 接入口 · 说明（P306）
+# AI 接入口 · 说明（P306 / P337）
 
 ## 一句话
 
@@ -26,11 +26,11 @@ Workbuddy 的 API 与界面我没有查过，本文不引用它的具体设计�
 
 ```
 myonl_cli.py inspect                    工程摘要
-             scene list|text|add        幕
+             scene list|text|add|patch  幕；patch 收 unified diff
              line list|set|insert|delete 按「幕 + 幕内第几行」改
-             check                      只体检打包，不产出
+             check                      只体检打包，不产出；带 suggestions
              build --web|--single       导出
-             library list|unpack|pack   手机作品库搬运
+             library list|unpack|pack   手机作品库搬运；pack --base 只回传增量
 ```
 
 ## token 怎么省的（实测数字）
@@ -81,14 +81,23 @@ library pack --project 某目录 --out 新作品库.json
 - **没做**：手机内的 AI 面板。理由同上：要么接我们的付费 API，要么让用户自己填 Key，
   两条都不划算。
 
-## 以后要加什么（按价值排）
+## P337：后续扩展已落地
 
-1. **MCP 薄壳**：把现有命令包成 MCP server，Claude / Cursor 之类直接当工具调用，不用学命令行。
-   底层还是这个 CLI，不新增第二套真源。
-2. **`check` 的修复建议**：现在只报 `missing`/`unsupported`，可以补「这句 @bg 找不到图，
-   最近的名字是 X」。
-3. **diff 式改稿**：`scene patch --scene X --stdin` 收一段 unified diff，比逐行调用省往返。
-4. **作品库增量**：现在 `pack` 整包重编，素材多时 JSON 会大；以后可只回传改过的作品。
+- **MCP 薄壳**：`tools/myonl_mcp.py`，stdio JSON-RPC，工具名 `myonl_inspect / scene_patch / line_set / check / library_pack ...`；
+  底层仍调 `myonl_cli.py`，不新增第二套真源。
+- **`check` 修复建议**：返回 `suggestions`，每条带 `scene`、`line`、`need`、`closest`（工程里最近的文件名）和 `hint`。
+  不再只报“缺素材”，AI 可以直接知道该放哪、现有最像的是什么。
+- **diff 式改稿**：`scene patch --scene X --file patch.diff`（或 stdin）收 unified diff；
+  行号按幕内正文算，支持多 hunk，冲突返回 `PATCH_CONFLICT` 并给出 expected/actual，不静默改错。
+- **作品库增量**：`library pack --base 手机库.json` 只回传改过的作品与新增/改过的素材；
+  输出 `myonl:"lib-delta"`，手机端 `__myonlImportLib` 按作品名合并，库里其他作品不再被整包覆盖。
+
+## 还没做（下一批）
+
+- MCP 目前只有 tools，没有 resources / prompts；工程摘要仍要每次调用 `inspect`。
+- `check` 只给建议，不自动改名或搬文件；自动修会动用户素材，不能默认执行。
+- `scene patch` 一次只改一幕；跨幕合并 patch 还没做。
+- `library pack --base` 一次只回传一个作品；整库多作品批量增量还没做。
 
 ## 安全边界
 

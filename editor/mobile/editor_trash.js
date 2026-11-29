@@ -478,6 +478,77 @@
 
     function kindOf(n) { return (A.kindOf || function () { return "image"; })(n); }
 
+    // P338：素材卡详情。以前卡片只有名字，大小/尺寸/时间全看不见，
+    // 想判断"这张图是不是我要的那张"只能插进剧本里试。
+    function humanBytes(n) {
+      n = Number(n) || 0;
+      if (n >= 1048576) return (n / 1048576).toFixed(1) + " MB";
+      if (n >= 1024) return Math.round(n / 1024) + " KB";
+      return n + " B";
+    }
+    function clock(ms) {
+      if (!ms) return "未记录";
+      var d = new Date(Number(ms));
+      function p(v) { return (v < 10 ? "0" : "") + v; }
+      return (d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+    }
+    function durText(s) {
+      if (s == null) return "";
+      s = Math.round(Number(s) || 0);
+      return Math.floor(s / 60) + ":" + ((s % 60) < 10 ? "0" : "") + (s % 60);
+    }
+    function metaShort(m) {
+      if (!m) return "";
+      var out = [humanBytes(m.bytes)];
+      if (m.width && m.height) out.push(m.width + "×" + m.height);
+      else if (m.duration != null) out.push(durText(m.duration));
+      out.push(clock(m.added_at));
+      return out.join(" · ");
+    }
+    function showDetail(n) {
+      Promise.resolve(A.info ? A.info(n) : null).then(function (m) {
+        if (!m) { toast("这条素材的记录找不到了"); return; }
+        var typ = { image: "图片", audio: "音频", video: "视频" }[m.kind] || m.kind;
+        var lines = [
+          "名称：" + n,
+          "类型：" + typ,
+          "大小：" + humanBytes(m.bytes),
+          (m.width && m.height) ? ("尺寸：" + m.width + " × " + m.height) :
+            (m.duration != null ? ("时长：" + durText(m.duration)) : "尺寸 / 时长：未记录"),
+          "加入：" + clock(m.added_at),
+          "备注：" + (m.note || "无"),
+          "来源：已复制进本机素材库，删相册原图不影响作品"
+        ];
+        if (m.source === "library" && !m.added_at) lines.push("这条是旧素材，大小按存储估算，尺寸与时间当时没记。");
+        if (window.MYONLDialog) {
+          window.MYONLDialog.info({ title: "素材详情", msg: lines.join("\n"), ok: "改备注" }).then(function (edit) {
+            if (edit) editNote(n, m.note || "");
+          });
+        } else toast(n + " · " + humanBytes(m.bytes));
+      });
+    }
+    function editNote(n, old) {
+      if (!window.MYONLDialog) return;
+      window.MYONLDialog.prompt({
+        title: "素材备注", msg: "只存在本机素材库，不写进成品。留空保存就是删掉备注。",
+        value: old, placeholder: "例如：第三章雨夜背景", maxlength: 60, allowEmpty: true, ok: "保存备注"
+      }).then(function (v) {
+        if (v == null) return;
+        Promise.resolve(A.setNote ? A.setNote(n, v) : null).then(function () {
+          toast("备注已保存");
+          showDetail(n);
+        }).catch(function (e) { toast("备注没存上：" + ((e && e.message) || e), true); });
+      });
+    }
+    if (!document.getElementById("m-lib-meta-css")) {
+      var st = document.createElement("style");
+      st.id = "m-lib-meta-css";
+      st.textContent = ".m-lib-meta{display:block;margin-top:3px;font-size:10.5px;line-height:1.4;" +
+        "color:var(--overlay0,#6c7086);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+        ".m-lib-row .m-lib-meta{display:block;margin:0 8px 0 10px;max-width:45%;text-align:right}";
+      document.head.appendChild(st);
+    }
+
     // 教程：跟首页那份同一套说法，只是不再单独弹一个抽屉
     function tutBody() {
       return '<div class="m-lib-tut">' +
@@ -534,18 +605,20 @@
       } else if (libTab === "image") {
         // P209：图片按相册那样两列铺 —— 一行一条太扁，图片本来就该先看见画面
         body = '<div class="m-lib-grid">' + arr.map(function (n) {
-          return '<div class="m-lib-cell">' +
+          return '<div class="m-lib-cell" data-nm="' + esc(n) + '">' +
             '<div class="m-lib-th"><img alt="" loading="lazy" data-th="' + esc(n) + '">' +
               '<button type="button" class="m-lib-x" data-un="' + esc(n) + '" aria-label="删">×</button>' +
             '</div>' +
             '<span class="m-lib-nm">' + esc(n) + '</span>' +
+            '<span class="m-lib-meta" data-meta="' + esc(n) + '"></span>' +
           '</div>';
         }).join("") + '</div>' + note;
       } else {
         body = arr.map(function (n) {
-          return '<div class="m-lib-row">' +
+          return '<div class="m-lib-row" data-nm="' + esc(n) + '">' +
             '<span class="m-lib-ic">' + (libTab === "audio" ? "♪" : "▶") + '</span>' +
             '<span class="m-lib-n">' + esc(n) + '</span>' +
+            '<span class="m-lib-meta" data-meta="' + esc(n) + '"></span>' +
             '<button type="button" class="m-bin-x" data-un="' + esc(n) + '">删</button>' +
             '</div>';
         }).join("") + note;
@@ -650,6 +723,19 @@
         Promise.resolve(A.thumbOf(nm)).then(function (u) {
           if (u) img.src = u;
         }).catch(function () {});
+      });
+      // 卡片小字：大小 · 尺寸/时长 · 加入时间；点卡片进详情
+      asEl.querySelectorAll("[data-meta]").forEach(function (el) {
+        var nm = el.dataset.meta;
+        Promise.resolve(A.info ? A.info(nm) : null).then(function (m) {
+          if (el.isConnected && m) el.textContent = metaShort(m);
+        }).catch(function () {});
+      });
+      asEl.querySelectorAll(".m-lib-cell, .m-lib-row").forEach(function (card) {
+        card.addEventListener("click", function (e) {
+          if (e.target.closest && e.target.closest("[data-un]")) return;
+          showDetail(card.dataset.nm);
+        });
       });
       asEl.querySelectorAll("[data-un]").forEach(function (b) {        b.addEventListener("click", function () {
           var n = b.dataset.un;

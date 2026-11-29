@@ -38,15 +38,25 @@ python tools/myonl_cli.py <命令> --project <作品目录>
 | `scene list` | 幕列表 | — |
 | `scene text` | 取一幕正文 | `--scene 名字` |
 | `scene add` | 追加一幕 | `--label`、`--text` |
+| `scene patch` | 按 unified diff 改一幕（行号按幕内正文算） | `--scene`、`--file` 或 stdin |
 | `line list` | 一幕逐行（含类型：dialogue/directive/blank/comment） | `--scene` |
 | `line set` | 改第 n 行 | `--scene`、`--n`、`--text` |
 | `line insert` | 在第 n 行前插入（n=行数+1 表示末尾） | `--scene`、`--n`、`--text` |
 | `line delete` | 删第 n 行 | `--scene`、`--n` |
-| `check` | 只体检打包，不产出 | — |
+| `check` | 只体检打包，不产出；`suggestions` 给最近素材名 | — |
 | `build` | 导出网页包 / 单文件 | `--web 目录` 或 `--single 文件` |
 | `library list` | 看手机作品库结构（只读） | `--file` |
 | `library unpack` | 手机作品库 → 电脑工程目录（素材解码落盘） | `--file`、`--out` |
 | `library pack` | 电脑工程目录 → 手机能导入的作品库 JSON | `--project`、`--out` |
+| `library pack --base` | 只回传改过的作品与素材；手机端合并，不覆盖整库 | `--project`、`--out`、`--base` |
+
+## MCP 薄壳
+
+`tools/myonl_mcp.py` 是 stdio MCP server，工具名是 `myonl_inspect`、`myonl_scene_patch`、
+`myonl_line_set`、`myonl_check`、`myonl_library_pack` 等，参数与上表同名。
+它不实现第二套逻辑：每个 tool 都转成一次 `myonl_cli.py` 调用，输出仍是同一份 JSON。
+Claude / Cursor 等客户端配置 `command: python`, `args: ["tools/myonl_mcp.py"]` 即可。
+
 
 `--human` 只是给人看的，机器一律用默认 JSON。
 

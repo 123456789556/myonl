@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import base64
 import http.client
 import json
 import os
@@ -20,6 +21,11 @@ from engine.editor import EditorApp, ThreadingHTTPServer
 from tests._editor_css import editor_css_text
 
 pytestmark = [pytest.mark.integration]
+
+# P338 起 /api/import 会真解码图片，假 PNG 头不再能进；用一张真 1x1 PNG。
+PNG_1PX = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+)
 
 
 def _free_port() -> int:
@@ -815,10 +821,54 @@ def test_assets_list(server):
     from pathlib import Path
     from engine.editor import _scan_assets
     assert _scan_assets(str(Path(root) / "empty")) == {
-        "images": [], "videos": [], "anims": [], "audio": [], "fonts": []}
+        "images": [], "videos": [], "anims": [], "audio": [], "movies": [],
+        "fonts": []}
 
 
 # P12-2 列表不含扩展名；videos 前缀按 _001 去编号
+def test_真视频在素材清单里且能读(server):
+    """跨端 .myonl 带 movies：桌面端要能列出 videos/ 真视频，并按 video/mp4 读出来。"""
+    port, root = server
+    os.makedirs(os.path.join(root, "videos"), exist_ok=True)
+    blob = b"\x00\x00\x00\x18ftypmp42"
+    with open(os.path.join(root, "videos", "clip.mp4"), "wb") as f:
+        f.write(blob)
+    _, _, raw = _get(port, "/api/assets")
+    assert "clip" in json.loads(raw)["assets"]["movies"]
+    status, resp, body = _get(port, "/api/asset/movies/clip")
+    assert status == 200 and body == blob
+    assert resp.getheader("Content-Type") == "video/mp4"
+    # .myonl 导入走 /api/import，movies 要落进 videos/，不是 images/
+    status, raw = _post(port, "/api/import", {
+        "category": "movies", "filename": "imported.mp4",
+        "data_b64": "AAAAGGZ0eXBtcDQyAAAAAA=="})   # 真 ftyp 头，P338 起要认容器
+    assert status == 200, raw
+    assert os.path.isfile(os.path.join(root, "videos", "imported.mp4"))
+
+
+def test_assets_meta_detail(server):
+    """P338：素材卡能查到大小/尺寸/加入时间；老素材坏了返回 valid:false 而不是 500。"""
+    port, root = server
+    _mkdir_assets(root)
+    from pathlib import Path
+    (Path(root) / "images" / "classroom.png").write_bytes(PNG_1PX)
+    status, _, raw = _get(port, "/api/assets/meta?category=images")
+    body = json.loads(raw)
+    assert status == 200 and body["ok"] is True
+    meta = body["meta"]
+    good = meta["classroom"]
+    assert good["valid"] is True
+    assert good["width"] == 1 and good["height"] == 1
+    assert good["bytes"] == len(PNG_1PX)
+    assert isinstance(good["added_at"], int) and good["added_at"] > 0
+    assert good["source"] == "copied"
+    bad = meta["林晚_smile"]       # _mkdir_assets 里是 0 字节假图
+    assert bad["valid"] is False and bad["reason"]
+    # 未知类别给 400，不炸
+    status, _, _ = _get(port, "/api/assets/meta?category=nope")
+    assert status == 400
+
+
 def test_assets_names_without_ext(server):
     port, root = server
     _mkdir_assets(root)
@@ -835,7 +885,7 @@ def test_import_ok_and_rename(server):
     port, root = server
     import base64
     from pathlib import Path
-    blob = b"\x89PNG\r\n\x1a\nimported"
+    blob = PNG_1PX
     body = {"category": "images", "filename": "新背景.png",
             "data_b64": base64.b64encode(blob).decode()}
     status, raw = _post(port, "/api/import", body)
@@ -844,6 +894,8 @@ def test_import_ok_and_rename(server):
     assert resp["ok"] is True
     assert resp["name"] == "新背景"
     assert resp["path"] == "images/新背景.png"
+    assert resp["asset"]["width"] == 1 and resp["asset"]["height"] == 1
+    assert resp["asset"]["mime"] == "image/png" and resp["asset"]["source"] == "copied"
     assert (Path(root) / "images" / "新背景.png").read_bytes() == blob
 
     # 同名再传 → 自动加后缀
@@ -897,6 +949,26 @@ def test_import_rejects_bad_ext_and_empty(server):
     status, raw = _post(port, "/api/import", {
         "category": "images", "filename": "a.png", "data_b64": "!!!not base64!!!"})
     assert status == 400 and "base64" in json.loads(raw)["message"]
+
+
+def test_import_rejects_fake_media(server):
+    """P338：后缀对但内容坏，挡在写盘前；扩展名与内容不符也要说清。"""
+    port, root = server
+    from pathlib import Path
+    cases = [
+        ("images", "假图.png", b"\x89PNG\r\n\x1a\nfake", "打不开"),
+        ("images", "错后缀.png", base64.b64decode("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"), "其实是"),
+        ("audio", "假音.mp3", b"not mp3 at all", "文件头"),
+        ("movies", "假视频.mp4", b"not mp4", "容器头"),
+    ]
+    for cat, name, blob, word in cases:
+        status, raw = _post(port, "/api/import", {
+            "category": cat, "filename": name,
+            "data_b64": base64.b64encode(blob).decode()})
+        body = json.loads(raw)
+        assert status == 400 and body["ok"] is False, (name, body)
+        assert word in body["message"], (name, body["message"])
+    assert not (Path(root) / "images" / "假图.png").exists()
 
 
 # P12-5 素材读取：图片 image/*、音频 audio/*；缺失 404 中文
@@ -978,16 +1050,16 @@ def test_import_overwrite(server):
     from pathlib import Path
     port, root = server
     first = {"category": "images", "filename": "同名背景.png",
-             "data_b64": base64.b64encode(b"\x89PNG-A").decode()}
+             "data_b64": base64.b64encode(PNG_1PX).decode()}
     status, raw = _post(port, "/api/import", first)
     assert status == 200 and json.loads(raw)["ok"] is True
 
-    second = dict(first, data_b64=base64.b64encode(b"\x89PNG-B").decode(), overwrite=True)
+    second = dict(first, data_b64=base64.b64encode(PNG_1PX).decode(), overwrite=True)
     status, raw = _post(port, "/api/import", second)
     resp = json.loads(raw)
     assert status == 200 and resp["ok"] is True
     assert resp["overwritten"] is True and resp["path"] == "images/同名背景.png"
-    assert (Path(root) / "images" / "同名背景.png").read_bytes() == b"\x89PNG-B"
+    assert (Path(root) / "images" / "同名背景.png").read_bytes() == PNG_1PX
     assert not (Path(root) / "images" / "同名背景_1.png").exists()
 
 
@@ -1011,7 +1083,7 @@ def test_custom_data_root(server, tmp_path):
 
     status, raw = _post(port, "/api/import", {
         "category": "images", "filename": "导入到数据目录.png",
-        "data_b64": base64.b64encode(b"\x89PNG-new").decode()})
+        "data_b64": base64.b64encode(PNG_1PX).decode()})
     assert status == 200 and json.loads(raw)["ok"] is True
     assert (data_dir / "images" / "导入到数据目录.png").is_file()
 

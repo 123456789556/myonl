@@ -93,7 +93,7 @@
       wrap.querySelector(".m-dlg-b.go").addEventListener("click", function () {
         if (kind === "prompt" || kind === "paste") {
           var v = (input.value || "").trim();
-          if (!v) { input.focus(); return; }
+          if (!v && !cfg.allowEmpty) { input.focus(); return; }
           close(v);
         } else {
           close(true);
@@ -137,7 +137,7 @@
     prompt: function (o) {
       o = o || {};
       return open({ kind: "prompt", title: o.title, msg: o.msg, value: o.value,
-        placeholder: o.placeholder, maxlength: o.maxlength, ok: o.ok, cancel: o.cancel });
+        placeholder: o.placeholder, maxlength: o.maxlength, allowEmpty: o.allowEmpty, ok: o.ok, cancel: o.cancel });
     },
     paste: function (o) {
       o = o || {};

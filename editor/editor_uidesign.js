@@ -1045,6 +1045,14 @@
       a.rel = "noopener";
       a.textContent = "打开手机版预览";
       msg.appendChild(a);
+      if (resp.zip_url) {
+        const z = document.createElement("a");
+        z.href = new URL(resp.zip_url, window.location.href).href;
+        z.textContent = "下载网页版 ZIP（素材外置，大素材用）";
+        msg.appendChild(z); z.style.marginLeft = "12px";
+        msg.appendChild(document.createTextNode(
+          "（" + (resp.zip_mb || 0) + " MB / " + (resp.zip_files || 0) + " 个文件）"));
+      }
       msg.appendChild(document.createTextNode(
         "（" + (resp.instructions || 0) + " 条指令 / " + (resp.images || 0) + " 张素材）"));
       const notes = [];

@@ -9,11 +9,13 @@
 """
 from __future__ import annotations
 
+import io
 import json
 import os
 import shutil
 import subprocess
 import sys
+import zipfile
 
 import pytest
 
@@ -21,6 +23,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 from engine import webpack as W  # noqa: E402
+from engine import webrelease as R  # noqa: E402
 from engine import editor as E  # noqa: E402
 
 pytestmark = [pytest.mark.unit]
@@ -67,6 +70,24 @@ def test_编译器产出完整包(tmp_path):
     assert "dialogue" in pack["config"]
     dlg = pack["config"]["dialogue"].get("default") or {}
     assert dlg.get("panel_image") == "textbox"
+
+
+@pytest.mark.integration
+def test_网页包可以压成zip且素材不内联(tmp_path):
+    """大素材发行：zip 里 index.html 只引剧本/播放器，图片走 assets/ 相对路径。"""
+    out = tmp_path / "web"
+    W.build_web(DEMO, str(out))
+    zpath = tmp_path / "网页版.zip"
+    stat = R.zip_web_folder(str(out), str(zpath))
+    assert stat["bytes"] == os.path.getsize(zpath)
+    assert stat["files"] >= 6
+    with zipfile.ZipFile(zpath) as zf:
+        names = set(zf.namelist())
+        assert {"index.html", "pack.json", "pack.js", "README.txt"} <= names
+        assert any(n.startswith("assets/") for n in names), "素材没进 zip"
+        html = zf.read("index.html").decode("utf-8")
+        assert "data:image" not in html, "分目录包不该把图片转成 base64"
+        assert 'src="pack.js"' in html, "file:// 下要靠 pack.js 读剧本，不能只 fetch"
 
 
 @pytest.mark.integration
@@ -236,6 +257,13 @@ def test_接口端到端_导出手机版与预览(tmp_path):
         # 预览地址能真的拿到 index.html（不是死链）
         status, raw = _req(port, "GET", data["url"])
         assert status == 200 and b'id="game"' in raw
+        # 大素材出口：zip 能下载，且解压后是分目录包
+        assert data["zip_url"].endswith(".zip")
+        status, raw = _req(port, "GET", data["zip_url"])
+        assert status == 200 and raw[:2] == b"PK"
+        with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+            names = set(zf.namelist())
+            assert "index.html" in names and "pack.json" in names
         # pack.json 也能读（播放器第一件事就是取它）
         status, raw = _req(port, "GET", "/web-preview/小工程/pack.json")
         assert status == 200 and json.loads(raw)["version"] == 1

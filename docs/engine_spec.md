@@ -242,7 +242,11 @@ engine/timeline.py（镜头 / 转场 / 立绘补间 / 停留调度，不进 Game
 **小游戏怎么交卷**（在 iframe 里）：
 
 ```js
-parent.postMessage({ type: "myonl-minigame-done", vars: { 分数: 5 } }, "*");
+parent.postMessage({
+  type: "myonl-minigame-done",
+  vars: { 分数: 5 },                 // 可选：写回剧本变量（按变量当前类型收，≤64 字字符串）
+  save: { level: 3, hp: 8 }           // 可选：小游戏自己的存档，按名字存，JSON ≤64 KB
+}, "*");
 ```
 
 **小游戏怎么读档**（可选）：iframe `load` 之后播放器会主动发一帧当前局面
@@ -251,9 +255,11 @@ parent.postMessage({ type: "myonl-minigame-done", vars: { 分数: 5 } }, "*");
 window.addEventListener("message", (e) => {
   const d = e.data || {};
   if (d.type !== "myonl-minigame-init") return;
-  // d.vars 是那时的数字变量快照（只含剧本里已 @set 的、当前是数字的、≤32 个）
+  // d.vars 是那时的故事变量快照（只含剧本里已 @set 的、名字合法、≤32 个）
+  // d.args 是 @minigame 名字后的原始参数数组
+  // d.save 是这个同名小游戏上次交卷带回来的 save，没有就是 null
   // d.name / d.title 是注册表里的名字与标题
-  startLevel(d.vars.轮次 || 1);
+  startLevel(d.vars.轮次 || 1, d.save);
 });
 ```
 

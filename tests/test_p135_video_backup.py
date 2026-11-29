@@ -63,7 +63,7 @@ def test_export_audio_and_image_kinds():
 def test_import_movies_restored_as_video():
     """movies 桶的名字进 restore 时类型必须是 video，kindOf 才会返回 video。"""
     assert "put(k, movies[k], \"video\")" in IMPORT
-    assert "restore(all, kinds)" in IMPORT
+    assert "restore(all, kinds, metas)" in IMPORT
 
 
 def test_import_movies_wins_over_assets_on_collision():

@@ -26,7 +26,7 @@ def test_图片入库不缩_另存缩略图给列表用():
     # P184b：原图原样存（缩了画质就永久没了），另存 240 边小图只给列表显示
     assert "MAX_SIDE" not in OFF and "shrinkImage" not in OFF
     assert "function readDataUrl" in OFF
-    assert "window.MYONLThumb.fromDataUrl" in OFF
+    assert "window.MYONLThumb.inspect" in OFF
     assert "thumbOf" in OFF
 
 
@@ -50,7 +50,7 @@ def test_素材真图有单独取图分支():
 def test_成品导出带上素材():
     # P201 把「编成品」抽成 buildPackHtml（试玩层与导出共用一条构建），守卫跟着搬过去。
     # 守的还是同一件事：成品里必须真的带素材，不能传空。
-    seg = OFF.split("function buildPackHtml(")[1][:1100]
+    seg = OFF.split("function buildPackHtml(")[1].split("window.__myonlBuildPackHtml")[0]
     assert "MYONLAssets.allSplit()" in seg
     assert "assets: assets" in seg
     assert "audio: audio" in seg

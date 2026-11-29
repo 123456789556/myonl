@@ -46,7 +46,7 @@ def test_minigame_args_flow():
 def test_video_poster_and_lazy_library():
     js = _read("editor/gal_offline.js")
     assert "function videoThumb(file)" in js
-    assert "kind: \"video\", thumb: th" in js
+    assert "kind: \"video\", thumb: r.thumb" in js
     assert "if (v.thumb) return v.thumb;" in js
     mobile = _read("editor/mobile/editor_trash.js")
     assert 'loading="lazy" data-th=' in mobile

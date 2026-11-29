@@ -68,6 +68,8 @@ hiddenimports = [
     "engine.expr",
     "engine.ui",
     "engine.webpack",   # P54：导出手机版（懒加载，frozen 下必须显式声明）
+    "engine.webrelease",  # 大素材网页版 zip（_export_web 内懒加载）
+    "engine.editor_webexport",  # 预览/zip 路由实现（mixin，随 editor 导入）
     "engine.portable",  # P56：导出可迁移包（同上）
 ]
 

@@ -10,6 +10,17 @@
 
   function fmtMB(n) { return (n / 1048576).toFixed(1) + " MB"; }
 
+  // P339：整库备份没有「上次备份时间」时，用户只能凭记忆。记在本机，不上传。
+  function backupLine() {
+    var b = null;
+    try { b = JSON.parse(localStorage.getItem("myonl:backup:last:v1") || "null"); } catch (e) {}
+    if (!b || !b.at) return "还没做过整库备份";
+    var d = new Date(b.at), p = function (n) { return (n < 10 ? "0" : "") + n; };
+    return "上次整库备份：" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " +
+      p(d.getHours()) + ":" + p(d.getMinutes()) +
+      (b.projects ? "（" + b.projects + " 个作品）" : "");
+  }
+
   // 体积先算出来摆着：点完才发现打不开是最糟的体验
   function estimate() {
     if (!window.MYONLAssets || !window.MYONLAssets.allSplit) return Promise.resolve(-1);
@@ -23,6 +34,7 @@
 
   var ROWS = [
     ["pack", "网页版 HTML", "导出为单个 HTML 文件，可用浏览器直接打开", "⬇"],
+    ["webzip", "网页版 ZIP", "素材放 assets/ 旁边，适合大素材", "⬇"],
     ["apk", "安装包 APK", "导出 Android 安装包（APK）", "⬇"],
     ["proj", "作品文件 .myonl", "包含剧本和全部素材，可在其他设备继续编辑", "⤓"],
     ["zip", "工程目录 .zip", "包含 script.gal 和素材文件夹，可在电脑上直接编辑", "⤓"],
@@ -32,14 +44,14 @@
     ["dir", "导入工程目录", "选择包含 script.gal 与素材的文件夹导入", "⤒"],
     ["zimp", "导入工程 .zip", "选择工程 .zip 文件导入，包含 script.gal 与素材", "⤓"],
     // P326：小游戏九成作品用不到，放在导出页最底下，不占主线位。
+    ["mgfile", "小游戏：本地 HTML", "选一个 html 内联进作品，不用外链", "▸"],
+    ["mgdir", "小游戏：本地文件夹", "选整个目录，自动内联 js/css/图片", "▸"],
     ["mg", "小游戏（可选）", "选择 HTML 文件或填写网址；不设置则跳过", "▸"]
   ];
-
   // P212：这格原来叫「项目备份 .gal」，副题写「把这一份连素材打包」—— 但 __myonlExportGal
   // 只 download(p.text)，素材一个没带。用户换手机恢复出来一堆找不着图的作品，比没备份更上火。
   // .gal 本来就是纯剧本文本（导入他人文本还要靠它），所以另开一个真包：.myonl。
   function bare(n) { return String(n).replace(/\.[A-Za-z0-9]{1,5}$/, ""); }
-
   // 剧本里被点名的素材：@bg 教室 / @music 雨.mp3 这类指令的首个参数
   function refNames(text) {
     var out = {};
@@ -56,13 +68,14 @@
   // 只带这个作品真正用到的素材。一个都没点名（或名字对不上）就全带 —— 宁可多带，不能少带。
   function pickAssets(text, sp) {
     var want = refNames(text), named = Object.keys(want).length > 0;
-    var out = { assets: {}, audio: {}, movies: {}, kinds: {} };
+    var out = { assets: {}, audio: {}, movies: {}, kinds: {}, meta: {} };
     [["assets", "image"], ["audio", "audio"], ["movies", "video"]].forEach(function (pair) {
       var k = pair[0], kind = pair[1], src = (sp && sp[k]) || {};
       Object.keys(src).forEach(function (n) {
         if (named && !want[bare(n)]) return;
         out[k][n] = src[n];
         out.kinds[n] = kind;
+        if (sp && sp.meta && sp.meta[n]) out.meta[n] = sp.meta[n];
       });
     });
     return out;
@@ -71,6 +84,7 @@
   // 落地：安卓壳走 __MYONLSave 桥（WebView 不理 a[download]），浏览器走 blob 下载
   function saveText(text, filename, mime) {
     var type = mime || "text/plain;charset=utf-8";
+    if (text.length > 8e6 && window.MYONLStreamSave && window.MYONLStreamSave.saveBytes(new TextEncoder().encode(text), filename, type.split(";")[0])) { if (window.toast) window.toast("已导出 " + filename); return; }
     var bridge = window.__MYONLSave;
     if (bridge && typeof bridge.save === "function") {
       try {
@@ -129,9 +143,8 @@
       }).then(function (a) {
         var as = (a && a.assets) || {}, want = refNames(text), named = Object.keys(want).length > 0;
         var out = { assets: {}, audio: {}, movies: {}, kinds: {} }, jobs = [];
-        // 只取两类：图与音频。视频在桌面上是帧序列（images/videos/名字_001.png），
-        // 拿单帧塞进包会被当成一张图，播出来是静帧 —— 不如不带，坦白说清楚。
-        [["images", "assets", "image"], ["audio", "audio", "audio"]].forEach(function (t) {
+        // 三类都带：图、音频、真视频（videos/ 原片，不拿帧序列单帧冒充）。
+        [["images", "assets", "image"], ["audio", "audio", "audio"], ["movies", "movies", "movie"]].forEach(function (t) {
           (as[t[0]] || []).forEach(function (n) {
             if (named && !want[bare(n)]) return;
             jobs.push({ cat: t[0], key: t[1], kind: t[2], name: n });
@@ -153,10 +166,8 @@
           };
           saveText(JSON.stringify(pack), String(name).replace(/[\\/:*?"<>|]/g, "_") + ".myonl",
             "application/json;charset=utf-8");
-          var na = Object.keys(out.assets).length, nu = Object.keys(out.audio).length;
-          var parts = ["剧本"];
-          if (na) parts.push(na + " 张图");
-          if (nu) parts.push(nu + " 段音频");
+          var na = Object.keys(out.assets).length, nu = Object.keys(out.audio).length, nv = Object.keys(out.movies).length;
+          var parts = ["剧本"]; if (na) parts.push(na + " 张图"); if (nv) parts.push(nv + " 段视频"); if (nu) parts.push(nu + " 段音频");
           var tail = skipped.length ? ("；缺 " + skipped.length + " 个没能读出来：" + skipped.slice(0, 3).join("、")) : "";
           if (window.toast) window.toast("已导出「" + name + "」：" + parts.join("、") + tail, !!skipped.length);
         });
@@ -178,7 +189,9 @@
       "data:image/png": ".png", "data:image/jpeg": ".jpg", "data:image/webp": ".webp",
       "data:image/gif": ".gif",
       "data:audio/mpeg": ".mp3", "data:audio/mp3": ".mp3", "data:audio/ogg": ".ogg",
-      "data:audio/wav": ".wav", "data:audio/x-wav": ".wav", "data:audio/webm": ".webm"
+      "data:audio/wav": ".wav", "data:audio/x-wav": ".wav", "data:audio/webm": ".webm",
+      "data:video/mp4": ".mp4", "data:video/webm": ".webm",
+      "data:video/quicktime": ".mov", "data:video/x-m4v": ".mov"
     };
     return map[m] || "";
   }
@@ -252,7 +265,8 @@
       var scriptPath = root.replace(/[\\/]+$/, "") + "/script.gal";
       return postJSON("/api/script", { text: text, path: scriptPath }).then(function (s) {
         if (!(s && s.ok)) throw new Error((s && s.message) || "剧本没写进去");
-        var sets = [["assets", "images", "images"], ["audio", "audio", "audio"]];
+        var sets = [["assets", "images", "images"], ["audio", "audio", "audio"],
+                    ["movies", "movies", "movies"]];
         var jobs = [], why = [];
         sets.forEach(function (t) {
           Object.keys(obj[t[0]] || {}).forEach(function (k) {
@@ -308,7 +322,8 @@
         myonl: "proj", v: 1, name: p.name, text: String(p.text || ""),
         files: files, active: active, root: p.root,
         ctime: p.ctime || 0, mtime: p.mtime || 0,
-        assets: bag.assets, audio: bag.audio, movies: bag.movies, kinds: bag.kinds
+        assets: bag.assets, audio: bag.audio, movies: bag.movies, kinds: bag.kinds,
+        meta: bag.meta
       };
       var na = Object.keys(bag.assets).length, nu = Object.keys(bag.audio).length,
           nv = Object.keys(bag.movies).length;
@@ -426,7 +441,8 @@
         myonl: "proj", v: 1, name: p.name, text: String(p.text || ""),
         files: files, active: active, root: p.root,
         ctime: p.ctime || 0, mtime: p.mtime || 0,
-        assets: bag.assets, audio: bag.audio, movies: bag.movies, kinds: bag.kinds
+        assets: bag.assets, audio: bag.audio, movies: bag.movies, kinds: bag.kinds,
+        meta: bag.meta
       };
       var na = Object.keys(bag.assets).length, nu = Object.keys(bag.audio).length,
           nv = Object.keys(bag.movies).length;
@@ -483,7 +499,8 @@
     finishImport({
       projects: [proj].concat(cur.projects || []).slice(0, 200),
       current: name,
-      assets: obj.assets, audio: obj.audio, movies: obj.movies, kinds: obj.kinds
+      assets: obj.assets, audio: obj.audio, movies: obj.movies, kinds: obj.kinds,
+      meta: obj.meta
     }, 1);
   }
 
@@ -573,7 +590,8 @@
     finishImport({
       projects: list.concat(cur.projects || []).slice(0, 200),
       current: obj.current || list[0].name,
-      assets: obj.assets, audio: obj.audio, movies: obj.movies, kinds: obj.kinds
+      assets: obj.assets, audio: obj.audio, movies: obj.movies, kinds: obj.kinds,
+      meta: obj.meta
     }, list.length);
   }
 
@@ -842,99 +860,14 @@
     });
   }
 
-  // P327：小游戏入口藏在导出页最底下。单 html 和整文件夹两条路都能走：
-  // 文件夹交给 mg_pack.js 把同目录的 js/css/图片换进 html 文本，再走同一条 Store。
-  function saveMg(D, stem, html, tip) {
-    D.prompt({ title: "小游戏名字", msg: "剧本里写 @minigame 后面那个名字。",
-      placeholder: stem, value: stem, maxlength: 20, ok: "保存" }).then(function (name) {
-      name = String(name || "").trim();
-      if (!name) return;
-      return postJSON("/api/minigames", {
-        action: "add", name: name,
-        entry: "minigames/" + name.replace(/[^\w\u4e00-\u9fa5-]/g, "_") + ".html",
-        html: html
-      }).then(function (r) {
-        if (window.toast) window.toast(r && r.ok ? "已登记「" + name + "」，" + tip : ((r && r.message) || "没存上"));
-      });
-    });
+  // P327/P335：本地 HTML / 文件夹 / 外链三条路在 mg_import.js；这里只留入口。
+  function openMg(mode) {
+    if (window.MYONLMGMENU) return window.MYONLMGMENU.open(mode || "html");
+    if (window.toast) window.toast("小游戏面板没加载，刷新一下页面", true);
   }
-
-  function pickMgFile(D) {
-    var inp = document.createElement("input");
-    inp.type = "file"; inp.accept = ".html,.htm,text/html"; inp.multiple = false;
-    inp.style.display = "none";
-    document.body.appendChild(inp);
-    inp.addEventListener("change", function () {
-      var f = (inp.files || [])[0];
-      inp.remove();
-      if (!f) return;
-      var rd = new FileReader();
-      rd.onload = function () {
-        var text = String(rd.result || "");
-        if (!/<html[\s>]/i.test(text)) { if (window.toast) window.toast("这不是一个 html 文件"); return; }
-        saveMg(D, String(f.name || "小游戏").replace(/\.html?$/i, "").slice(0, 20) || "小游戏", text, "html 已内联");
-      };
-      rd.onerror = function () { if (window.toast) window.toast("这个文件读不出来"); };
-      rd.readAsText(f);
-    });
-    inp.click();
-  }
-
-  function pickMgDir(D) {
-    var inp = document.createElement("input");
-    inp.type = "file"; inp.multiple = true;
-    inp.setAttribute("webkitdirectory", ""); inp.setAttribute("directory", "");
-    inp.style.display = "none";
-    document.body.appendChild(inp);
-    inp.addEventListener("change", function () {
-      var fl = Array.prototype.slice.call(inp.files || []);
-      inp.remove();
-      if (!fl.length) return;
-      if (!window.MYONLMG) { if (window.toast) window.toast("内联模块没加载，刷新一下页面", true); return; }
-      window.MYONLMG.inline(fl).then(function (html) {
-        saveMg(D, "小游戏", html, fl.length + " 个文件已内联");
-      }).catch(function (e) {
-        if (window.toast) window.toast("文件夹没内联成：" + (e.message || e), true);
-      });
-    });
-    inp.click();
-  }
-
-  function openMg() {
-    var D = window.MYONLDialog;
-    if (!D || !D.prompt) { if (window.toast) window.toast("面板没加载，刷新一下页面"); return; }
-    D.prompt({
-      title: "小游戏（可选）",
-      msg: "多数作品不需要。可填写外链 https://…，或留空后在下一步选择 HTML 文件或文件夹。",
-      placeholder: "https://…（可留空）", value: "", ok: "下一步"
-    }).then(function (v) {
-      var entry = String(v || "").trim();
-      if (entry) {
-        return D.prompt({ title: "小游戏名字", msg: "剧本里写 @minigame 后面那个名字。",
-          placeholder: "密码锁", value: "小游戏", maxlength: 20, ok: "保存" })
-          .then(function (name) {
-            name = String(name || "").trim();
-            if (!name) return;
-            return postJSON("/api/minigames", { action: "add", name: name, entry: entry })
-              .then(function (r) {
-                if (window.toast) window.toast(r && r.ok ? "已登记「" + name + "」" : ((r && r.message) || "没存上"));
-              });
-          });
-      }
-      if (/Android/i.test(navigator.userAgent || "") && !window.__MYONL_CAN_PICK) {
-        if (window.toast) window.toast("这个安装包还选不了文件，先用外链");
-        return;
-      }
-      return D.confirm({
-        title: "小游戏从哪来",
-        msg: "选择文件夹：将 index.html 与 js/css/图片一起内联；选择单个文件：仅导入一个 HTML。",
-        ok: "选文件夹", cancel: "选单个 html"
-      }).then(function (dir) { if (dir) pickMgDir(D); else pickMgFile(D); });
-    });
-  }
-
   function call(id) {
     if (id === "pack" && window.__myonlExportPack) window.__myonlExportPack();
+    else if (id === "webzip" && window.MYONLWebZip) window.MYONLWebZip.export();
     else if (id === "apk" && window.__myonlExportApk) window.__myonlExportApk();
     else if (id === "proj") exportProj();
     else if (id === "zip") exportZip();
@@ -947,6 +880,8 @@
     else if (id === "dir") pickDir();
     else if (id === "zimp") pickZip();
     else if (id === "mg") openMg();
+    else if (id === "mgfile") openMg("file");
+    else if (id === "mgdir") openMg("dir");
     else if (window.toast) window.toast("这一项还没准备好，刷新一下页面");
   }
 
@@ -958,8 +893,9 @@
     var rows = ROWS.map(function (r, i) {
       var sec = "";
       if (i === 0) sec = '<div class="m-exp-sec">分享与导出</div>';
-      if (i === 2) sec = '<div class="m-exp-sec">备份</div>';
-      if (i === 6) sec = '<div class="m-exp-sec">导入</div>';
+      if (i === 3) sec = '<div class="m-exp-sec">备份</div>';
+      if (i === 7) sec = '<div class="m-exp-sec">导入</div>';
+      if (i === 10) sec = '<div class="m-exp-sec">小游戏（可选）</div>';
       return sec +
         '<button type="button" class="m-exp-row" data-act="' + r[0] + '">' +
           '<span class="m-exp-ic">' + r[3] + '</span>' +
@@ -973,6 +909,8 @@
         '<span></span>' +
       '</div>' +
       '<div class="m-exp-size" id="mExpSize">' + sizeTxt + '</div>' +
+      '<div class="m-exp-size" style="padding-top:0;font-size:12px">' +
+        backupLine() + ' · 卸载 App 会清空本机作品，覆盖安装不会；换设备先导出 .json。</div>' +
       '<div class="m-lib-body">' + rows +
         '<div class="m-set-note">导出的文件只保存在本机，不会上传。</div>' +
       '</div>';

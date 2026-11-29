@@ -288,6 +288,76 @@
     });
   }
 
+  // P338：素材卡详情。原来卡片只有一张图 + 名字，大小、尺寸、加入时间全看不见；
+  // 现在宿主渲染完后再补一行小字，点卡片能看完整信息。
+  function humanBytes(n) {
+    n = Number(n) || 0;
+    if (n >= 1073741824) return (n / 1073741824).toFixed(2) + " GB";
+    if (n >= 1048576) return (n / 1048576).toFixed(1) + " MB";
+    if (n >= 1024) return Math.round(n / 1024) + " KB";
+    return n + " B";
+  }
+  function stamp(sec) {
+    if (!sec) return "未记录";
+    var d = new Date(Number(sec) * 1000);
+    function p(v) { return (v < 10 ? "0" : "") + v; }
+    return (d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+  }
+  function durText(s) {
+    s = Math.round(Number(s) || 0);
+    return Math.floor(s / 60) + ":" + ((s % 60) < 10 ? "0" : "") + (s % 60);
+  }
+  function shortMeta(m) {
+    var out = [humanBytes(m.bytes)];
+    if (m.width && m.height) out.push(m.width + "×" + m.height);
+    else if (m.duration != null) out.push(durText(m.duration));
+    out.push(stamp(m.added_at));
+    return out.join(" · ");
+  }
+  function openMeta(cat, name, m) {
+    var typ = { images: "图片", videos: "视频帧", anims: "动画帧", audio: "音频",
+                fonts: "字体", movies: "视频" }[cat] || cat;
+    var lines = ["名称：" + name, "类型：" + typ, "大小：" + humanBytes(m.bytes)];
+    if (m.width && m.height) lines.push("尺寸：" + m.width + " × " + m.height);
+    else if (m.duration != null) lines.push("时长：" + durText(m.duration));
+    else lines.push("尺寸 / 时长：未记录");
+    lines.push("加入：" + stamp(m.added_at));
+    lines.push("文件：" + (m.path || name));
+    lines.push("来源：导入时已复制进工程，删掉原文件不影响作品");
+    if (!m.valid) lines.push("状态：这个文件现在解不开（" + (m.reason || "内容损坏") + "）");
+    if (window.MYONLDialog && window.MYONLDialog.info) {
+      window.MYONLDialog.info({ title: "素材详情", msg: lines.join("\n") });
+    } else {
+      toast(name + " · " + shortMeta(m));
+    }
+  }
+  function decorateMeta(body, cat) {
+    if (!body || !cat || cat === "characters") return;
+    api("/api/assets/meta?category=" + encodeURIComponent(cat), null).then(function (d) {
+      if (!d || !d.ok) throw new Error(d && d.message || "没有元数据");
+      var map = d.meta || {};
+      if (body.dataset.extCat !== cat) return;   // 宿主已经切到别的分类，别把旧数据贴上来
+      body.querySelectorAll(".asset-card").forEach(function (card) {
+        if (card.dataset.borrow || card.dataset.metaBound) return;
+        var nm = card.querySelector(".nm");
+        var name = nm ? nm.textContent : "";
+        var m = map[name];
+        if (!name || !m) return;
+        card.dataset.metaBound = "1";
+        var line = document.createElement("div");
+        line.className = "asset-meta";
+        line.textContent = shortMeta(m);
+        line.style.cssText = "padding:0 6px 5px;font-size:10px;line-height:1.4;color:var(--overlay0);" +
+          "white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
+        card.appendChild(line);
+        card.addEventListener("click", function (e) {
+          if (e.target.closest && e.target.closest("button")) return;
+          openMeta(cat, name, m);
+        });
+      });
+    }).catch(function () { /* 静态打开 / 老服务端：没有元数据就不显示，不挡素材 */ });
+  }
+
   function afterRender(body, cat, query) {
     injectHeadBtn();
     if (!body) return;
@@ -295,6 +365,7 @@
     // 宿主同步渲染本地卡片；这里等一拍再挂角标 / 追加“其他作品”，不会被下一次 innerHTML 清掉误判
     setTimeout(function () {
       if (body.dataset.extCat !== (cat || "")) return;
+      decorateMeta(body, cat || "");
       decorateCover(body);
       paintBorrow(body, cat || "", query || "");
     }, 0);

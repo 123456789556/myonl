@@ -35,7 +35,7 @@
 
   // 玩家设置（本机 localStorage，与游戏无关）：文字速度 / 字号 / 音量 / 自动翻页 / 画质 / 快进 /
   // 画面方向 / 对话框样式（P101：经典 · 悬浮 · 极简，见 dlgStyle()）
-  const PREF = {speed: 1, text: 1, vol: 0.7, auto: 0, quality: 1, skip: 0, orient: "auto", dlg: 1};
+  const PREF = {speed: 1, text: 1, vol: 0.7, auto: 0, quality: 1, skip: 0, orient: "auto", dlg: 1, read: "dark"};
   // P255：作品自己定的画面方向（工程 config 的 orientation → 打包时写进 meta）。
   // 这是「对游戏的限制」，玩家的「画面方向」偏好只能在它允许的范围里换：
   // 作品说只竖屏，玩家选横屏就不该真的按横版布局画 —— 否则画面被压成一条，
@@ -142,6 +142,8 @@
 
   const state = {
     scene: "title",        // title | game | ending
+    titleT0: 0,            // P336：标题页入场动画起点（0 = 下一帧记时）
+    titleRects: [],        // 标题页右上「设置 / 读档 / 退出」命中区
     say: null,
     lines: [],
     fadeFromBg: "",        // P64：背景/CCG 交叉淡入的前一张
@@ -180,11 +182,20 @@
       if (!safeProbe) {
         safeProbe = document.createElement("div");
         safeProbe.style.cssText =
-          "position:fixed;left:0;bottom:0;width:0;height:0;padding-bottom:env(safe-area-inset-bottom,0px);" +
-          "pointer-events:none;visibility:hidden;z-index:-1";
+          "position:fixed;left:0;bottom:0;width:0;height:0;padding-top:env(safe-area-inset-top,0px);" +
+          "padding-bottom:env(safe-area-inset-bottom,0px);pointer-events:none;visibility:hidden;z-index:-1";
         document.body.appendChild(safeProbe);
       }
       const v = parseFloat(getComputedStyle(safeProbe).paddingBottom);
+      return Number.isFinite(v) && v > 0 ? v : 0;
+    } catch (e) { return 0; }
+  }
+
+  function safeTopCss() {
+    try {
+      if (!safeProbe) safeBottomCss();
+      if (!safeProbe) return 0;
+      const v = parseFloat(getComputedStyle(safeProbe).paddingTop);
       return Number.isFinite(v) && v > 0 ? v : 0;
     } catch (e) { return 0; }
   }
@@ -277,11 +288,12 @@
 
   function visual() {
     const dlg = cfg("dialogue.default", {}) || {};
+    const light = PREF.read === "light";
     return {
-      surface: rgb(cfg("theme.surface", null), "#14161f"),
-      textColor: rgb(cfg("colors.dialog_fg", null), "#f4f6ff"),
-      accent: rgb(cfg("theme.primary", null), "#0e639c"),
-      bgAlpha: Math.max(0.62, Math.min(1, (dlg.bg_alpha || 176) / 255 + 0.22)),
+      surface: light ? "#f5f0e5" : rgb(cfg("theme.surface", null), "#14161f"),
+      textColor: light ? "#211d17" : rgb(cfg("colors.dialog_fg", null), "#f4f6ff"),
+      accent: light ? "#2456b0" : rgb(cfg("theme.primary", null), "#0e639c"),
+      bgAlpha: light ? 0.94 : Math.max(0.62, Math.min(1, (dlg.bg_alpha || 176) / 255 + 0.22)),
       radius: Math.round(Math.max(10, (dlg.radius || 8) * 1.5)),
       panel: {
         image: dlg.panel_image || "",
@@ -1223,6 +1235,17 @@
     if (state.waitUntil > performance.now()) return;
 
     if (state.scene === "title") {
+      // 标题页右上角三个入口先吃点击；否则整屏「点哪都开始」会把它们盖掉。
+      for (const r of state.titleRects) {
+        if (!inRect(p, r)) continue;
+        if (r.id === "titleSet") return openPanel("settings");
+        if (r.id === "titleLoad") {
+          if (state.hasSave) return openPanel("load");
+          notice("还没有存档，先开始一局", false);
+          return;
+        }
+        if (r.id === "titleExit") return exitPlayer();
+      }
       // 退出键必须排在"点哪都开始"前面：标题页其余整屏都是 startGame，
       // 放在后面永远点不到。
       if (state.exitRect && inRect(p, state.exitRect)) return exitDemo();
@@ -1945,6 +1968,11 @@
      P101：1/2 两档根本不走矩形（drawPanel 里铺全宽渐变），底只有经典档需要，所以这里不再分档。 */
   function panelFill(x, y, w, h) {
     const g = ctx.createLinearGradient(0, y, 0, y + h);
+    if (PREF.read === "light") {
+      g.addColorStop(0, "rgba(245,240,229,.95)");
+      g.addColorStop(1, "rgba(245,240,229,.99)");
+      return g;
+    }
     g.addColorStop(0, "rgba(14,17,26,0)");
     g.addColorStop(0.08, "rgba(12,15,23,.86)");
     g.addColorStop(1, "rgba(7,9,14,.90)");
@@ -1985,8 +2013,16 @@
     //   字幕：同样无框，但最底只到 0.55，更像影院字幕，画面留得多
     if (rect.style >= 1) {
       const top = L.viewH * (rect.style === 1 ? 0.46 : 0.52);
+      const light = PREF.read === "light";
       const g = ctx.createLinearGradient(0, top, 0, L.viewH);
-      if (rect.style === 1) {
+      if (light) {
+        // 浅色阅读不能只换文字：幕/字幕本来就是深色渐变，深字落上去等于没写。
+        const c = "245,240,229";
+        g.addColorStop(0, "rgba(" + c + ",0)");
+        g.addColorStop(0.40, "rgba(" + c + "," + (rect.style === 1 ? 0.58 : 0.44) + ")");
+        g.addColorStop(0.72, "rgba(" + c + "," + (rect.style === 1 ? 0.90 : 0.74) + ")");
+        g.addColorStop(1, "rgba(" + c + "," + (rect.style === 1 ? 0.97 : 0.84) + ")");
+      } else if (rect.style === 1) {
         g.addColorStop(0, "rgba(5,7,12,0)");
         g.addColorStop(0.40, "rgba(5,7,12,.32)");
         g.addColorStop(0.72, "rgba(5,7,12,.64)");
@@ -2207,6 +2243,8 @@
     const opts = state.choice || [];
     const n = opts.length;
     if (!n) return;
+    const light = PREF.read === "light";
+    const ink = light ? "33,29,23" : "255,255,255";
 
     const qfs = Math.round(L.fs * 0.95);
     const padX = Math.round(L.fs * 1.1);
@@ -2263,13 +2301,13 @@
       ctx.restore();
 
       roundRect(plateX, plateY, pw, plateH, Math.round(plateH * 0.30),
-                "rgba(255,255,255,.075)");
+                "rgba(" + ink + ",.075)");
       roundRect(plateX + Math.round(plateH * 0.28), plateY + Math.round(plateH * 0.20),
                 Math.max(2, Math.round(plateH * 0.105)), plateH - Math.round(plateH * 0.40),
                 2, hexA(tint, 0.92));
       ctx.save();
       ctx.font = `600 ${nameFs}px ${FACE}`;
-      ctx.fillStyle = "rgba(242,246,255,.96)";
+      ctx.fillStyle = vis.textColor;
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
       ctx.fillText(say.char, plateX + Math.round(plateH * 0.62), plateY + plateH / 2 + 1);
@@ -2281,7 +2319,7 @@
     if (qWrap.length) {
       ctx.save();
       ctx.font = `${qfs}px ${FACE}`;
-      ctx.fillStyle = "rgba(226,233,246,.86)";
+      ctx.fillStyle = light ? "rgba(33,29,23,.86)" : "rgba(226,233,246,.86)";
       ctx.textAlign = "left";
       ctx.textBaseline = "top";
       ctx.fillText(qWrap[0], x + padX, cy);
@@ -2296,11 +2334,11 @@
       const rr = L.landscape ? 12 : 10;
       // 行底：极淡的一层，只用来区分"这一行可点"
       roundRect(x + padX * 0.5, ry + 4, w - padX, rowH - 8, rr,
-                i === 0 ? "rgba(255,255,255,.055)" : "rgba(255,255,255,.038)");
+                i === 0 ? "rgba(" + ink + ",.055)" : "rgba(" + ink + ",.038)");
       // 行间发丝线（手账里"一行一行"的感觉，比给每行描边框安静）
       if (i > 0) {
         ctx.save();
-        ctx.strokeStyle = "rgba(255,255,255,.09)";
+        ctx.strokeStyle = "rgba(" + ink + ",.09)";
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(x + padX, ry);
@@ -2336,6 +2374,7 @@
     // P129：竖屏走底部整块板（见 drawChoicesBoard）。横屏保持原样 ——
     // 横屏人物在右、选项靠左占 0.42，浮着反而把两条视线分开，是标准构图。
     if (!L.landscape) { drawChoicesBoard(vis); return; }
+    const light = PREF.read === "light";
 
     const geom = choiceGeom();
     const bw = geom.bw;
@@ -2407,9 +2446,9 @@
       // P124：0.80 → 0.90。P129：0.90 → 0.95。实拍里压木地板 / 白衬衫这种亮面，
       // 字边还是糊；中心再实一点、62% 档从 0.66 提到 0.80，淡出的边收得更陡，
       // 中间清楚、四周不显出一块黑补丁。
-      bandG.addColorStop(0, "rgba(9,11,17,.95)");
-      bandG.addColorStop(0.62, "rgba(9,11,17,.80)");
-      bandG.addColorStop(1, "rgba(9,11,17,0)");
+      bandG.addColorStop(0, light ? "rgba(245,240,229,.97)" : "rgba(9,11,17,.95)");
+      bandG.addColorStop(0.62, light ? "rgba(245,240,229,.86)" : "rgba(9,11,17,.80)");
+      bandG.addColorStop(1, light ? "rgba(245,240,229,0)" : "rgba(9,11,17,0)");
       ctx.fillStyle = bandG;
       ctx.beginPath();
       ctx.arc(0, 0, rq, 0, Math.PI * 2);
@@ -2417,8 +2456,8 @@
       ctx.restore();
       ctx.textAlign = "center";
       ctx.textBaseline = "bottom";
-      ctx.fillStyle = "rgba(238,242,252,.94)";
-      ctx.shadowColor = "rgba(0,0,0,.55)";
+      ctx.fillStyle = light ? vis.textColor : "rgba(238,242,252,.94)";
+      ctx.shadowColor = light ? "rgba(245,240,229,.5)" : "rgba(0,0,0,.55)";
       ctx.shadowBlur = 6;
       qLines.forEach((ln, i, arr) => {
         ctx.fillText(ln, qCx, qBottom - (arr.length - 1 - i) * qfs * 1.3);
@@ -2431,16 +2470,21 @@
       const y = startY + i * (bh + gap);
       const r = geom.radius;
       // 按钮不用 3px 蓝框圈住（太像表单）：淡底 + 1px 细边 + 左侧一道 accent 竖条
-      if (geom.bg) {
+      if (geom.bg && !light) {
         roundRect(x, y, bw, bh, r, hexA(geom.bg, 0.94));
       } else {
         const g2 = ctx.createLinearGradient(0, y, 0, y + bh);
-        g2.addColorStop(0, "rgba(32,38,54,.94)");
-        g2.addColorStop(1, "rgba(20,24,36,.96)");
+        if (light) {
+          g2.addColorStop(0, "rgba(245,240,229,.98)");
+          g2.addColorStop(1, "rgba(239,233,220,.98)");
+        } else {
+          g2.addColorStop(0, "rgba(32,38,54,.94)");
+          g2.addColorStop(1, "rgba(20,24,36,.96)");
+        }
         roundRect(x, y, bw, bh, r, g2);
       }
       ctx.save();
-      ctx.strokeStyle = "rgba(255,255,255,.14)";
+      ctx.strokeStyle = light ? "rgba(33,29,23,.18)" : "rgba(255,255,255,.14)";
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(x + r, y);
@@ -2455,7 +2499,7 @@
       // 物理像素，又正好压在圆角收口的位置，看起来像屏幕边上的一颗故障小点。挪进卡片内、加厚。
       ctx.fillRect(x + 12, y + Math.round(bh * 0.28), 5, Math.round(bh * 0.44));
       ctx.restore();
-      ctx.fillStyle = geom.fg || vis.textColor;
+      ctx.fillStyle = light ? vis.textColor : (geom.fg || vis.textColor);
       ctx.font = `500 ${L.fs}px ${FACE}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
@@ -2520,6 +2564,13 @@
   function drawTitle() {
     const W = L.viewW, H = L.viewH, u = Math.min(W, H);
     const land = W > H;
+    // P336：开场不硬切一整屏。标题、按钮、背景一起从暗处浮上来 650ms；
+    // 只在刚进标题页时播一次，回标题/重开都重新起。
+    if (!state.titleT0) state.titleT0 = performance.now();
+    const ta = Math.min(1, (performance.now() - state.titleT0) / 650);
+    ctx.save();
+    ctx.globalAlpha = 0.18 + 0.82 * ta;
+    ctx.translate(0, Math.round((1 - ta) * u * 0.018));
 
     const cover = titleCover();
     if (cover) {
@@ -2688,7 +2739,53 @@
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
 
+    drawTitleTools(hasSave);
     drawExitChip();
+    ctx.restore();
+  }
+
+  /* 标题页也要有出口，不能逼玩家先进游戏、再长按才知道怎么读档/设置/退出。
+     三个入口放在右上角一条胶囊里；触控高度按 44px 的下限做，不靠小字硬点。 */
+  function drawTitleTools(hasSave) {
+    state.titleRects = [];
+    // 设置面板、首启向导、引导页打开时，标题层被压住；再画一排点不动的按钮就是骗人。
+    if (UI.open || state.setup || state.guide) return;
+    const W = L.viewW, u = Math.min(W, L.viewH);
+    const k = W / (window.innerWidth || W);
+    const items = [["titleSet", "设置"], ["titleLoad", "读档"]];
+    if (!isEmbedded()) items.push(["titleExit", "退出"]);
+    const fpx = Math.max(12, Math.round(u * 0.034));
+    ctx.save();
+    ctx.font = "500 " + fpx + "px " + FACE;
+    const gap = Math.round(14 * k), padX = Math.round(13 * k);
+    const h = Math.max(44 * k, Math.round(fpx * 2.2));
+    const ys = Math.round(safeTopCss() * k + 8 * k);
+    const widths = items.map(function (it) { return Math.round(ctx.measureText(it[1]).width + padX * 2); });
+    const total = widths.reduce(function (a, b) { return a + b; }, 0) + gap * (items.length - 1);
+    let x = W - Math.round(12 * k) - total;
+    roundRect(x - Math.round(6 * k), ys, total + Math.round(12 * k), h,
+              Math.round(h / 2), "rgba(8,10,16,.44)");
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    for (let i = 0; i < items.length; i++) {
+      const w = widths[i], id = items[i][0];
+      const dead = id === "titleLoad" && !hasSave;
+      ctx.globalAlpha = dead ? 0.38 : 0.92;
+      ctx.fillStyle = "#f2f5ff";
+      ctx.fillText(items[i][1], x + w / 2, ys + h / 2 + 1);
+      state.titleRects.push({id: id, x: x, y: ys, w: w, h: h});
+      x += w + gap;
+    }
+    ctx.restore();
+  }
+
+  function exitPlayer() {
+    if (isEmbedded()) return exitDemo();
+    // 安卓壳新加的桥；老包没有这个对象，就走下面的网页提示，不假装修好了
+    try {
+      if (window.__MYONLSave && window.__MYONLSave.exit) { window.__MYONLSave.exit(); return; }
+    } catch (e) {}
+    notice("网页不能自己关闭；按手机/浏览器返回键退出", false);
   }
 
   // 内嵌试玩时右上角那个「退出试玩」。
@@ -2897,7 +2994,7 @@
       try {
         const init = (vm && vm.minigameInitVars) ? vm.minigameInitVars() : {};
         mgFrame.contentWindow.postMessage(
-          {type: "myonl-minigame-init", name: s.name, title: s.title || s.name, args: s.args || [], vars: init}, "*");
+          {type: "myonl-minigame-init", name: s.name, title: s.title || s.name, args: s.args || [], vars: init, save: (vm && vm.minigameSave) ? vm.minigameSave(s.name) : null}, "*");
       } catch (e) { /* 跨域外链读不到窗口时就算了，小游戏自己从零开始也能玩 */ }
     });
     mgBody.appendChild(mgFrame);
@@ -2908,7 +3005,7 @@
   function mgDone(vars) {
     const s = state.minigame;
     if (!s) return;
-    s.done(vars);
+    s.done(vars, state.mgSave); state.mgSave = null;
     // P294：先写变量再记账，保证记账那一刻的画面/后续分支看到的是玩完后的数
     if (s.resultVars) {
       const r = vm.applyMinigameVars(s.resultVars);
@@ -2985,7 +3082,7 @@
     if (!s || s.state !== "running") return;
     if (!mgFrame || e.source !== mgFrame.contentWindow) return;
     const d = e.data;
-    if (d && d.type === CORE.MINIGAME_DONE_TYPE) mgDone(d.vars);
+    if (d && d.type === CORE.MINIGAME_DONE_TYPE) { state.mgSave = d.save; mgDone(d.vars); }
   });
 
   function drawMinigameCard(vis) {
@@ -3158,10 +3255,47 @@
       }
     }
     if (UI.open) drawMenu();
+    drawNotice();
     // P125：每 60 帧扫一次运行期内存（约 1 秒）。每帧扫太费 —— 解一张 1080p 图
     // 就是 8 MB，扫一次要把所有图名遍历一遍算总量。
     if (++assetSweepTick >= 60) { assetSweepTick = 0; sweepAssets(); }
     requestAnimationFrame(frame);
+  }
+
+  // 标题页/游玩时的短提示：save 面板自己有 footer，别重复画一层。
+  function drawNotice() {
+    const ifresh = !!UI.notice && performance.now() - (UI.noticeAt || 0) < 4000;
+    if (!ifresh || (UI.open && (UI.view === "save" || UI.view === "load"))) return;
+    const light = PREF.read === "light";
+    const k = L.viewW / Math.max(1, window.innerWidth);
+    const fs = Math.round(L.fs * 0.48);
+    const maxW = L.viewW - L.marginX * 2;
+    const src = String(UI.notice).slice(0, 80);
+    let text = src;
+    ctx.save();
+    ctx.font = `600 ${fs}px ${FACE}`;
+    if (ctx.measureText(text).width > maxW - fs * 2.2) {
+      while (text.length > 1 && ctx.measureText(text + "…").width > maxW - fs * 2.2) {
+        text = text.slice(0, -1);
+      }
+      text += "…";
+    }
+    const tw = ctx.measureText(text).width;
+    const w = Math.min(maxW, tw + fs * 2.2);
+    const h = Math.round(fs * 2.0);
+    const x = (L.viewW - w) / 2;
+    const y = Math.max(safeTopCss() * k + Math.round(48 * k) + Math.round(fs * 0.6),
+                       Math.round(L.viewH * 0.04));
+    const age = performance.now() - (UI.noticeAt || 0);
+    ctx.globalAlpha = Math.min(1, age / 140);
+    roundRect(x, y, w, h, h / 2, light ? "rgba(245,240,229,.97)" : "rgba(10,13,20,.94)");
+    ctx.fillStyle = UI.noticeOk
+      ? (light ? "rgba(20,110,60,.96)" : "rgba(120,220,160,.92)")
+      : (light ? "rgba(160,30,30,.96)" : "rgba(255,120,120,.92)");
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, x + w / 2, y + h / 2);
+    ctx.restore();
   }
 
   // ---------- 启动 ----------
@@ -3204,6 +3338,7 @@
         video: state.video ? Object.assign({}, state.video) : null,
         lines: state.lines, ended: state.ended, error: state.error,
         guide: !!state.guide,
+        titleRects: state.titleRects.slice(),
         setup: state.setup ? {step: state.setup.step, picks: state.setup.picks} : null,
         panelH: panelHNow(), panelTop: panelTopY(),
         // 台词打字机的实测读数：typeStart=undefined / typed=0 就是「有话但一个字没画」，
@@ -3354,6 +3489,7 @@
       // P84：quality / skip / orient 原来写了但没读回来 —— 玩家关了快进、调了画质，
       // 关掉网页再进就全恢复默认，这种"记不住设置"是最廉价的廉价感。
       if (typeof v.quality === "number") PREF.quality = v.quality;
+      if (v.read === "light") PREF.read = "light";
       if (typeof v.skip === "number") PREF.skip = v.skip;
       if (v.orient === "auto" || v.orient === "portrait" || v.orient === "landscape") {
         PREF.orient = v.orient;
@@ -4322,6 +4458,9 @@
     ["自动翻页", "auto", ["关", "3 秒", "6 秒"], [0, 3, 6], PREF.auto],
     // 弱机自救：降渲染分辨率，字和图会软一点，但帧率能上来
     ["画面质量", "quality", ["流畅", "标准", "清晰"], [0.62, 0.82, 1], PREF.quality],
+    // P336：阅读底色。深色保留作者画面；浅色只换对话/选项的文字与底板，
+    // 不动背景图，也不把整个作品强行改成另一套美术。
+    ["阅读底色", "read", ["深色", "浅色"], ["dark", "light"], PREF.read],
     // 手选方向：横屏作品在竖持手机上也能玩（画布变成上下留黑的一段横屏），
     // 反过来竖屏作品横持手机也能强制竖排 —— 不用真的转手机
     ["画面方向", "orient", ["自动", "竖屏", "横屏"],
@@ -4528,6 +4667,7 @@
       autoSave();
       UI.open = false;
       state.scene = "title";
+      state.titleT0 = 0;      // 回标题也重新播一次入场，不是硬切一张静止图
       releaseMovie();         // 回标题：把背景视频一并放走，标题页底下不再空解
       return;
     }
@@ -4551,6 +4691,7 @@
       savePrefs();
     } else if (key === "auto") PREF.auto = [0, 3, 6][i];
     else if (key === "quality") { PREF.quality = [0.62, 0.82, 1][i]; savePrefs(); fit(); return; }
+    else if (key === "read") { PREF.read = ["dark", "light"][i]; savePrefs(); return; }
     else if (key === "orient") {
       // P255：作品限定了方向时这一项是死的 —— 点了不生效比"点了变一下又弹回来"诚实
       if (LOCK_ORIENT !== "auto") return;

@@ -31,12 +31,14 @@ from urllib.parse import parse_qs, quote, unquote, urlparse
 import urllib.error
 import urllib.request
 from . import packaging
+from .asset_probe import probe_blob, probe_path
 from .asset_refs import used_asset_names as _used_asset_names
 from .asset_share import AssetShareMixin, cover_name
 from .newgame import create_game
 from . import characters as characters_api
 from .parser import GalSyntaxError, dump_text, parse_text
 from .project_api import ProjectApiMixin
+from .editor_webexport import WebExportMixin
 from .sdl_env import dummy_video
 # 预览渲染/缓存/补全拆到独立模块，此处按原名导入以保证历史引用不变
 from .editor_preview import (
@@ -587,16 +589,20 @@ def _default_script(root: str) -> str:
 # 只 stat 文件名、不读内容（20GB 项目秒开，P11 资源管理原则）
 _IMAGE_EXTS = (".png", ".jpg", ".jpeg", ".webp")
 _AUDIO_EXTS = (".wav", ".ogg", ".mp3")
+_VIDEO_EXTS = (".mp4", ".webm", ".mov")
 _FONT_EXTS = (".ttf", ".otf")
 _FRAME_SEQ = re.compile(r"^(.*)_\d{3}$")              # 帧序列命名：名称_001.png
 _IMPORT_NAME = re.compile(r"^[0-9A-Za-z_一-鿿]+\.[A-Za-z0-9]+$")  # 导入文件名：白名单主体 + 扩展名
 _IMPORT_MAX_BYTES = 256 * 1024 * 1024                  # 单文件上限 256MB（解码后；功能优先，不再卡 64MB）
-_IMPORT_DIRS = {"images": "images", "audio": "audio", "fonts": "fonts"}  # 可导入类别 → 目录
-_IMPORT_EXTS = {"images": _IMAGE_EXTS, "audio": _AUDIO_EXTS, "fonts": _FONT_EXTS}
+_IMPORT_DIRS = {"images": "images", "audio": "audio", "fonts": "fonts",
+                "movies": "videos"}  # movies 是跨端包里的真视频，桌面上放 videos/
+_IMPORT_EXTS = {"images": _IMAGE_EXTS, "audio": _AUDIO_EXTS, "fonts": _FONT_EXTS,
+                "movies": _VIDEO_EXTS}
 _EXEC_EXTS = {".exe", ".py", ".sh", ".bat", ".cmd", ".com", ".dll", ".msi", ".ps1"}
 _MIME = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
          ".webp": "image/webp", ".wav": "audio/wav", ".ogg": "audio/ogg",
-         ".mp3": "audio/mpeg", ".ttf": "font/ttf", ".otf": "font/otf"}
+         ".mp3": "audio/mpeg", ".ttf": "font/ttf", ".otf": "font/otf",
+         ".mp4": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime"}
 
 # 行首指令 → 补全联动的素材类别
 _ASSET_COMPLETE = [
@@ -643,6 +649,7 @@ def _scan_assets(root: str) -> dict:
         "anims": _list_asset_names(root, os.path.join("images", "anims"),
                                    _IMAGE_EXTS, strip_seq=True),
         "audio": _list_asset_names(root, "audio", _AUDIO_EXTS),
+        "movies": _list_asset_names(root, "videos", _VIDEO_EXTS),
         "fonts": _list_asset_names(root, "fonts", _FONT_EXTS),
     }
 
@@ -659,6 +666,8 @@ def _find_asset_file(root: str, category: str, name: str) -> str | None:
         pats = [f"{name}_001{e}" for e in (".png", ".webp")]
     elif category == "audio":
         d, pats = os.path.join(root, "audio"), [name + e for e in _AUDIO_EXTS]
+    elif category == "movies":
+        d, pats = os.path.join(root, "videos"), [name + e for e in _VIDEO_EXTS]
     elif category == "fonts":
         d, pats = os.path.join(root, "fonts"), [name + e for e in _FONT_EXTS]
     else:
@@ -735,6 +744,11 @@ def _save_import(root: str, category: str, filename: str, data_b64: str,
     if len(blob) > _IMPORT_MAX_BYTES:
         return {"ok": False,
                 "message": f"文件过大：上限 {_IMPORT_MAX_BYTES // 1024 // 1024}MB"}
+    # P338：不只看后缀。图片真解码一次，音视频/字体认真实文件头，
+    # 坏文件挡在写盘前，别等预览/播放时才报。
+    probed = probe_blob(category, ext, blob)
+    if not probed.get("ok"):
+        return {"ok": False, "message": probed.get("message") or "素材校验失败"}
     subdir = _IMPORT_DIRS[category]
     try:
         target_dir = _safe_within(root, subdir)  # realpath 前缀校验（P7 安全模式）
@@ -757,6 +771,9 @@ def _save_import(root: str, category: str, filename: str, data_b64: str,
     except OSError as e:
         return {"ok": False, "message": f"写入文件失败：{e}"}
     resp = {"ok": True, "name": os.path.splitext(final)[0], "path": f"{subdir}/{final}"}
+    resp["asset"] = {k: probed.get(k) for k in ("bytes", "width", "height", "duration", "mime")}
+    resp["asset"]["added_at"] = int(os.path.getmtime(os.path.join(target_dir, final)))
+    resp["asset"]["source"] = "copied"
     if not overwrite and final != filename:
         resp["renamed_from"] = filename  # 同名冲突时告知前端提示
     if overwrite and existed:
@@ -768,7 +785,7 @@ class _BadJsonBody(Exception):
     """POST 请求体解码失败（截断 / 非 JSON / 非 UTF-8）。由 do_POST 统一回 400。"""
 
 
-class _EditorHandler(AssetShareMixin, ProjectApiMixin, BaseHTTPRequestHandler):
+class _EditorHandler(AssetShareMixin, ProjectApiMixin, WebExportMixin, BaseHTTPRequestHandler):
     """编辑器请求处理器：路由集中在 _ROUTES 注册表，每路由一个方法。
 
     app（EditorApp 实例）由 make_handler 绑定到子类；全部写操作走
@@ -794,6 +811,9 @@ class _EditorHandler(AssetShareMixin, ProjectApiMixin, BaseHTTPRequestHandler):
         ("GET", "/editor_scene_strip.js"): "_serve_js", ("GET", "/editor_scene_strip.css"): "_serve_editor_css",  # P326 手机分镜预演条
         ("GET", "/mg_pack.js"): "_serve_js",  # P327 小游戏整目录内联
         ("GET", "/zip_store.js"): "_serve_js",  # P328 工程目录 .zip
+        ("GET", "/stream_save.js"): "_serve_js",  # 安卓流式保存（大成品分片过桥）
+        ("GET", "/web_zip.js"): "_serve_js",  # 手机端网页版 ZIP（素材外置）
+        ("GET", "/mg_import.js"): "_serve_js",  # 手机端小游戏导入面板（本地 HTML / 文件夹 / 外链）
         ("GET", "/files_store.js"): "_serve_js",  # P330 手机多剧本文件
         ("GET", "/asset_thumb.js"): "_serve_js", ("GET", "/gal_offline_seed.js"): "_serve_js",
         ("GET", "/ui_polish.js"): "_serve_js",
@@ -857,6 +877,8 @@ class _EditorHandler(AssetShareMixin, ProjectApiMixin, BaseHTTPRequestHandler):
         ("POST", "/api/character/rename"): "_character_rename",
         ("GET", "/api/script"): "_get_script",
         ("GET", "/api/assets"): "_get_assets",
+        # P338：素材卡详情（大小/尺寸/时长/加入时间），不返回文件内容
+        ("GET", "/api/assets/meta"): "_get_assets_meta",
         ("GET", "/api/config"): "_get_config",
         # P298：小游戏注册表（以前只能手改 config.json，编辑器里没入口）
         ("GET", "/api/minigames"): "_get_minigames",
@@ -981,6 +1003,9 @@ class _EditorHandler(AssetShareMixin, ProjectApiMixin, BaseHTTPRequestHandler):
             return
         if parsed.path.startswith("/single-file/"):
             self._serve_single_file(parsed.path)
+            return
+        if parsed.path.startswith("/web-zip/"):
+            self._serve_web_zip(parsed.path)
             return
         if parsed.path.startswith("/portable-file/"):
             self._serve_portable_file(parsed.path)
@@ -1349,6 +1374,35 @@ class _EditorHandler(AssetShareMixin, ProjectApiMixin, BaseHTTPRequestHandler):
             self._send_json(500, {"ok": False, "message": f"扫描素材失败：{e}"})
             return
         self._send_json(200, {"ok": True, "assets": assets})
+
+    def _get_assets_meta(self, parsed=None) -> None:
+        """P338：单个素材的大小/尺寸/时长/加入时间（素材卡详情用）。
+
+        目录和 `/api/assets` 保持同源；老素材坏掉也返回一条，`valid:false`，
+        不让一张坏图把整页 500 掉。
+        """
+        q = parse_qs(parsed.query if parsed is not None else "")
+        cat = (q.get("category") or ["images"])[0]
+        try:
+            root = self._current_project_root()
+            assets = _scan_assets(root)
+            if not any(assets.values()):
+                root, assets = self.app.data_root, _scan_assets(self.app.data_root)
+        except OSError as e:
+            self._send_json(500, {"ok": False, "message": f"扫描素材失败：{e}"})
+            return
+        if cat not in assets:
+            self._send_json(400, {"ok": False, "message": f"没有这个素材类别：{cat}"})
+            return
+        meta = {}
+        for name in assets[cat]:
+            path = _find_asset_file(root, cat, name)
+            if not path:
+                continue
+            info = probe_path(path, cat)
+            info["source"] = "copied"
+            meta[name] = info
+        self._send_json(200, {"ok": True, "category": cat, "meta": meta})
 
     def _get_config(self, parsed=None) -> None:
         """当前工程/数据目录与配置（设置面板读取）。"""
@@ -1775,41 +1829,6 @@ class _EditorHandler(AssetShareMixin, ProjectApiMixin, BaseHTTPRequestHandler):
                               "url": "/api/asset/images/" + raw_name,
                               "bytes": len(png), "width": width})
 
-    def _export_web(self, parsed=None) -> None:
-        """P54：把当前工程编译成「手机网页包」（竖屏/横屏都能跑）。
-
-        和打包 exe 是两条腿：exe 给桌面、静态网页包给手机和 itch.io 这类平台。
-        编译器在 engine/webpack.py，播放器在 web/，这里只负责串起来 + 给个预览地址。
-        """
-        from . import webpack as webpack_mod
-
-        data = self._read_json()
-        root = str(getattr(self.app, "project_root", "") or "")
-        if not root or not os.path.isdir(root):
-            self._send_json(400, {"ok": False, "message": "还没打开工程，无法导出"})
-            return
-        folder = os.path.basename(os.path.normpath(root))
-        pack_root_fn = getattr(self.app, "pack_root", None)   # 类型上 app 可能是 None
-        if not callable(pack_root_fn):
-            self._send_json(500, {"ok": False, "message": "编辑器没有发行根，无法导出"})
-            return
-        out = os.path.join(str(pack_root_fn()), "dist", "web", folder)
-        title = str(data.get("title") or "").strip()
-        try:
-            stat = webpack_mod.build_web(root, out, title=title)
-        except Exception as e:   # noqa: BLE001 — 统一回一句人话
-            self._send_json(500, {"ok": False, "message": f"导出手机版失败：{e}"})
-            return
-        self._send_json(200, {
-            "ok": True,
-            "out": stat["out"],
-            "url": "/web-preview/" + folder + "/index.html",
-            "instructions": stat["instructions"],
-            "images": stat["images"],
-            "missing": stat["missing"],
-            "unsupported": stat["unsupported"],
-        })
-
     def _export_portable(self, parsed=None) -> None:
         """P56：把当前工程导成「别的引擎能吃的文件」（Ren'Py 工程 / 通用 JSON）。
 
@@ -1922,42 +1941,6 @@ class _EditorHandler(AssetShareMixin, ProjectApiMixin, BaseHTTPRequestHandler):
                 body = f.read()
         except OSError as exc:
             self._send_json(500, {"error": f"读小游戏文件失败：{exc}"})
-            return
-        self.send_response(200)
-        self.send_header("Content-Type", mime)
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        self.wfile.write(body)
-
-    def _serve_web_preview(self, path: str) -> None:
-        """服务「导出手机版」的产物目录，让作者点一下就真在浏览器里跑起来。
-
-        只认 /web-preview/<工程文件夹>/<相对路径>，且整条路径必须落在
-        <pack_root>/web 里，防止 ../ 之类的越界读取。
-        """
-        rel = path[len("/web-preview/"):]
-        pack_root_fn = getattr(self.app, "pack_root", None)
-        base = os.path.join(str(pack_root_fn()) if callable(pack_root_fn) else "", "dist", "web")
-        try:
-            target = _safe_within(base, unquote(rel))
-        except ValueError:
-            self._send_json(400, {"error": "预览路径不合法"})
-            return
-        if not os.path.isfile(target):
-            self._send_json(404, {"error": "预览文件不存在，先点一次「导出手机版」"})
-            return
-        ext = os.path.splitext(target)[1].lower()
-        mime = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
-                ".json": "application/json; charset=utf-8", ".png": "image/png",
-                ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp",
-                ".ogg": "audio/ogg", ".mp3": "audio/mpeg", ".wav": "audio/wav"}.get(
-                    ext, "application/octet-stream")
-        try:
-            with open(target, "rb") as f:
-                body = f.read()
-        except OSError as e:
-            self._send_json(500, {"error": f"读预览文件失败：{e}"})
             return
         self.send_response(200)
         self.send_header("Content-Type", mime)
@@ -2245,7 +2228,7 @@ class _EditorHandler(AssetShareMixin, ProjectApiMixin, BaseHTTPRequestHandler):
         rest = unquote(path[len("/api/asset/"):])
         category, _, name = rest.partition("/")
         if name:
-            if category not in ("images", "videos", "anims", "audio", "fonts"):
+            if category not in ("images", "videos", "anims", "audio", "movies", "fonts"):
                 self._send_json(400, {"ok": False,
                                       "message": "素材地址应为 /api/asset/<名> 或 /api/asset/<类别>/<名>"})
                 return
@@ -2256,7 +2239,7 @@ class _EditorHandler(AssetShareMixin, ProjectApiMixin, BaseHTTPRequestHandler):
                 return
             name = category
             found = None
-            for cat in ("images", "videos", "anims", "audio", "fonts"):
+            for cat in ("images", "videos", "anims", "audio", "movies", "fonts"):
                 found = self._resolve_asset(cat, name) or found
                 if found:
                     break
