@@ -78,8 +78,8 @@
       en: "Asset “%s” is not in the library — this spot will have no image or no sound"
     },
     "lint.plug-mobile": {
-      zh: "@plug 是电脑端的插件指令：手机上写不进去也不演，留着这行出成品会被退回，请删掉或换成能演的写法",
-      en: "@plug is a desktop plugin command — the phone cannot write or play it; delete it here"
+      zh: "@plug 现在手机能演：内置 toast/shake/flash，或成品里用 MYONLRegisterPlugin 注册同名效果；没注册的名字会提示一次后跳过",
+      en: "@plug now runs on phone via JS plugins (built-in toast/shake/flash or MYONLRegisterPlugin); unknown names are skipped with one notice"
     },
     "lint.include-mobile": {
       zh: "@include 是电脑端拆多文件的写法，手机作品只有一份文本：这行删掉就行（成品照样能演，电脑端打包时已内联展开）",

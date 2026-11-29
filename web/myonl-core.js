@@ -169,6 +169,7 @@
     const s = {
       name: String((meta && meta.name) || ""),
       title: String((meta && meta.title) || ""),
+      args: Array.isArray(meta && meta.args) ? meta.args.slice() : [],
       line: Number((meta && meta.line) || 0),
       registered: !!(meta && meta.registered),
       entry: String((meta && meta.entry) || ""),

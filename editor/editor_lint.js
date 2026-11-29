@@ -173,13 +173,14 @@
       }
     }
 
-    // P291：手机上写不进去的两条（@plug / @include）在体检里就按错误列出并带行号，
-    // 别等到点「出成品」被解析器退回才发现。桌面端这两条都合法，所以只在 opts.mobile 时开。
+    // P325：@plug 手机能演了（JS 注册表 + 内置 toast/shake/flash），没实现的名字只提示不拦截；
+    // @include 仍是电脑端多文件写法，手机单文件作品里保留会退回。
     if (opts && opts.mobile) {
       for (i = 0; i < rows.length; i++) {
         var mu = rows[i];
-        if (mu.kind !== "cmd" || (mu.cmd !== "plug" && mu.cmd !== "include")) continue;
-        issues.push({ level: "error", code: mu.cmd + "-mobile", line: mu.no, scene: mu.scene });
+        if (mu.kind !== "cmd") continue;
+        if (mu.cmd === "include") issues.push({ level: "error", code: "include-mobile", line: mu.no, scene: mu.scene });
+        else if (mu.cmd === "plug") issues.push({ level: "warn", code: "plug-mobile", line: mu.no, scene: mu.scene });
       }
     }
 

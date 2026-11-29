@@ -331,7 +331,7 @@
     },
     {
       "name": "minigame_basic",
-      "script": "@label start\n@minigame 密码锁\n@end\n",
+      "script": "@label start\n@minigame 密码锁 难度=2 时间=30\n@end\n",
       "expect": [
         {
           "op": "label",
@@ -341,6 +341,10 @@
         {
           "op": "minigame",
           "name": "密码锁",
+          "args": [
+            "难度=2",
+            "时间=30"
+          ],
           "line": 2
         },
         {

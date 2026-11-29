@@ -19,6 +19,12 @@
 
   const canvas = document.getElementById("game");
   const ctx = canvas.getContext("2d");
+  // P325：手机端插件改成 JS 注册表 —— 桌面 Python 插件跑不了，但同一个 @plug 名字
+  // 只要有人用 MYONLRegisterPlugin 注册过就能演；没注册就提示一次后继续，不再把整条剧本退回。
+  window.MYONLPlugins = window.MYONLPlugins || {};
+  window.MYONLRegisterPlugin = function (name, fn) {
+    if (name && typeof fn === "function") window.MYONLPlugins[String(name)] = fn;
+  };
   // 手机上不给浏览器留手势权：默认状态下按住拖动会触发浏览器的滚动/回弹/双击缩放，
   // 表现是"我按住想长按出菜单，结果页面自己上下抖了"。这里把画布上的默认手势全关掉，
   // 点击/长按/滑动交给下面的 pointerdown-pointerup 判定自己处理。
@@ -738,12 +744,26 @@
         playSfx(ev.sound);
         break;
       case "plug":
-        // P291：电脑端做的成品里带着 @plug。手机没有插件实现，以前这里落进 default 静默吞掉，
-        // 玩家跑到这一处什么都不发生、以为是卡死。现在只亮一次，说清是哪种缺失，然后照常往下走。
-        if (!state.plugNoticed) {
-          state.plugNoticed = 1;
-          notice("这处用了 @plug 插件，手机上演不了" + (ev.line ? "（第 " + ev.line + " 行）" : ""), false);
-        }
+        // P325：@plug 走 JS 注册表。注册过就调用；没注册只提示一次并继续往下演，
+        // 不再说「手机上演不了」然后整段剧本看起来卡住。
+        (function () {
+          const pname = String(ev.plugin || "");
+          const fn = pname && window.MYONLPlugins && window.MYONLPlugins[pname];
+          if (fn) {
+            try {
+              fn({ args: Array.isArray(ev.args) ? ev.args : [], line: ev.line,
+                   notice: notice, vars: vm, canvas: canvas });
+            } catch (e) {
+              notice("插件「" + pname + "」执行出错，已跳过", false);
+            }
+            return;
+          }
+          if (!state.plugNoticed) {
+            state.plugNoticed = 1;
+            notice("插件「" + (pname || "未命名") + "」手机上没有实现，已跳过"
+              + (ev.line ? "（第 " + ev.line + " 行）" : ""), false);
+          }
+        })();
         break;
       default:
         break;
@@ -1014,6 +1034,23 @@
     UI.noticeAt = performance.now();
     UI.t0 = performance.now();
   }
+
+  // P325 内置三条最常用的插件效果：没有插件文件的手机也能演。
+  // 作者要更多效果，就在成品里加一段 <script>MYONLRegisterPlugin("名字", fn)</script>。
+  window.MYONLRegisterPlugin("toast", function (c) { notice(c.args.join(" "), true); });
+  window.MYONLRegisterPlugin("shake", function () {
+    if (canvas.animate) canvas.animate(
+      [{ transform: "translateX(0)" }, { transform: "translateX(-6px)" },
+       { transform: "translateX(6px)" }, { transform: "translateX(0)" }],
+      { duration: 260, easing: "ease-out" });
+  });
+  window.MYONLRegisterPlugin("flash", function () {
+    const el = document.createElement("div");
+    el.style.cssText = "position:fixed;inset:0;background:#fff;opacity:.85;pointer-events:none;z-index:9999";
+    document.body.appendChild(el);
+    if (el.animate) el.animate([{ opacity: .85 }, { opacity: 0 }], { duration: 380, easing: "ease-out" });
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 420);
+  });
 
   /* 迁移：旧版散装键搬进来再删掉。只搬本作品 —— 别的作品下次打开时自己搬，
      不去扫全库，免得把别人的档拽进当前作品。 */
@@ -2860,7 +2897,7 @@
       try {
         const init = (vm && vm.minigameInitVars) ? vm.minigameInitVars() : {};
         mgFrame.contentWindow.postMessage(
-          {type: "myonl-minigame-init", name: s.name, title: s.title || s.name, vars: init}, "*");
+          {type: "myonl-minigame-init", name: s.name, title: s.title || s.name, args: s.args || [], vars: init}, "*");
       } catch (e) { /* 跨域外链读不到窗口时就算了，小游戏自己从零开始也能玩 */ }
     });
     mgBody.appendChild(mgFrame);

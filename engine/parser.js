@@ -73,7 +73,7 @@
      报错文案由它拼，测试也从它读 —— 放开一条只改这个数组，
      别再把条数或名单写死进中文句子（写死过一次，改文案就得同步改测试）。
      P192 已从这里移出 voice / cg / fg / camera / transition；P274 移出 anim。 */
-  var UNSUPPORTED_DIRECTIVES = ["plug", "include"];
+  var UNSUPPORTED_DIRECTIVES = ["include"];
 
   // 缓动曲线名单单一来源：照 engine/timeline.py 的 EASINGS 22 条抄一份（Python 那边是函数表，
   // JS 只做校验，播放器另有同名实现 web/myonl-player.js 的 EASE）。
@@ -573,24 +573,27 @@
     // 见 engine/minigame.py）。本轮不允许额外参数；名字字符集与标签名同级（NAME 正则）。
     if (head === "minigame") {
       var mgArgs = argstr.split(/\s+/).filter(Boolean);
-      if (mgArgs.length !== 1 || !mgArgs[0]) {
-        throw synErr(n, "@minigame 需要 1 个参数（小游戏名字），实际给了 " + mgArgs.length + " 个");
+      if (!mgArgs.length || !mgArgs[0]) {
+        throw synErr(n, "@minigame 后面缺少小游戏名字，写法如：@minigame 密码锁 难度=2");
       }
       if (!NAME.test(mgArgs[0])) {
         throw synErr(n, '小游戏名字 "' + mgArgs[0] + '" 不合法：只能含中英文、数字和下划线');
       }
-      return { op: "minigame", name: mgArgs[0], line: n };
+      return { op: "minigame", name: mgArgs[0], args: mgArgs.slice(1), line: n };
     }
 
-    // 拒收名单单一来源（UNSUPPORTED_DIRECTIVES），但两条分开说，别用一句「暂不支持」糊：
-    // include 是电脑端多文件写法，手机单文件用不上，引导删掉；plug 这台设备没有插件、成品也不演。
+    // P325：@plug 不再拒收。桌面 Python 插件手机跑不了，但播放器有 JS 注册表
+    // （MYONLRegisterPlugin），名字对上就能演；对不上只提示并继续。
     var baseName = head.split(":")[0];
+    if (baseName === "plug") {
+      var pname = head.slice(5);
+      if (!pname) throw synErr(n, '"@plug:" 后面缺少插件指令名，写法如：@plug:shake');
+      if (!NAME.test(pname)) throw synErr(n, '插件指令名 "' + pname + '" 不合法：只能含中英文、数字和下划线');
+      return { op: "plug", plugin: pname, args: argstr.split(/\s+/).filter(Boolean), line: n };
+    }
     if (baseName === "include") {
       throw synErr(n, "@include 是电脑端拆多文件的写法：手机上作品就是一份单文件，用不上它，这行可以删掉。"
         + "（@include 的成品在手机上能演：电脑端打包时已内联展开，成品里根本没有这条指令）");
-    }
-    if (baseName === "plug") {
-      throw synErr(n, "@plug 是电脑端的插件指令：这台设备上没有插件实现，@plug 连成品也不演（播放器没有插件实现）。");
     }
 
     var unsNames = UNSUPPORTED_DIRECTIVES.map(function (d) { return "@" + d; }).join(" / ");

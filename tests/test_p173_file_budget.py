@@ -40,7 +40,7 @@ FILE_BUDGET: dict[str, int] = {
     "editor/editor_main.js": 3395,   # P184b 素材列表改用缩略图 +2
     "editor/editor_pro.js": 2164,    # P293 +4：openPage 窄桌面不搬进中间栏（1024 设置页 237×2937 / 1280 保存按钮掉到折线以下）
     "editor/editor_uidesign.js": 1520,
-    "editor/gal_offline.js": 1867,   # P307 +8：引用口径/缺口提示整块搬进新文件 editor/offline_refs.js（-100 余行），这里只剩接线：/api/thumb 认 folder、/api/home 改按引用计数、导出条挂缺口行；拆完仍多 8 行，已无可顺手删的等价行。P299 +5：成品报告与 APK 提示带上小游戏条数（buildPackHtml 多返回 minigames）；   # P298 手机端也补上小游戏注册表（mgNameOk/mgEntryProblem/mgOf/mgRows/mgSave/mgConfig + GET·POST /api/minigames + 打 APK 与导出网页两处 config 带上它，+79，1775→1854）；P288 手机适配层 /api/config 如实返回 browser 退化（storage_mode/writable/fallback_reason，+6，1769→1775）；P279 示范案例重做 5 幕 15 句 2 分支汇合、删 @music（随包无音频体，留着预览弹红条），1770→1769（-1）；P197d 两条写正文的路都拍快照并等快照提交（+18，1745→1763）；P184b 入库不缩、另存缩略图 +24；P188 +40 补 POST /api/import；P190 +3 /api/new 收 text 种子
+    "editor/gal_offline.js": 1897,   # P325 +30：视频导入抽一帧 240 边当预览封面（videoThumb），游玩仍用原片；列表不再解码整段视频。P307 +8：引用口径/缺口提示整块搬进新文件 editor/offline_refs.js（-100 余行），这里只剩接线：/api/thumb 认 folder、/api/home 改按引用计数、导出条挂缺口行；拆完仍多 8 行，已无可顺手删的等价行。P299 +5：成品报告与 APK 提示带上小游戏条数（buildPackHtml 多返回 minigames）；   # P298 手机端也补上小游戏注册表（mgNameOk/mgEntryProblem/mgOf/mgRows/mgSave/mgConfig + GET·POST /api/minigames + 打 APK 与导出网页两处 config 带上它，+79，1775→1854）；P288 手机适配层 /api/config 如实返回 browser 退化（storage_mode/writable/fallback_reason，+6，1769→1775）；P279 示范案例重做 5 幕 15 句 2 分支汇合、删 @music（随包无音频体，留着预览弹红条），1770→1769（-1）；P197d 两条写正文的路都拍快照并等快照提交（+18，1745→1763）；P184b 入库不缩、另存缩略图 +24；P188 +40 补 POST /api/import；P190 +3 /api/new 收 text 种子
     "editor/editor_scene.js": 1152,  # P285 舞台预览段（背景/视频/角色贴片 + 拖动定位）整块拆到 editor_scene_stage.js，1282→1152（-130）；P279 场景列表改成一幕一行摘要 + 素材收进唯一 .sf-asset 区块，结构改造未涨行（1282→1282）；P274 场景页「底板」条 +8（背景/视频/音乐搬出折叠 + 补间默认值，1266→1274）；P273 演出面板钩子 +59
     "editor/editor_scene_stage.js": 160,  # P285 舞台预览段新文件：chipPercent/placeChip/renderStage + 拖动监听，宿主闭包经 window.__sceneHost 取活值
     "editor/editor_perf.js": 334,    # P274 第 6 条指令 @anim 的整套（scan/line/card/read + 22 条缓动中文标签 + 角色候选，+70，262→332）；P273 新文件（5 条指令）
@@ -48,7 +48,7 @@ FILE_BUDGET: dict[str, int] = {
     "editor/strip.css": 86,           # P279 清 sf-sec-char / #sfChars 死选择器（旧「底板」标签已删），100→86（-14）；P183 分镜带样式，新文件
     "editor/asset_thumb.js": 50,     # P184b 缩略图生成（240 边，只给列表看，不动原图），新文件
     "editor/editor_draft.js": 421,   # P293 +1：窄条打 data-orphan，桌面端「已保存」态就此隐掉（状态栏已有一模一样的字）；P198 静默草稿 + 恢复 + 保存状态窄条（含窄条只在自己那屏显示）；P198.1 加 orphan 挤槽（+40，303→408），新文件
-    "editor/editor_lint.js": 270,    # P291 手机端写不进去的两条（@plug / @include）在体检里按错误报行号，只在 opts.mobile 开（+10，260→270）；P199a 剧本体检（5 条规则）+ 查找替换（默认只动台词）+ 过滤，纯函数，新文件
+    "editor/editor_lint.js": 271,    # P325 +1：@plug 改成提醒（JS 注册表可演），@include 仍按错误。P291 手机端写不进去的两条（@plug / @include）在体检里按错误报行号，只在 opts.mobile 开（+10，260→270）；P199a 剧本体检（5 条规则）+ 查找替换（默认只动台词）+ 过滤，纯函数，新文件
     "editor/editor_find.js": 465,    # P291 lintOpts() 带 mobile（+2，463→465）；P279 撤掉右下角 46×46 查找浮钮（生成与注入 CSS 全删，入口改走 ⋯「查找台词」），490→463（-27）；P199a 查找替换界面层：浮层 + chips + 结果列表 + 替换后即时体检 + 一次撤销 + 中英切换，新文件
     "editor/i18n.js": 130,           # 界面词典：按键按业界术语（Find/Replace All/Problems/Cast/Lines），一处收口，新文件
     "editor/editor_tryplay.js": 172, # P201 编辑器内整篇试玩：把导出的成品 HTML 塞进全屏 iframe（与导出共用一条构建），新文件
@@ -60,7 +60,7 @@ FILE_BUDGET: dict[str, int] = {
     "editor/mobile.css": 1715,   # P299 +19：素材浮层遮罩改透明度过渡（关的时候不再硬切）+ 底部浮层进场 keyframes + 滚动容器 overscroll-behavior:contain 一列（1693→1708）；P293 +8：手机壳里设置页 / UI 设计页顶部的「空安全带」并进页头（原来是一条空底色 + 一条页头两道缝）；P286 从 editor.css 切出来的移动端 / h5 / 横屏适配段（含 P290 hover 守卫与 P290 删掉的 1 个重复 }）；涨它就等于涨整份根样式
     "engine/editor.py": 3144,   # P324 小游戏「测试这一条」：/minigame/ 前缀路由 + _serve_minigame_file（+1，3143→3144）；P298 GET/POST /api/minigames 两条路由 + _get_minigames/_set_minigames（只碰 minigames 键，+30，3097→3127）；P288 _probe_dir_writable 运行时真写探测 + /api/config 增 storage_mode/writable/fallback_reason（+30，3067→3097）；P290 把复制/改名/选目录三个处理体抬到 engine/project_api.py（3078 实测，cap 未涨）；P285 加 /editor_scene_stage.js 路由与 _serve_scene_stage_js（+4，3063→3067）；P199a 加 /editor_lint.js /editor_find.js /i18n.js 三条路由与 serve 方法（+15，3043→3058）
     "engine/project_api.py": 87,  # P290 桌面工程操作处理体（复制/改名/选目录）以 mixin 形态挂回编辑器，路由仍登记在 editor.py，新文件
-    "engine/parser.py": 1087,   # P289 @minigame 解析分支 + 还原写回 + 支持清单文案（+7，1080→1087）
+    "engine/parser.py": 1089,   # P325 +2：@minigame 名字后可带任意参数（args 数组，原样给小游戏）。P289 @minigame 解析分支 + 还原写回 + 支持清单文案（+7，1080→1087）
     "engine/minigame.py": 178,   # P298 加写入口 entry_problem/add_entry/drop_entry/entries（编辑器面板与手机端离线内核共用这一口径，+72，100→172）；P289 小游戏注册表校验纯函数（validate / validate_instructions），新文件
     "engine/naming.py": 54,     # P287 跨端同名后缀纯规则（safe_name / unique_name），新文件
 }

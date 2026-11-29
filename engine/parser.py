@@ -712,11 +712,13 @@ class _Parser:
             return {"op": "plug", "plugin": name, "args": argstr.split(), "line": n}
 
         if head == "minigame":
-            # P289：小游戏入口（本轮只有壳，不演沙箱；注册表校验在加载层，见 engine/minigame.py）。
-            # 本轮不允许额外参数；名字字符集与标签名同级。
-            (name,) = self._args(n, head, argstr, 1, "小游戏名字")
+            # P289：小游戏入口；P325：名字后面可带任意参数，原样交给小游戏 iframe。
+            parts = argstr.split()
+            if not parts:
+                raise self.error(n, "@minigame 后面缺少小游戏名字，写法如：@minigame 密码锁 难度=2")
+            name = parts[0]
             self._check_name(n, name, "小游戏名字")
-            return {"op": "minigame", "name": name, "line": n}
+            return {"op": "minigame", "name": name, "args": parts[1:], "line": n}
 
         raise self.error(
             n,
@@ -1067,7 +1069,7 @@ def _dump(instrs: list[dict], out: list[str], level: int) -> None:
             suffix = " " + " ".join(str(a) for a in args) if args else ""
             out.append(f'{pad}@plug:{ins["plugin"]}{suffix}')
         elif op == "minigame":
-            out.append(f'{pad}@minigame {ins["name"]}')
+            out.append(f'{pad}@minigame {ins["name"]}' + (" " + " ".join(ins["args"]) if ins.get("args") else ""))
         else:
             raise ValueError(f'未知指令类型 "{op}"，无法还原为 .gal 文本')
 

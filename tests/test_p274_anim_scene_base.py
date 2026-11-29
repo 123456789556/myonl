@@ -91,9 +91,9 @@ def test_parser_js_has_anim_branch():
 
 def test_unsupported_list_no_longer_contains_anim():
     js = _read("engine/parser.js")
-    assert 'var UNSUPPORTED_DIRECTIVES = ["plug", "include"]' in js
+    assert 'var UNSUPPORTED_DIRECTIVES = ["include"]' in js
     assert "@include 的成品在手机上能演" in js, "@include 的边界说明不能丢"
-    assert "@plug 连成品也不演" in js, "@plug 的边界说明不能丢"
+    assert "MYONLRegisterPlugin" in js, "@plug 的 JS 注册表边界说明不能丢"
 
 
 def test_player_has_all_easings_and_uses_them():

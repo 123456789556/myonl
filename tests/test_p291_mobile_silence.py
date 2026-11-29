@@ -63,8 +63,8 @@ def _lint(text: str, mobile: bool) -> list:
 def test_plug_and_include_flagged_only_on_mobile():
     mob = _lint(SCRIPT, True)
     got = {(i["code"], i["line"], i["level"]) for i in mob}
-    # 第 3 行 @plug、第 5 行 @include，等级都是 error（手机端这两行写不进去）
-    assert ("plug-mobile", 3, "error") in got
+    # 第 3 行 @plug 是提醒（JS 注册表可能没有这个效果）、第 5 行 @include 仍是错误
+    assert ("plug-mobile", 3, "warn") in got
     assert ("include-mobile", 5, "error") in got
     # 桌面端两条都合法：一条都不许报，否则桌面用户会被满屏假错误
     assert not [i for i in _lint(SCRIPT, False) if i["code"].endswith("-mobile")]
@@ -82,7 +82,7 @@ def test_i18n_has_both_messages():
     for code in ("lint.plug-mobile", "lint.include-mobile"):
         assert '"' + code + '"' in src, code
     # 单行不许是空壳：中文说明必须真的说清「写不进去」这件事
-    assert "写不进去" in src
+    assert "删掉" in src
 
 
 def test_find_passes_mobile_flag():
@@ -97,8 +97,8 @@ def test_player_notice_plug_once_before_default():
     body = src.split("function applyEvent(ev)", 1)[1]
     body = body.split("\n  function next()", 1)[0]
     assert body.index('case "plug":') < body.index("default:")
-    assert "state.plugNoticed" in body            # 一次性开关
-    assert "手机上演不了" in body                   # 说清缺失，不留白
+    assert "state.plugNoticed" in body            # 一次性开关\n    assert "MYONLPlugins" in body                 # P325：先查 JS 注册表
+    assert "没有实现，已跳过" in body              # 说清缺失，不留白
     assert 'notice(' in body                       # 真的看得见，不是 console
 
 

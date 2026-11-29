@@ -535,7 +535,7 @@
         // P209：图片按相册那样两列铺 —— 一行一条太扁，图片本来就该先看见画面
         body = '<div class="m-lib-grid">' + arr.map(function (n) {
           return '<div class="m-lib-cell">' +
-            '<div class="m-lib-th"><img alt="" data-th="' + esc(n) + '">' +
+            '<div class="m-lib-th"><img alt="" loading="lazy" data-th="' + esc(n) + '">' +
               '<button type="button" class="m-lib-x" data-un="' + esc(n) + '" aria-label="删">×</button>' +
             '</div>' +
             '<span class="m-lib-nm">' + esc(n) + '</span>' +

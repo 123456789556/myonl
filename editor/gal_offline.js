@@ -345,6 +345,34 @@
     });
   }
 
+  // P325：视频原样存（游玩要原片），另抽一帧 240 边当预览图，列表和封面不再拿整段视频解码。
+  // 抽帧失败就返回 null，素材照常入库，不因为预览图失败挡住导入。
+  function videoThumb(file) {
+    return new Promise(function (res) {
+      var v = document.createElement("video"), url = URL.createObjectURL(file), once = false;
+      function done(val) {
+        if (once) return; once = true;
+        try { URL.revokeObjectURL(url); } catch (e) {}
+        res(val);
+      }
+      v.muted = true; v.playsInline = true; v.preload = "metadata";
+      v.onloadedmetadata = function () {
+        try { v.currentTime = Math.max(0, (v.duration || 0) * 0.2); } catch (e) { done(null); }
+      };
+      v.onseeked = function () {
+        try {
+          var w = v.videoWidth || 320, h = v.videoHeight || 180;
+          var tw = 240, th = Math.max(1, Math.round(h * tw / w));
+          var c = document.createElement("canvas"); c.width = tw; c.height = th;
+          c.getContext("2d").drawImage(v, 0, 0, tw, th);
+          done(c.toDataURL("image/jpeg", 0.72));
+        } catch (e) { done(null); }
+      };
+      v.onerror = function () { done(null); };
+      v.src = url;
+    });
+  }
+
   // 落库一条素材：起不重名的名字、写名字索引 / 类型索引、存进 IndexedDB。
   // add()（选文件、拖进来）和 importShared()（别的 App 分享进来）共用这一套，
   // 避免两条链路对重名、类型、落库的处理出现分叉。
@@ -427,7 +455,9 @@
                 return t.then(function (th) { return { dataUrl: u, kind: "image", thumb: th }; });
               })
             : isVid
-              ? videoDataUrl(f).then(function (u) { return { dataUrl: u, kind: "video" }; })
+              ? videoDataUrl(f).then(function (u) {
+                  return videoThumb(f).then(function (th) { return { dataUrl: u, kind: "video", thumb: th }; });
+                })
               : (looksLikeWav(f)
                 // WAV 先转，转不了就算了——退回原样存，别让导入失败
                 ? wavToOpus(f)

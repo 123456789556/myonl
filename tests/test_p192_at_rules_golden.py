@@ -78,7 +78,7 @@ def test_parser_js_no_longer_pushes_these_to_desktop():
     js = _read("engine/parser.js")
     assert "请到电脑端打包" not in js, "旧文案把人推给另一台设备，已改成「暂时写不了」"
     assert "UNSUPPORTED_DIRECTIVES" in js, "未支持名单要单一来源，别把条数写死进句子"
-    assert "@plug 连成品也不演" in js, "文案不能对 @plug 过度承诺：播放器没有插件实现"
+    assert "MYONLRegisterPlugin" in js, "文案要说清 @plug 在手机上靠 JS 注册表，答应的事要做到"
 
 
 # ---------- 3：@voice 前置约束两端一致 ----------

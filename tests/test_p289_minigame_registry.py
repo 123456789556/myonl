@@ -77,19 +77,19 @@ def test_python_roundtrip_dump_text():
     assert dump_text(prog) == SCRIPT, "还原回 .gal 必须逐字一致，否则改一句保存会把行吃掉"
 
 
-def test_python_rejects_extra_args():
-    with pytest.raises(GalSyntaxError) as ei:
-        parse_text("@label start\n@minigame 密码锁 1.0\n@end\n")
-    assert ei.value.line == 2
-    assert "需要 1 个参数" in ei.value.message
-    assert "@minigame" in ei.value.message
+def test_python_accepts_extra_args():
+    prog = parse_text("@label start\n@minigame 密码锁 难度=2 时间=30\n@end\n")
+    mg = [i for i in prog if i["op"] == "minigame"][0]
+    assert mg["name"] == "密码锁"
+    assert mg["args"] == ["难度=2", "时间=30"]
+    assert dump_text(prog) == "@label start\n@minigame 密码锁 难度=2 时间=30\n@end\n"
 
 
 def test_python_rejects_no_name():
     with pytest.raises(GalSyntaxError) as ei:
         parse_text("@label start\n@minigame\n@end\n")
     assert ei.value.line == 2
-    assert "需要 1 个参数" in ei.value.message
+    assert "缺少小游戏名字" in ei.value.message
 
 
 # ---------- 2：注册表校验纯函数（Python） ----------
@@ -158,11 +158,10 @@ def test_js_validate_empty_registry_matches_python():
     assert js["val"] == py, f"两端报错文案不一致\n  JS: {js['val']}\n  PY: {py}"
 
 
-def test_js_rejects_extra_args():
-    got = _js_call("@label start\n@minigame 密码锁 1.0\n@end\n", REGISTRY)
-    assert got["ok"] is False
-    assert got["error"]["line"] == 2
-    assert "需要 1 个参数" in got["error"]["message"]
+def test_js_accepts_extra_args():
+    got = _js_call("@label start\n@minigame 密码锁 难度=2 时间=30\n@end\n", REGISTRY)
+    assert got["ok"] is True
+    assert got["mg"]["args"] == ["难度=2", "时间=30"]
 
 
 # ---------- 4：清单文案 / 拒收名单守卫 ----------
@@ -177,7 +176,7 @@ def test_support_list_mentions_minigame_on_both_sides():
 
 def test_minigame_not_in_unsupported_list():
     js = _read("engine/parser.js")
-    assert 'var UNSUPPORTED_DIRECTIVES = ["plug", "include"]' in js
+    assert 'var UNSUPPORTED_DIRECTIVES = ["include"]' in js
     assert '"minigame"' not in js.split("UNSUPPORTED_DIRECTIVES")[1].split(";")[0]
 
 
