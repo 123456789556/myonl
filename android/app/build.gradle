@@ -12,10 +12,10 @@ android {
         targetSdk 34
         // 版本号不许再写死：写死的后果是每个包 system 都当"同一版"，
         // 覆盖安装时行为不可控，用户也看不出自己更新了没有。
-        // CI 从 tag 推导后传进来：versionName = 四段版本号（001.000.000.001），
+        // CI 从 tag 推导后传进来：versionName = 四段版本号（001.000.000.002），
         // versionCode = b*1000000 + c*1000 + d + 1（+1 给起点留位，保证每版独立码）。本地裸跑缺环境变量时用可编译兜底值。
-        versionCode = (System.getenv("MYONL_VERSION_CODE") ?: "2").toInteger()
-        versionName = System.getenv("MYONL_VERSION_NAME") ?: "001.000.000.001"
+        versionCode = (System.getenv("MYONL_VERSION_CODE") ?: "3").toInteger()
+        versionName = System.getenv("MYONL_VERSION_NAME") ?: "001.000.000.002"
     }
 
     // 签名：私钥不进仓库（见 .gitignore 里 android/keystore/ 那段）。

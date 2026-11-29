@@ -29,7 +29,18 @@ datas += [
 # 而是 PyInstaller 直接拿不到文件、整个打包以 ERROR 退出（v1.2.36 的 exe CI 就死在这）。
 # 同 editor/ 一样改成目录整体带：文档改名、加一篇、挪子目录都不用再动 spec。
 # 整个 docs 也才 1.2 MB（大头是配图），不值当为这点体积再赌一次漏带。
-datas += [(os.path.join(ROOT, "docs"), "docs")]
+#
+# 但 docs/P*.md 是内部过程记录，不是给用户看的教程；它们留在仓库和测试里，
+# 不进发行包。用 os.walk 按文件收，保留 docs/ 与子目录结构。
+_docs_data = []
+for _dirpath, _dirnames, _filenames in os.walk(os.path.join(ROOT, "docs")):
+    for _name in _filenames:
+        if _name.startswith("P") and _name.endswith(".md"):
+            continue
+        _src = os.path.join(_dirpath, _name)
+        _rel = os.path.relpath(_src, ROOT)
+        _docs_data.append((_src, os.path.dirname(_rel)))
+datas += _docs_data
 # 引擎自带素材与空包模板：缺了它，发行包里「新建游戏」拿不到内置背景/立绘/音效，
 # 新建出来的工程就是白板（用户反馈：素材只在别的示例工程里）。
 datas += [(os.path.join(ROOT, "engine", "templates"), "engine/templates")]

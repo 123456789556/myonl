@@ -1,7 +1,7 @@
 # MYONL · 手机上的视觉小说编辑器
 
 [![tests](https://github.com/123456789556/myonl/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/123456789556/myonl/actions/workflows/tests.yml)
-[![release](https://img.shields.io/badge/release-001.000.000.001-blue)](https://github.com/123456789556/myonl/releases/tag/v001.000.000.001)
+[![release](https://img.shields.io/badge/release-001.000.000.002-blue)](https://github.com/123456789556/myonl/releases/tag/v001.000.000.002)
 
 安卓 7.0+ / Windows 10+ / 网页。离线写、离线导出、无账号。代码 MIT。
 
@@ -9,12 +9,12 @@
 
 ## 下载
 
-最新 Release：[`v001.000.000.001`](https://github.com/123456789556/myonl/releases/tag/v001.000.000.001)
+最新 Release：[`v001.000.000.002`](https://github.com/123456789556/myonl/releases/tag/v001.000.000.002)
 
 | 文件 | 平台 | 说明 |
 |---|---|---|
-| `MYONL-001.000.000.001.apk` | 安卓 7.0+ 手机 / 平板 | 在 Release 页下载，允许「未知来源」后安装 |
-| `MYONL-001.000.000.001-editor-win.zip` | Windows 10/11 | 在 Release 页下载，解压后双击 `editor.exe`，不需要 Python |
+| `MYONL-001.000.000.002.apk` | 安卓 7.0+ 手机 / 平板 | 在 Release 页下载，允许「未知来源」后安装 |
+| `MYONL-001.000.000.002-editor-win.zip` | Windows 10/11 | 在 Release 页下载，解压后双击 `editor.exe`，不需要 Python |
 
 两个包版本号一致。手机端可以完成新建、写剧本、放素材、预览、导出和打 APK；电脑端补充大屏编辑、键盘操作、批量素材和 exe。
 
@@ -199,7 +199,7 @@ python tools/pack_apk.py --game dist/single/你的作品.html
 
 ## 版本
 
-安装最新版即可，存档不会丢。版本号为四段补零格式（`001.000.000.001`），git tag 与 `engine/_version.py` 必须一致。发版记录见 [docs/CHANGELOG.md](docs/CHANGELOG.md)。
+安装最新版即可，存档不会丢。版本号为四段补零格式（`001.000.000.002`），git tag 与 `engine/_version.py` 必须一致。发版记录见 [docs/CHANGELOG.md](docs/CHANGELOG.md)。
 
 ---
 

@@ -27,8 +27,8 @@ from engine._version import (
 pytestmark = [pytest.mark.unit]
 
 
-def test_当前版本是首个公开发布版():
-    assert VERSION == "001.000.000.001"
+def test_当前版本是四段补零发版():
+    assert VERSION == "001.000.000.002"
     assert format_version(*parse(VERSION)) == VERSION
 
 
@@ -73,8 +73,8 @@ def test_tag名是v加原文():
 
 
 def test_产物名不带v():
-    assert f"MYONL-{VERSION}.apk" == "MYONL-001.000.000.001.apk"
-    assert f"MYONL-{VERSION}-editor-win.zip" == "MYONL-001.000.000.001-editor-win.zip"
+    assert f"MYONL-{VERSION}.apk" == "MYONL-001.000.000.002.apk"
+    assert f"MYONL-{VERSION}-editor-win.zip" == "MYONL-001.000.000.002-editor-win.zip"
 
 
 def test_versionCode映射():
