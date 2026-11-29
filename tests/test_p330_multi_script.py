@@ -39,9 +39,25 @@ def test_check_and_preview_use_whole_work():
     assert "window.__previewWholeRoot" in main
     assert "mapCheckError" in main and "sameFile" in main
     assert "checkPath = sourceMap ? undefined" in main
+    assert "整部作品 · " in main and "解析成功 · 整部作品预览" in main
     pro = (ROOT / "editor" / "editor_pro.js").read_text(encoding="utf-8")
     assert "window.__proRootPath" in pro and "window.__proText" in pro
     assert "!wholeRoot && userMoved" in pro
+
+
+def test_outline_resolves_jumps_across_files(tmp_path):
+    from engine.editor_project import _collect_project_labels
+    (tmp_path / "script.gal").write_text("@label start\n@include chapter2.gal\n@end\n", encoding="utf-8")
+    (tmp_path / "chapter2.gal").write_text("@label c2\n@jump start\n@end\n", encoding="utf-8")
+    got = _collect_project_labels(str(tmp_path))
+    assert got["errors"] == []
+    assert {l["name"] for l in got["labels"]} == {"start", "c2"}
+    assert got["jumps"][0]["target"] == "start"
+
+    (tmp_path / "chapter2.gal").write_text("@label c2\n@jump nowhere\n@end\n", encoding="utf-8")
+    got = _collect_project_labels(str(tmp_path))
+    assert len(got["errors"]) == 1
+    assert got["errors"][0]["file"] == "chapter2.gal"
 
 
 def test_export_and_import_keep_all_gal_files():

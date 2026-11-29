@@ -662,7 +662,7 @@
       }
       const mapped = mapCheckError(checkResp, sourceMap);
       const errLine = mapped.line || checkResp.line;
-      const errFile = mapped.file || checkResp.file || "script.gal";
+      const errFile = String(mapped.file || checkResp.file || "script.gal").replace(/\\/g, "/").split("/").pop();
       const activeFile = sourceMap
         ? (window.MYONLFiles ? window.MYONLFiles.activeName() : "")
         : (curPath || "");
@@ -691,7 +691,7 @@
     const narrow = window.matchMedia && window.matchMedia("(max-width:860px), (max-height:520px), (pointer:coarse) and (hover:none) and (max-width:1400px)").matches;
     setStatus(true, narrow
       ? `检查无误 · ${checkResp.count} 条`
-      : `语法检查通过 · ${checkResp.count} 条指令`);
+      : `${wholeRoot && wholeRoot !== curPath ? "整部作品 · " : ""}语法检查通过 · ${checkResp.count} 条指令`);
     highlightError(null);
     renderProblems([]);
     updateLineNumbers();
@@ -707,7 +707,7 @@
     const cursorLine = window.__previewWholeRoot ? 0 : text.slice(0, source.selectionStart).split("\n").length;
     const previewKey = (wholeRoot || curPath || "") + "\n" + cursorLine + "\n" + text;
     if (!force && previewKey === lastPreviewKey) {
-      setPreviewBar(true, "解析成功 · 实时预览");
+      setPreviewBar(true, window.__previewWholeRoot ? "解析成功 · 整部作品预览" : "解析成功 · 实时预览");
       checkAbort = null;
       return;
     }
@@ -724,7 +724,7 @@
         if (r.status === 422) {
           const err = await r.json();
           const m = mapCheckError(err, sourceMap);
-          setPreviewBar(false, `解析失败：${m.file || "script.gal"} 第 ${m.line || "?"} 行：${m.message}`);
+          setPreviewBar(false, `解析失败：${String(m.file || "script.gal").replace(/\\/g, "/").split("/").pop()} 第 ${m.line || "?"} 行：${m.message}`);
           return null;
         }
         // 不是图就别当图用：离线版（手机 / 单文件 HTML）没有渲染服务，
@@ -752,7 +752,7 @@
       } else if (blob) {
         const url = URL.createObjectURL(blob);
         previewWrap.innerHTML = `<img src="${url}" alt="预览">`;
-        setPreviewBar(true, "解析成功 · 实时预览");
+        setPreviewBar(true, window.__previewWholeRoot ? "解析成功 · 整部作品预览" : "解析成功 · 实时预览");
         lastPreviewKey = previewKey;
         pushPreviewHistory(url, curPath);
       }
@@ -1941,7 +1941,7 @@
       switchTab("source");
       lastError = {line: resp.line, file: resp.file, message: resp.message};
       setStatus(false, `语法错误 · 第 ${resp.line} 行`);
-      setPreviewBar(false, `解析失败：${resp.file} 第 ${resp.line} 行：${resp.message}`);
+      setPreviewBar(false, `解析失败：${String(resp.file || "script.gal").replace(/\\/g, "/").split("/").pop()} 第 ${resp.line} 行：${resp.message}`);
       highlightError(resp.line);
       updateLineNumbers();
       return;

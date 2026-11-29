@@ -210,12 +210,17 @@ def _new_chapter(root: str, name: str) -> str:
 
 
 def _collect_project_labels(root: str) -> dict:
-    """跨文件收集 @label（文件+行号）与 @jump 目标；解析失败的文件进 errors 不中断。"""
+    """跨文件收集 @label（文件+行号）与 @jump 目标；解析失败的文件进 errors 不中断。
+
+    单文件检查跳转目标会把「跳到别的章节的 label」误判成不存在；
+    这里先按文件收标签，再拿全项目的标签表统一校验跳转。
+    """
     labels, jumps, errors = [], [], []
     seen = set()
     for rel in _list_gal_files(root):
         try:
-            instrs = parse_file(os.path.join(root, rel.replace("/", os.sep)))
+            instrs = parse_file(os.path.join(root, rel.replace("/", os.sep)),
+                                validate_jumps=False)
         except (GalSyntaxError, OSError, UnicodeDecodeError) as e:
             errors.append({"file": rel, "message": str(e)})
             continue
@@ -232,6 +237,11 @@ def _collect_project_labels(root: str) -> dict:
                 labels.append({"file": f, "line": i.get("line"), "name": i.get("name")})
             else:
                 jumps.append({"file": f, "line": i.get("line"), "target": i.get("target")})
+    label_names = {l.get("name") for l in labels}
+    for j in jumps:
+        if j.get("target") not in label_names:
+            errors.append({"file": j.get("file"), "line": j.get("line"),
+                           "message": f'跳转目标 "{j.get("target")}" 不存在'})
     return {"labels": labels, "jumps": jumps, "errors": errors}
 
 

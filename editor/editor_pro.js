@@ -23,7 +23,7 @@
   // 桌面多文件：预览/检查从根剧本 script.gal 跑整部作品；正在编辑的是哪一章都能看到全貌。
   window.__proRootPath = () => {
     var r = (files || []).filter(function (f) {
-      return f === "script.gal" || /(^|\/)script\.gal$/.test(f);
+      return f === "script.gal" || /(^|[\\/])script\.gal$/.test(f);
     })[0];
     return r || "";
   };
@@ -360,7 +360,7 @@
     if ((resp.errors || []).length) {
       const d = document.createElement("div");
       d.className = "ol-err";
-      d.textContent = `⚠ ${resp.errors.length} 个文件解析失败`;
+      d.textContent = `⚠ ${resp.errors.length} 处剧本问题`;
       fpOutline.appendChild(d);
     }
   }

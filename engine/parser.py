@@ -112,8 +112,8 @@ def _strip_comment(line: str) -> str:
 
 
 class _Parser:
-    def __init__(self, text: str, source: str, base_dir=None, include_stack=None):
-        self.source = source
+    def __init__(self, text: str, source: str, base_dir=None, include_stack=None, validate_jumps: bool = True):
+        self.source, self._validate_jumps = source, validate_jumps
         self.cur_file = source          # 当前正在解析的行所属文件（报错定位用）
         # 多文件内联展开后的行：(行号, 缩进空格数, 去注释去首尾空白的内容, 源文件)
         self.lines: list[tuple[int, int, str, str]] = []
@@ -177,7 +177,7 @@ class _Parser:
 
     def parse(self) -> list[dict]:
         prog = self._block(0)
-        self._check_targets(prog)
+        if self._validate_jumps: self._check_targets(prog)
         return prog
 
     def _block(self, base_indent: int) -> list[dict]:
@@ -920,7 +920,7 @@ def parse_text(text: str, source: str = "<string>") -> list[dict]:
     return _Parser(text, source).parse()
 
 
-def parse_file(path) -> list[dict]:
+def parse_file(path, validate_jumps: bool = True) -> list[dict]:
     """读取 .gal 文件（UTF-8；兼容记事本另存的 BOM）并解析；@include 相对当前文件所在目录展开。"""
     p = Path(path)
     try:
@@ -929,7 +929,7 @@ def parse_file(path) -> list[dict]:
         raise GalSyntaxError(0, f"文件不存在：{p}", source=str(p))
     except UnicodeDecodeError:
         raise GalSyntaxError(0, "文件编码不是 UTF-8，请把剧本另存为 UTF-8", source=str(p))
-    return _Parser(text, str(p), base_dir=p.parent, include_stack={p.resolve()}).parse()
+    return _Parser(text, str(p), base_dir=p.parent, include_stack={p.resolve()}, validate_jumps=validate_jumps).parse()
 
 
 def dump_text(instructions: list[dict]) -> str:
