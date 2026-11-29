@@ -30,6 +30,7 @@
     ["hist", "版本历史", "改坏了退回上一版，不用重写", "↺"],
     ["imp", "导入别人的作品", "粘贴、选文件、网页版 html 三条路，都能导", "⤒"],
     ["dir", "导入工程目录", "选一个文件夹：script.gal 连同 images / videos / audio 一起进来", "⤒"],
+    ["zimp", "导入工程 .zip", "别人发来的 zip 也行：找 script.gal，素材一起进库", "⤓"],
     // P326：小游戏九成作品用不到，用户要求“藏深一点”，放在导出页最底下，不占主线位。
     ["mg", "小游戏（可选）", "藏在这里：选手机里的一个 html，或填外链；不填就当没有", "▸"]
   ];
@@ -683,6 +684,62 @@
     inp.click();
   }
 
+  // P329：zip 也能原路回来。外部工具压出来的 deflate zip 一起认；
+  // 解不开就明确报错，不猜、不静默丢素材。
+  function zipMime(name) {
+    var e = String(name).split(".").pop().toLowerCase();
+    var map = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif",
+      webp: "image/webp", mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg",
+      m4a: "audio/mp4", mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime" };
+    return map[e] || "";
+  }
+
+  function pickZip() {
+    if (/Android/i.test(navigator.userAgent || "") && !window.__MYONL_CAN_PICK) {
+      if (window.MYONLDialog) window.MYONLDialog.info({
+        title: "这个安装包还选不了文件",
+        msg: "装的还是旧包。先换新包，或把 zip 解压后用「导入工程目录」。"
+      });
+      return;
+    }
+    if (!window.MYONLZip) { if (window.toast) window.toast("解包模块没加载，刷新一下", true); return; }
+    var inp = document.createElement("input");
+    inp.type = "file"; inp.accept = ".zip,application/zip";
+    inp.style.display = "none";
+    document.body.appendChild(inp);
+    inp.addEventListener("change", function () {
+      var f = (inp.files || [])[0]; inp.remove();
+      if (!f) return;
+      if (window.toast) window.toast("正在解 " + f.name + "…");
+      f.arrayBuffer().then(function (buf) { return window.MYONLZip.unpack(buf); }).then(function (items) {
+        var gal = null, meta = null, media = [];
+        items.forEach(function (it) {
+          var base = it.name.split("/").pop();
+          if (/^(script|main|index)\.gal$/i.test(base)) gal = it;
+          else if (/^project\.json$/i.test(base)) meta = it;
+          else if (/^(images|audio|videos)\//i.test(it.name)) media.push(it);
+        });
+        if (!gal) throw new Error("这个 zip 里没找到 script.gal");
+        var name = null;
+        if (meta) { try { name = JSON.parse(new TextDecoder().decode(meta.data)).name || null; } catch (e) {} }
+        var text = new TextDecoder().decode(gal.data);
+        var files = media.map(function (it) {
+          try { return new File([it.data], it.name.split("/").pop(), { type: zipMime(it.name) }); }
+          catch (e) { return null; }
+        }).filter(Boolean);
+        var add = files.length && window.MYONLAssets
+          ? window.MYONLAssets.add(files, function (_n, i, n) {
+              if (i === n && window.toast) window.toast("素材 " + files.length + " 个已进库");
+            })
+          : Promise.resolve([]);
+        return Promise.resolve(add).then(function () { return importOne(name, text); });
+      }).catch(function (e) {
+        if (window.toast) window.toast("zip 没解开：" + (e && e.message ? e.message : e), true);
+      });
+    });
+    inp.click();
+  }
+
   function openImport() {
     if (impEl) { closeImport(); return; }
     impEl = document.createElement("div");
@@ -819,6 +876,7 @@
       else if (window.toast) window.toast("版本历史没加载，刷新一下页面");
     } else if (id === "imp") openImport();
     else if (id === "dir") pickDir();
+    else if (id === "zimp") pickZip();
     else if (id === "mg") openMg();
     else if (window.toast) window.toast("这一项还没准备好，刷新一下页面");
   }

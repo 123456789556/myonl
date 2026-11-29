@@ -35,14 +35,16 @@ def test_minigame_entry_is_last_and_accepts_local_html():
     assert "function openMg" in js and '"html"' in js
     assert "MYONLMG" in (ROOT / "editor" / "mg_pack.js").read_text(encoding="utf-8")
     assert "MYONLZip" in (ROOT / "editor" / "zip_store.js").read_text(encoding="utf-8")
+    assert "async function unpack" in (ROOT / "editor" / "zip_store.js").read_text(encoding="utf-8")
     assert "srcdoc" in (ROOT / "web" / "myonl-player.js").read_text(encoding="utf-8")
 
 
 def test_dir_import_is_above_the_folded_minigame_row():
     js = (ROOT / "editor" / "mobile" / "editor_export.js").read_text(encoding="utf-8")
     assert '["dir", "导入工程目录"' in js
+    assert '["zimp", "导入工程 .zip"' in js
     assert 'webkitdirectory' in js
-    assert js.index('["dir"') < js.index('["mg"')
+    assert js.index('["dir"') < js.index('["zimp"') < js.index('["mg"')
 
 
 def test_demo_story_is_same_on_desktop_and_mobile():
