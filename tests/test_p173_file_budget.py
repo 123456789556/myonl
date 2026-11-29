@@ -37,7 +37,7 @@ ROOT = Path(__file__).resolve().parents[1]
 #   2) 先找过"能不能顺手删掉等价行数"——找不到才涨。
 # 不许做的：为了让自己这次的提交变绿，把上限一把抬高几十行。那这条测试就白设了。
 FILE_BUDGET: dict[str, int] = {
-    "editor/files_store.js": 415,   # P330 多剧本数据层 + 手机「剧本文件」页：新建/切换/重命名/删除、@include 接入与展开、持久化并回当前库。新文件，415 行。
+    "editor/files_store.js": 424,   # P330 多剧本数据层 + 手机「剧本文件」页：新建/切换/重命名/删除、@include 接入/取消接入与展开、持久化并回当前库。P330b 自动接入 +9 行，424 行。
     "editor/editor_main.js": 3395,   # P184b 素材列表改用缩略图 +2
 
     "editor/editor_pro.js": 2164,    # P293 +4：openPage 窄桌面不搬进中间栏（1024 设置页 237×2937 / 1280 保存按钮掉到折线以下）

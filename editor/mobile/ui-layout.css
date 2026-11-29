@@ -682,3 +682,12 @@ html.m-shell .m-note-row:active,
 html.m-shell .m-card-more:active,
 html.m-shell .m-profile-pen:active,
 html.m-shell .m-bin-b:active { opacity: 1 !important; transform: scale(.97); }
+
+/* P330：手机上的行按钮不要被全局 button:hover 铺成蓝底；手指点完停在那里会像色块跳转。 */
+html.m-shell .m-exp-row:hover,
+html.m-shell .m-exp-row:focus-visible {
+  background: var(--mantle);
+  border-color: var(--surface2);
+  color: var(--text);
+  outline: none;
+}

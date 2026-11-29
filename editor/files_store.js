@@ -294,12 +294,15 @@
         '<em>' + (active ? "✓" : "›") + "</em></button>";
     }).join("");
     var linkRow = (p.active !== p.root && !linked(p, p.active))
-      ? '<button type="button" class="m-exp-row" data-act="link"><span class="m-exp-ic">接</span><span class="m-exp-b"><b>接入主剧本</b><span>在 script.gal 的末尾加一行 @include ' + esc(p.active) + '</span></span><em>›</em></button>'
+      ? '<button type="button" class="m-exp-row" data-act="link"><span class="m-exp-ic">接</span><span class="m-exp-b"><b>接入主剧本</b><span>在 script.gal 里加一行 @include ' + esc(p.active) + '</span></span><em>›</em></button>'
+      : "";
+    var unlinkRow = (p.active !== p.root && linked(p, p.active))
+      ? '<button type="button" class="m-exp-row" data-act="unlink"><span class="m-exp-ic">撤</span><span class="m-exp-b"><b>取消接入</b><span>从主剧本里删掉 @include ' + esc(p.active) + ' 这一行，文件本身不删</span></span><em>›</em></button>'
       : "";
     body.innerHTML =
       '<div class="m-exp-sec">当前作品的剧本文件</div>' + rows +
       '<div class="m-set-note">新建文件会自动接到主剧本末尾；接错位置可在源码里调整 @include 行。</div>' +
-      '<div class="m-exp-sec">当前文件：' + esc(p.active) + '</div>' + linkRow +
+      '<div class="m-exp-sec">当前文件：' + esc(p.active) + '</div>' + linkRow + unlinkRow +
       '<button type="button" class="m-exp-row" data-act="rename"><span class="m-exp-ic">改</span><span class="m-exp-b"><b>重命名</b><span>主剧本不能改名</span></span><em>›</em></button>' +
       '<button type="button" class="m-exp-row" data-act="delete"><span class="m-exp-ic">删</span><span class="m-exp-b"><b>删除这个文件</b><span>删之前会确认；主剧本不能删</span></span><em>›</em></button>';
     body.querySelectorAll("[data-file]").forEach(function (b) {
@@ -316,6 +319,12 @@
       if (!r.ok) { toast(r.message, true); return; }
       paint();
       toast(r.changed ? "已接入主剧本" : "已经在主剧本里了");
+    });
+    var ul = body.querySelector('[data-act="unlink"]');
+    if (ul) ul.addEventListener("click", function () {
+      unlink(p, p.active);
+      paint();
+      toast("已取消接入，文件还在");
     });
     var rn = body.querySelector('[data-act="rename"]');
     if (rn) rn.addEventListener("click", function () { renameFlow(p); });
@@ -334,7 +343,7 @@
     if (!D || !D.prompt) { toast("输入框没加载，刷新一下页面", true); return; }
     D.prompt({
       title: "新建剧本文件",
-      msg: "新文件先放在这个作品里；要在游戏里演，就在 script.gal 写一行 @include 文件名。",
+      msg: "新文件会先接到主剧本末尾；接错位置可在源码里调整 @include 行。",
       placeholder: "chapter2.gal", value: "chapter2.gal", maxlength: 40, ok: "新建"
     }).then(function (name) {
       name = validOrToast(name);
