@@ -12,10 +12,12 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 SHEET = (ROOT / "editor" / "sheet.css").read_text(encoding="utf-8")
+HOME_CSS = (ROOT / "editor" / "css" / "mobile" / "20-home.css").read_text(encoding="utf-8")
 STRIP = (ROOT / "editor" / "editor_scene_strip.css").read_text(encoding="utf-8")
 INDEX = (ROOT / "editor" / "index.html").read_text(encoding="utf-8")
 EDITOR = (ROOT / "engine" / "editor.py").read_text(encoding="utf-8")
 DIALOG = (ROOT / "editor" / "mobile" / "editor_dialog.js").read_text(encoding="utf-8")
+MOBILE = (ROOT / "editor" / "mobile" / "editor_mobile.js").read_text(encoding="utf-8")
 SHEET_JS = (ROOT / "editor" / "sheet.js").read_text(encoding="utf-8")
 
 pytestmark = [pytest.mark.unit]
@@ -64,7 +66,16 @@ def test_info_sheet_can_drag_down_to_close():
     assert '<div class="m-dlg-grip" aria-hidden="true"></div>' in DIALOG
     assert "translateY(var(--drag-y, 0px))" in SHEET
     assert "touch-action: none" in SHEET
-    assert 'closest(".m-dlg-grip")' in SHEET_JS
+    assert 'closest(".m-dlg-grip, .m-sheet-grip")' in SHEET_JS
     assert 'setProperty("--drag-y", drag.dy + "px")' in SHEET_JS
     assert 'Math.max(72, Math.round(d.h * 0.35))' in SHEET_JS
     assert "wrap.click()" in SHEET_JS
+
+
+def test_asset_sheet_uses_the_same_drag_gesture():
+    """P353：素材大图抽屉也要能下拉关闭，不能只有统一 info 弹窗有手势。"""
+    assert '<div class="m-sheet-grip" aria-hidden="true"></div>' in MOBILE
+    assert "m-sheet-grip" in HOME_CSS
+    assert 'closest(".m-dlg-grip, .m-sheet-grip")' in SHEET_JS
+    assert 'card.style.transform = "translateY(" + drag.dy + "px)"' in SHEET_JS
+    assert "mask.click()" in SHEET_JS

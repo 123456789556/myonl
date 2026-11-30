@@ -25,7 +25,7 @@ def _block(selector: str) -> str:
 
 
 def test_sheet_mask_fades_instead_of_hard_cut():
-    base = _block(".m-sheet-mask { position: fixed; inset: 0; z-index: 402;")
+    base = _block(".m-sheet-mask { position: fixed; inset: 0; z-index: 510;")
     assert "display: none" not in base, "遮罩又退回硬切了：关闭时抽屉下面会露成页面底色"
     assert "opacity: 0" in base and "transition: opacity" in base
     on = _block(".m-sheet-mask.on { opacity: 1;")
@@ -37,6 +37,16 @@ def test_sheet_uses_qq_style_curve():
     assert "cubic-bezier(.4, 0, 1, 1)" in base, "关走加速曲线"
     on = _block(".m-sheet.on { transform: none;")
     assert "cubic-bezier(.2, .9, .25, 1)" in on, "开走先快后缓"
+
+
+def test_asset_sheet_stacks_above_asset_pane():
+    """P353：素材页 z-index 460，抽屉必须更高，否则点素材卡看起来没反应。"""
+    assert "z-index: 460 !important" in CSS
+    sheet = _block(".m-sheet {\n    position: fixed; left: 0; right: 0; bottom: 0;")
+    mask = _block(".m-sheet-mask { position: fixed; inset: 0; z-index: 510;")
+    assert "top: auto" in sheet, "抽屉又被 inset:0 拉成整屏，底部贴不住"
+    assert int(sheet.split("z-index:")[1].split(";")[0].strip()) > 460
+    assert int(mask.split("z-index:")[1].split(";")[0].strip()) > 460
 
 
 def test_bottom_sheet_animates_in():

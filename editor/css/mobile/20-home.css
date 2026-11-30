@@ -302,17 +302,24 @@
   }
   /* P299：遮罩不再 display:none 硬切 —— 关的时候整块"啪"一下消失，抽屉还在往下滑，
      露出的是页面底色。改成常驻 + 透明度过渡（pointer-events 管能不能点）。 */
-  .m-sheet-mask { position: fixed; inset: 0; z-index: 402; background: rgba(0, 0, 0, .72);
+  /* P353：素材抽屉必须压过 .asset-pane(460)，否则点素材卡后抽屉在素材页背后，
+     真机上看起来就是「点了没反应」。遮罩也要一起抬，不然点空白关不掉。 */
+  .m-sheet-mask { position: fixed; inset: 0; z-index: 510; background: rgba(0, 0, 0, .72);
     opacity: 0; pointer-events: none; transition: opacity .18s ease; }
   .m-sheet-mask.on { opacity: 1; pointer-events: auto; }
   .m-sheet {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 404;
-    background: var(--mantle); border-radius: 14px 14px 0 0;
+    position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 520;
+    background: var(--mantle); border-radius: 12px 12px 0 0;
     /* 关：短一点、加速离场（.2s ease-in）；开：QQ 那种先快后缓，落到位轻轻一顿 */
     transform: translateY(110%); transition: transform .2s cubic-bezier(.4, 0, 1, 1);
     padding: 12px 14px calc(14px + env(safe-area-inset-bottom));
   }
   .m-sheet.on { transform: none; transition: transform .28s cubic-bezier(.2, .9, .25, 1); }
+  /* 顶部 44px 透明抓取区，位置和 m-dlg-grip 一致；不画把手，不给右上角加叉 */
+  .m-sheet-grip {
+    position: absolute; left: 0; right: 0; top: 0; height: 44px;
+    z-index: 3; touch-action: none;
+  }
   .m-sheet img {
     width: 100%; max-height: 56dvh; object-fit: contain;
     border-radius: 8px; background: var(--crust); display: block;

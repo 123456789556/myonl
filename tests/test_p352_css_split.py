@@ -64,9 +64,9 @@ def test_组件文件齐全且没有被二次_import():
 
 
 def test_拆分前后总行数不变():
-    """只搬不改：1824 + 1715 = 3539；组件行数之和必须仍是这个数。"""
+    """P352 只搬不改：1824 + 1715 = 3539。P353 在移动组件里净增 7 行（抽屉层级与抓取区）。"""
     assert sum(_lines(CSS / n) for n in DESKTOP) == 1824
-    assert sum(_lines(CSS / n) for n in MOBILE) == 1715
+    assert sum(_lines(CSS / n) for n in MOBILE) == 1722  # 1715 + P353 的 7 行
 
 
 def test_旧读取口径仍能拿到全部规则():

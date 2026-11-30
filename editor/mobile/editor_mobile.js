@@ -149,7 +149,7 @@
     sheetEl = document.createElement("div");
     sheetEl.className = "m-sheet";
     sheetEl.innerHTML =
-      '<img alt="">' +
+      '<div class="m-sheet-grip" aria-hidden="true"></div><img alt="">' +
       '<div class="m-sheet-cap"></div>' +
       '<div class="m-sheet-acts">' +
         '<button type="button" class="m-sheet-act m-sheet-insert">插入到剧本</button>' +
