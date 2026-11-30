@@ -92,7 +92,7 @@
     var name = el("span", "flex:1;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap",
       String(p.name || p.folder || ""));
     r.appendChild(name);
-    r.appendChild(el("span", "font-size:12px;color:var(--subtext0);flex:0 0 auto", (p.ins || 0) + " 句"));
+    r.appendChild(el("span", "font-size:12px;color:var(--subtext0);flex:0 0 auto", (p.says == null ? p.ins : p.says) + " 句"));
     if (on) r.appendChild(el("span", "font-size:12px;color:var(--blue);flex:0 0 auto", "现在这部"));
     // P290：行内「⋯」菜单 = 复制一份 / 改名（桌面工程入口，后端 /api/duplicate、/api/project/rename）
     var more = el("span", "flex:0 0 auto;width:32px;height:32px;display:inline-flex;align-items:center;" +

@@ -577,7 +577,7 @@
         if (!items.length) { if (++tries < 12) setTimeout(autoEnter, 200); return; }
         autoEnterDone = true;
         wantDetail = true;
-        items[0].click();
+        (Array.prototype.filter.call(items, function (el) { return el.getAttribute("data-say") === "1"; })[0] || items[0]).click();  // 跳过没台词的文件头幕；全空才退回第一张
         enterDetail();
       })();
     } else {

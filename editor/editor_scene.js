@@ -17,7 +17,7 @@
   page.innerHTML = '<div class="cp-head">' +
     '<span class="cp-title">场景编辑</span>' +
     '<span class="cp-hint">不写代码也能改画面：左选场景，右边改背景/角色/台词</span>' +
-    '<span class="cp-chars" id="sceneChars" title="正文总字数（指令和注释不算）"></span>' +
+    '<span class="cp-chars" id="sceneChars" title="本幕正文总字数（指令和注释不算）"></span>' +
     '<span class="cp-spacer"></span>' +
     '<select class="cp-btn" id="sceneFilter" title="筛选场景类型"><option value="all">全部</option><option value="talk">有台词</option><option value="pic">纯画面</option><option value="video">视频</option></select>' +
     '<button type="button" class="cp-btn" id="sceneAdd" title="在本文件末尾新建一幕">＋ 新场景</button>' +
@@ -199,18 +199,10 @@
     return html;
   }
 
-  // 写作 App 都会告诉你"写到多少字了"。这里只数正文：
-  // @ 开头的指令和 # 注释不算，选项行只算冒号后的文字部分。
+  // 字数口径与首页/预览共用 MYONLRefs.countChars：台词要剥角色名、选项只算文字，
+  // 旧实现看到行首 @ 就整行跳过，把台词全漏了，页头才会显示「10 字」。
   function countChars(text) {
-    if (!text) return 0;
-    var n = 0;
-    text.split("\n").forEach(function (l) {
-      var s = l.trim();
-      if (!s || s.charAt(0) === "@" || s.charAt(0) === "#") return;
-      if (/^>/.test(s)) s = s.replace(/->\s*\S+\s*$/, "").replace(/^\s*>\s*/, "");
-      n += s.replace(/\s/g, "").length;
-    });
-    return n;
+    return window.MYONLRefs && window.MYONLRefs.countChars ? window.MYONLRefs.countChars(text) : 0;
   }
   function updateChars(text) {
     var el = $("sceneChars");
@@ -358,7 +350,7 @@
       var say = r.line ? '<div class="sc-line">' + esc(r.line) + "</div>" : "";
       var br = r.branches > 0 ? '<span class="sc-branches">' + r.branches + " 分支</span>" : "";
       html += '<div class="scene-item' + (r.i === curIdx ? " active" : "") + '" data-i="' + r.i +
-        '" data-bg="' + esc(r.bg || "") + '" style="top:' + y + 'px" title="' + esc(r.name) + '">' + dot +
+        '" data-say="' + (r.line ? 1 : 0) + '" data-bg="' + esc(r.bg || "") + '" style="top:' + y + 'px" title="' + esc(r.name) + '">' + dot +
         '<div class="sc-main"><div class="sc-name">' + esc(r.name) + "</div>" + say + "</div>" + br + "</div>";
     }
     holder.innerHTML = html;
@@ -381,7 +373,9 @@
     curIdx = i;
     var text = getText();
     var lines = text.split("\n");
-    model = parseScene(lines, scenes[i]);
+    var sc = scenes[i];
+    model = parseScene(lines, sc);
+    updateChars(lines.slice(sc.start, sc.end).join("\n"));
     renderList();
     renderForm();
   }
@@ -566,6 +560,7 @@
     h.push('<div class="sf-actions"><button type="button" class="icon-btn" id="sfSaveBtn">保存这个场景</button></div>');
     formEl.innerHTML = h.join("");
     wire();
+    updateChars(model.lines.join("\n"));
     window.MYONLStage.renderStage();
   }
 

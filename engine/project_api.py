@@ -13,8 +13,7 @@ import os
 from typing import Any, Protocol
 from urllib.parse import parse_qs
 
-from . import naming
-from . import project_ops
+from . import naming, project_ops, script_stats
 from .asset_refs import used_asset_names as _used_asset_names
 from .asset_share import cover_name
 from .editor_project import _project_orientation, _load_project_config, _write_project_config
@@ -151,9 +150,9 @@ class ProjectApiMixin:
         return parent if os.path.basename(parent) == "games" else os.path.join(proj, "games")
 
     def _home(self: _EditorHost, parsed=None) -> None:
-        """工作台卡片数据：每个工程的名字 / 指令数 / 素材数 / 修改时间。
+        """工作台卡片数据：每个工程的名字 / 句数 / 字数 / 指令数 / 素材数 / 修改时间。
 
-        只读磁盘不改状态。字段刻意少——手机一屏只放得下几张卡。
+        says/chars 与编辑器同口径（script_stats），ins 保留给切换弹窗的“指令”。
         """
         games = self._games_dir()
         # 当前工程按剧本所在目录算（`--script` 启动时 project_root 还是仓库根）
@@ -170,13 +169,15 @@ class ProjectApiMixin:
                         text = f.read()
                 except OSError:
                     text = ""
-                ins = sum(1 for ln in text.splitlines() if (s := ln.strip()).startswith("@") and not s.startswith("@label"))  # P219：@label 是分幕用的，不算一句（与 gal_offline.js countIns 同口径）
+                ins = sum(1 for ln in text.splitlines() if (s := ln.strip()).startswith("@") and not s.startswith("@label"))  # P219：@label 是分幕用的，不算一句
+                st = script_stats.stats(text)
+                says, chars = st["says"], st["chars"]
                 # P307：素材按「这个剧本引用了几个」算，不按文件夹里有几个文件
                 assets = len(_used_asset_names(text))
                 rows.append({
                     "folder": child,
                     "name": child,
-                    "ins": ins,
+                    "ins": ins, "says": says, "chars": chars,
                     "assets": assets,
                     "cover": cover_name(d),   # P311：换作品弹窗要看到封面，不再只是一行名字
                     "mtime": os.path.getmtime(script),

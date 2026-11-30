@@ -54,7 +54,7 @@ def test_grip_is_grabbable_on_touch():
     assert "touch-action: none;" in b
     assert "top: 52px" in b
     # 原：常态 rgba(.35) 5px 胶囊、拖动 76px 粗条；新：常态 1px/.28 细线，拖动最多 2px/56px/.8，不回粗胶囊
-    assert "background: rgba(79, 140, 255, .28);" in b
+    assert "background: rgba(14, 99, 156, .28);" in b
     assert ".m-rail-grip.on::after, .m-prev-grip.on::after { width: 2px; height: 56px;" in b
     assert "html.m-shell.m-dragging, html.m-shell.m-dragging * { cursor: col-resize !important; user-select: none; }" in CSS
 

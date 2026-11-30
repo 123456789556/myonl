@@ -51,7 +51,7 @@ def test_底栏平铺不再有浮起圆键():
 def test_横屏详情填满右栏():
     assert "width: 88px; height: 88px" in CSS
     assert 'class="m-det-kv"' in HOME_JS
-    assert "<b>' + p.ins + '</b><span>句台词</span>" in HOME_JS
+    assert "<b>' + (p.says == null ? p.ins : p.says) + '</b><span>句台词</span>" in HOME_JS
     assert "width: 100%; height: 44px" in CSS
 
 

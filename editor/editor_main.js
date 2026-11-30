@@ -394,8 +394,7 @@
   function wholeScript(editorText) {
     if (!document.documentElement.classList.contains("m-shell")) return null;
     if (!window.MYONLFiles || !window.MYONLFiles.rootTextMap) return null;
-    window.MYONLFiles.applyEditorText(null, editorText);
-    return window.MYONLFiles.rootTextMap();
+    try { window.MYONLFiles.applyEditorText(null, editorText); return window.MYONLFiles.rootTextMap(); } catch (e) { if (/没有正在编辑的作品/.test(String(e && e.message || e))) return null; throw e; }  // 手机还没挂上当前工程：退回当前文本查，别报“剧本文件不完整”
   }
 
   function mapCheckError(resp, map) {

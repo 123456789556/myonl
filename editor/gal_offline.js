@@ -1033,6 +1033,7 @@
         folder: p.name,
         name: p.name,
         ins: window.MYONLRefs.countIns(p.text),
+        says: window.MYONLRefs.countSays(p.text),
         assets: window.MYONLRefs.countRefs(p.text),
         mtime: p.mtime || 0,
         current: p.name === lib.current
@@ -1860,8 +1861,7 @@
     });
     var t2 = document.createElement("div");
     t2.style.cssText = "font-size:12px;line-height:1.75;color:" + (light ? "#66727f" : "#8fa3c0") + ";margin-top:8px";
-    t2.innerHTML = "图片原样存（列表用 240 边小图）· WAV 转成 webm · 其余音频原样存<br>" +
-      "单个不超过 24 MB，一次最多 " + MAX_FILES + " 个";
+    t2.textContent = "单个文件不超过 24 MB";
 
     drop.appendChild(t1);
     drop.appendChild(btns);

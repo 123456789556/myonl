@@ -202,7 +202,7 @@
 @media (max-width: 860px), (max-height: 520px), (pointer: coarse) and (hover: none) and (max-width: 1400px) {
   .center-page { top: 0 !important; bottom: calc(84px + env(safe-area-inset-bottom)) !important; }
   .center-page.split { left: 0 !important; width: 100vw !important; box-shadow: none !important; }
-  .cp-head { height: 46px !important; padding: 0 10px !important; gap: 8px; overflow: hidden; }
+  .cp-head { height: 56px !important; min-height: 56px !important; padding: 6px 10px !important; gap: 8px; overflow: hidden; } .cp-head .cp-btn, .cp-head .icon-btn { min-height: 44px !important; } .cp-head #cpClose { min-width: 44px !important; height: 44px !important; padding: 0 !important; flex-shrink: 0; }
   .cp-title { font-size: 15px !important; }
   .cp-hint { display: none !important; }
   .cp-body { padding: 12px 14px 18px !important; overflow-x: hidden !important; }

@@ -436,7 +436,7 @@
         '<span class="m-card-name">' + name + '</span>' +
         // 三个胶囊换成一行灰字：胶囊是表单元素，一屏四条卡叠起来全是圆角块，
         // 看着像设置项而不是"我的作品"。一行文字重量轻，也省 16px 高度。
-        '<span class="m-card-meta">' + p.ins + ' 句 · ' + p.assets + ' 素材 · ' + ago(p.mtime) + '</span>' +
+        '<span class="m-card-meta">' + (p.says == null ? p.ins : p.says) + ' 句 · ' + p.assets + ' 素材 · ' + ago(p.mtime) + '</span>' +
       '</span>' +
       '<span class="m-card-go">›</span>' +
       '<button type="button" class="m-card-more" data-more="' + folder + '"' +
@@ -663,7 +663,7 @@
         '</span>' +
       '</div>' +
       '<div class="m-det-kv">' +
-        '<div><b>' + p.ins + '</b><span>句台词</span></div>' +
+        '<div><b>' + (p.says == null ? p.ins : p.says) + '</b><span>句台词</span></div>' +
         '<div><b>' + p.assets + '</b><span>个素材</span></div>' +
       '</div>' +
       '<button type="button" class="m-det-go">继续编辑</button>';

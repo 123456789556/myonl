@@ -6,14 +6,14 @@
 .center-page.mode-export .m-subpage { display: none !important; }
 
 @media (max-height: 520px) and (min-width: 640px) {
-  /* 2) 素材抽屉：P68e 把它改成「left:0 + 100vw 全屏页」，横屏时左侧 60px 是竖排 tab，
-     抽屉标题正好压在那底下。横屏就让它从 tab 栏右边起，也不用再给底部 tab 让 84px。 */
+  /* 2) 素材抽屉：P196 已把竖排 tab 移到底栏，这儿的 left:60 是 P78 的化石。
+     留着它，844×390 素材页从 x=60 起、宽 784，左边漏出编辑器正文，底部 42px 漏提示条。 */
   .main.mobile-asset-open .asset-pane {
-    left: 60px !important; right: 0 !important; top: 0 !important; bottom: calc(42px + env(safe-area-inset-bottom)) !important;
-    width: calc(100% - 60px) !important; max-width: none !important;
+    left: 0 !important; right: 0 !important; top: 0 !important; bottom: calc(42px + env(safe-area-inset-bottom)) !important;
+    width: 100% !important; max-width: none !important;
   }
-  /* 剧本抽屉（文件树）同理 */
-  .main.mobile-tree-open .file-pane { left: 60px !important; right: 0 !important; top: 0 !important; bottom: 0 !important; }
+  /* 剧本抽屉（文件树）同理：没有竖排 tab 了，就从 0 起 */
+  .main.mobile-tree-open .file-pane { left: 0 !important; right: 0 !important; top: 0 !important; bottom: 0 !important; }
 }
 
 /* ===== P78b 导出页（横屏 844×390 实测：一片空白）=====
@@ -69,11 +69,11 @@
 @media (max-width: 860px), (max-height: 520px), (pointer: coarse) and (hover: none) and (max-width: 1400px) {
   .center-page .cp-head,
   .asset-head {
-    background: linear-gradient(100deg, rgba(79, 140, 255, .14),
-                rgba(79, 140, 255, .04) 46%, transparent 74%) !important;
+    background: linear-gradient(100deg, rgba(14, 99, 156, .14),
+                rgba(14, 99, 156, .04) 46%, transparent 74%) !important;
   }
   .center-page.mode-export .ui-design-body {
-    background: radial-gradient(120% 46% at 50% 0%, rgba(79, 140, 255, .07), transparent 62%);
+    background: radial-gradient(120% 46% at 50% 0%, rgba(14, 99, 156, .07), transparent 62%);
   }
 }
 
@@ -196,7 +196,7 @@
   .scene-page .sf-say textarea { flex: 1 1 100% !important; width: 100% !important; order: 3; }
   .scene-page .sf-actions { padding: 14px 0 8px; }
   .scene-page #sfSaveBtn { width: 100% !important; height: 48px !important; font-size: 15px; font-weight: 600;
-    background: rgba(79, 140, 255, .14) !important; border: 1px solid rgba(79, 140, 255, .5) !important; color: #cfe0ff !important; border-radius: 8px !important; }
+    background: var(--blue) !important; border: 1px solid var(--blue) !important; color: #fff !important; border-radius: 8px !important; } .scene-page #sfSaveBtn:disabled { background: var(--surface1) !important; border-color: var(--surface1) !important; color: var(--subtext0) !important; }
   .scene-page .sf-add, .scene-page .icon-btn { min-width: 42px; min-height: 44px; }
 }
 
@@ -250,10 +250,10 @@
   .m-rail-grip, .m-prev-grip { position: absolute; z-index: 6; top: 52px; bottom: 0; width: 44px; margin-left: -22px; cursor: col-resize; background: transparent; touch-action: none; outline: none; }
   .m-rail-grip { left: var(--m-rail, 232px); }
   .m-prev-grip { left: calc(var(--m-rail, 232px) + var(--m-prev, 34%) + 13px); }
-  .m-rail-grip::after, .m-prev-grip::after { content: ""; position: absolute; top: 12px; width: 1px; height: 44px; background: rgba(79, 140, 255, .28); transition: width .12s, height .12s, background .12s; }
+  .m-rail-grip::after, .m-prev-grip::after { content: ""; position: absolute; top: 12px; width: 1px; height: 44px; background: rgba(14, 99, 156, .28); transition: width .12s, height .12s, background .12s; }
   .m-rail-grip::after { left: 13px; } .m-prev-grip::after { left: 30px; }
-  @media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.m-rail-grip:hover::after, .m-prev-grip:hover::after { background: rgba(79, 140, 255, .45); }}}}
-  .m-rail-grip.on::after, .m-prev-grip.on::after { width: 2px; height: 56px; background: rgba(79, 140, 255, .8); }
+  @media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.m-rail-grip:hover::after, .m-prev-grip:hover::after { background: rgba(14, 99, 156, .45); }}}}
+  .m-rail-grip.on::after, .m-prev-grip.on::after { width: 2px; height: 56px; background: rgba(14, 99, 156, .8); }
   .m-rail-grip.on::after { left: 12px; } .m-prev-grip.on::after { left: 30px; }
   html.m-shell.m-dragging, html.m-shell.m-dragging * { cursor: col-resize !important; user-select: none; }
   /* P271：原来 right:6px，30px 的 × 正好压在预览右边界那条 22px 拖拽把手上（把手 z 更高），
@@ -268,7 +268,7 @@
   /* P272：两组并排时原来没有容器，像掉在缝里。统一成同一套分组样式（P276 缩放三颗撤掉） */
   #mGraphBar .m-gmodes, #mGraphBar .m-gori { display: flex; border: 1px solid var(--surface1); border-radius: 8px; overflow: hidden; }
       #mGraphBar .m-gmodes button { min-width: 48px; } #mGraphBar .m-gori button { min-width: 40px; }
-  #mGraphBar .m-gmodes button.on, #mGraphBar .m-gori button.on { background: rgba(79, 140, 255, .1); color: var(--blue-ink); }
+  #mGraphBar .m-gmodes button.on, #mGraphBar .m-gori button.on { background: rgba(14, 99, 156, .1); color: var(--blue-ink); }
 html.m-shell #mGraphBar .m-gori { display: none; }   /* P277：竖排/横排收进 ⋯，条上不再占一格 */
 /* P277：新建 / 保存这两颗被 chromeSync 搬进顶栏后就不在 #scenePage 里了，
    详情态那条 display:none 管不到它们 —— 这里补一刀，条上不画，⋯ 里点的是同一个节点 */
@@ -279,7 +279,7 @@ html.m-shell .menubar #mGraphBar { margin-left: auto; margin-right: 8px; }
   #mGraph #mMini { position: absolute; right: 6px; bottom: 6px; width: 88px; height: 64px; background: var(--card-bg); border: 1px solid var(--surface0); border-radius: 8px; }
   #mGraph #mMini .mm-e { stroke: var(--surface1); stroke-width: 1; } #mGraph #mMini .mm-e.back { stroke-dasharray: 2 2; }
   #mGraph #mMini .mm-n { fill: var(--surface1); } #mGraph #mMini .mm-n.on { fill: var(--blue-ink); }
-  #mGraph #mMini .mm-n.ghost { fill: none; stroke: var(--red); stroke-width: 1; } #mGraph #mMini #mMiniV { fill: rgba(79, 140, 255, .12); stroke: var(--blue-ink); stroke-width: 1; }
+  #mGraph #mMini .mm-n.ghost { fill: none; stroke: var(--red); stroke-width: 1; } #mGraph #mMini #mMiniV { fill: rgba(14, 99, 156, .12); stroke: var(--blue-ink); stroke-width: 1; }
   html.m-shell.m-graph-on #mGraph { position: absolute; z-index: 5; left: 0; top: 0; display: block; width: var(--m-rail, 232px); height: 100%; overflow: hidden; background: var(--base); touch-action: none; }
   #mGraph svg { display: block; width: 100%; height: 100%; } #mGraph .m-gn { cursor: pointer; }
   #mGraph .m-ge { fill: none; stroke: var(--surface1); stroke-width: 1.5; } #mGraph .m-ge.choice { stroke: var(--blue-ink); stroke-width: 1.8; } #mGraph .m-ge.back { stroke-dasharray: 4 3; }

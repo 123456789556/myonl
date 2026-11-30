@@ -376,12 +376,12 @@
    这里给每行参数一张卡，页头压一层淡渐变，让每一页有边界。 */
 @media (max-width: 860px), (max-height: 520px), (pointer: coarse) and (hover: none) and (max-width: 1400px) {
   .m-subhead {
-    background: linear-gradient(100deg, rgba(79, 140, 255, .18),
-                rgba(79, 140, 255, .05) 52%, transparent 78%);
-    border-bottom-color: rgba(79, 140, 255, .22) !important;
+    background: linear-gradient(100deg, rgba(14, 99, 156, .18),
+                rgba(14, 99, 156, .05) 52%, transparent 78%);
+    border-bottom-color: rgba(14, 99, 156, .22) !important;
   }
   .m-subbody {
-    background: radial-gradient(120% 52% at 50% 0%, rgba(79, 140, 255, .09), transparent 62%);
+    background: radial-gradient(120% 52% at 50% 0%, rgba(14, 99, 156, .09), transparent 62%);
   }
 
   /* 一行参数一张卡：上面标签 + 右上当前值，下面整条滑杆 */
@@ -397,7 +397,7 @@
   .m-subbody .ui-dl.row > .uid-val {
     grid-column: 2; justify-self: end;
     font-size: 13px; color: var(--sky); padding: 0 8px; line-height: 20px;
-    background: rgba(79, 140, 255, .14); border-radius: 8px;
+    background: rgba(14, 99, 156, .14); border-radius: 8px;
   }
   .m-subbody .ui-dl.row > input[type=range] { grid-column: 1 / -1; width: 100%; margin: 8px 0 0; }
 

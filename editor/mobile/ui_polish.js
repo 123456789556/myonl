@@ -216,7 +216,7 @@
         if (!nx || nx.charAt(0) === "@") continue;
         s.text = nx; i += 1;
       }
-      if (s.text) says.push({ line: i + 1, who: s.who, text: s.text, nvl: s.nvl });
+      if (s.text) says.push({ line: i + 1, n: says.length + 1, who: s.who, text: s.text, nvl: s.nvl });
     }
     if (!says.length) return null;
     var pick = null;
@@ -243,7 +243,7 @@
     var who = info.say.who, text = info.say.text;
     ph.innerHTML =
       (info.bg ? '<img class="tx-bg" alt="" src="/api/asset/images/' + encodeURIComponent(info.bg) + '">' : "") +
-      '<div class="tx-top"><span>第 ' + info.say.line + " 行 · 共 " + info.total + " 句</span>" +
+      '<div class="tx-top"><span>第 ' + info.say.n + " 句 · 共 " + info.total + " 句</span>" +
       '<button type="button" class="tx-run">试玩</button></div>' +
       '<div class="tx-box' + (info.say.nvl ? " tx-nvl" : "") + '">' + (who ? '<div class="tx-who">' + esc(who) + "</div>" : "") +
       '<div class="tx-text">' + esc(text) + "</div></div>";
@@ -264,10 +264,10 @@
     if (!st) return;
     var m = st.textContent.match(/^检查无误 · (\d+) 条$/);
     if (m) {
-      // 手机状态栏只剩 90px，写"检查无误 · 共 N 行"会被挤成一片叠字。
-      // 省略号留给窄屏，语义靠 title：点一下能看每一行是什么（README 12.④ 要写清 N 是什么）。
-      st.textContent = (narrow() ? "✓ 共 " : "检查无误 · 共 ") + m[1] + " 行";
-      st.title = "点一下看每一行是什么";
+      // 手机状态栏只剩 90px；N 用源码 @ 行数，不用 parse 后的 op 数
+      if (narrow() && window.MYONLRefs && window.MYONLRefs.countDirectives && $("source")) m[1] = window.MYONLRefs.countDirectives($("source").value);
+      st.textContent = (narrow() ? "✓ " + m[1] + " 指令" : "检查无误 · " + m[1] + " 条指令");
+      st.title = "点一下看每一条指令是什么";
       st.classList.add("sb-tap");
     }
   }
