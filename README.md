@@ -212,7 +212,7 @@ python tools/pack_apk.py --game dist/single/你的作品.html
 
 ## 测试与门禁
 
-全量测试当前为 **2085 passed, 9 skipped，退出码 0**（2026-11-30 本机复跑）。界面另有 26 条机器探针，覆盖手机 390×844、横屏 844×390 和桌面 1440×900；CI 在修改 `editor/**`、`web/**` 时运行，失败会指出条目并保留截图。`tests.yml` 另有两个独立 job：`engine/` 覆盖率低于 80% 即红、`pyright engine` 有任何类型错误即红。真机矩阵工具是 `tools/android_matrix.py`，口径见 `docs/P353-真机矩阵-清单.md`；它只采证据，不把模拟器或 Chromium 视口当真机。
+全量测试当前为 **2086 passed, 9 skipped，退出码 0**（2026-11-30 本机复跑）。界面另有 26 条机器探针，覆盖手机 390×844、横屏 844×390 和桌面 1440×900；CI 在修改 `editor/**`、`web/**` 时运行，失败会指出条目并保留截图。`tests.yml` 另有两个独立 job：`engine/` 覆盖率低于 80% 即红、`pyright engine` 有任何类型错误即红。真机矩阵工具是 `tools/android_matrix.py`，口径见 `docs/P353-真机矩阵-清单.md`；它只采证据，不把模拟器或 Chromium 视口当真机。
 
 ```powershell
 python -m pytest -q -m "not slow"
@@ -233,7 +233,7 @@ python -m pytest -q -m slow
 - 混合模式首页（Python 后端 8765）底栏「素材」不再弹「素材库没加载」：没有手机独立素材库全局时，会退出工作台并打开当前工程素材页；只有桌面布局才直接开抽屉。
 - APK 中安装的是编辑器，打开后进入「我的作品」，可以新建、编辑、放素材、保存到本机、导出成品，也可以在手机上打成 APK。
 - `@plug` 可以写，也能演内置的 `toast` / `shake` / `flash`；其他名字可用 `MYONLRegisterPlugin` 注册，没注册提示一次后跳过。桌面 Python `plugins/*.py` 不进成品。`@minigame` 手机端也能编、也能演：导出页有「本地 HTML」「本地文件夹」「外链」三条入口，支持多参数、变量回写和小游戏自己的 `save`（≤64 KB）；单 html ≤256 KB、整个作品内联合计 ≤2 MB。`@anim` 已开放。
-- `@voice` `@cg` `@fg` `@camera` `@transition` 在逐句视图和卡片视图都能改；卡片视图有独立参数表单（配音文件、CG 名、前景坐标/透明度、镜头子命令、转场子命令），保存会回写源码。`@voice` 仍必须紧跟在一条台词之后。
+- `@voice` `@cg` `@fg` `@camera` `@transition` 在逐句视图和卡片视图都能改；卡片视图有独立参数表单（配音文件、CG 名、前景坐标/透明度、镜头子命令、转场子命令），保存会回写源码。`@voice` 仍必须紧跟在一条台词之后：卡片「添加指令」会自动插到最近一条台词后面，没有台词时下拉里不出现「配音」。
 
 ## 已知问题
 
@@ -261,12 +261,12 @@ python -m pytest -q -m slow
 
 `@bg` / `@choice` / `@jump` 规则仍有两份实现：Python 和 JS。这仍是维护风险，但不再是只靠 32 条手写 op 名单守着：`check_directive_parity.py` 管指令名单，`pack_diff.py` 管真实工程的 IR 全字段，`dual_kernel_fuzz.py` 管随机组合剧本的解析 IR、Runtime/VM 事件轨迹和结束状态。任何一端改规则，这三层会直接报出第一处分叉。
 
-保留两套后端的原因是：Python 后端有 2085 条测试覆盖，JS 后端目前有 100 份随机组合对拍 + 关键语义回归，测试密度仍不等价。要合并成一套，需要先建立同等密度的 JS 测试。
+保留两套后端的原因是：Python 后端有 2086 条测试覆盖，JS 后端目前有 100 份随机组合对拍 + 关键语义回归，测试密度仍不等价。要合并成一套，需要先建立同等密度的 JS 测试。
 
 体积与内存（2026-11-30 实测）：
 
 - `android/template.apk`：约 2.1 MiB，WebView 壳，`lib/` 下没有 `.so`
-- `dist/web/editor-single.html`：1,665,030 字节（1.58 MiB，内联 47 个脚本 / 9 个样式；同目录还有 `myonl-expr.js` / `myonl-core.js` / `myonl-layout.js` / `myonl-player.js` 四个运行时脚本，构建时同步）
+- `dist/web/editor-single.html`：1,665,387 字节（1.58 MiB，内联 47 个脚本 / 9 个样式；同目录还有 `myonl-expr.js` / `myonl-core.js` / `myonl-layout.js` / `myonl-player.js` 四个运行时脚本，构建时同步）
 - 打包器带内存预算门禁；位图缓存上限 160 MB
 
 ## 源码开发
@@ -366,5 +366,6 @@ python -c "from engine.webpack import build_single; build_single(r'games\我的�
 代码使用 MIT，见 [LICENSE](LICENSE)。第三方组件和素材的授权见[许可与素材](#许可与素材)，逐条声明在 [NOTICE](NOTICE)。
 
 除电脑端手动检查更新外，运行时不依赖在线服务。
+
 
 

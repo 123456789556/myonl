@@ -169,7 +169,7 @@
     row.style.marginTop = "8px";
     const sel = document.createElement("select");
     sel.className = "opt-text";
-    ADD_TYPES.forEach(([v, label]) => {
+    ADD_TYPES.filter(([v]) => v !== "voice" || list.some((x) => x.op === "say")).forEach(([v, label]) => {
       const o = document.createElement("option");
       o.value = v; o.textContent = label;
       sel.appendChild(o);
@@ -180,9 +180,9 @@
     ok.title = "Confirm Add · 确认添加";
     ok.addEventListener("click", (e) => {
       e.stopPropagation();
-      list.push(defaultInstr(sel.value));
-      expandedPath = JSON.stringify(parentPath.concat([list.length - 1]));
-      applyModel(null);
+      const at = ops ? ops.insertAt(list, sel.value) : list.length;
+      if (at < 0) { e.stopPropagation(); return; }
+      list.splice(at, 0, defaultInstr(sel.value)); expandedPath = JSON.stringify(parentPath.concat([at])); applyModel(null);
     });
     const cancel = document.createElement("button");
     cancel.className = "icon-btn";

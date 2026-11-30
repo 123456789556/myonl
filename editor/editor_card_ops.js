@@ -114,6 +114,9 @@
       }
     }
 
-    return { build, apply, defaultInstr };
+    function insertAt(list, op) { const i = op === "voice" ? list.map((x) => x.op).lastIndexOf("say") : -2;
+      return i === -1 ? -1 : (i < 0 ? list.length : i + 1);
+    }
+    return { build, apply, defaultInstr, insertAt };
   };
 })();
