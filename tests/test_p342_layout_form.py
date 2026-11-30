@@ -16,7 +16,7 @@ pytestmark = [pytest.mark.unit]
 
 
 def test_landscape_scene_form_has_min_width():
-    assert "grid-template-columns: minmax(200px, 1fr) minmax(340px, min(500px, 56vw))" in STRIP
+    assert "grid-template-columns: minmax(200px, 1fr) minmax(340px, min(560px, 62vw))" in STRIP
     assert "m-graph-on .scene-page .scene-body" in STRIP
     assert "m-graph-on .scene-page #sceneForm { grid-column: 3; }" in STRIP
 

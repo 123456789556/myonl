@@ -219,7 +219,7 @@ body.col-resizing { cursor: col-resize; user-select: none; }
   min-height: 64px; padding: 6px 12px; background: var(--mantle);
   border-top: 1px solid var(--surface0); flex-shrink: 0;
 }
-.scene-empty { color: var(--surface2); font-size: 12px; }
+.scene-empty { color: var(--surface2); font-size: 12px; } #scenePanel .scene-empty { display: none; } #scenePanel[hidden] { display: none !important; }
 .scene-chip {
   display: flex; align-items: center; gap: var(--sp-2); background: var(--base);
   border: 1px solid var(--surface0); border-radius: var(--r-md); padding: 4px 8px;

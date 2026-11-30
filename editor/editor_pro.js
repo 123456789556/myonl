@@ -500,6 +500,7 @@
     (s.sprites || []).forEach(sp =>
       chips.push({ kind: "立绘", name: sp.char + "_" + sp.expr, label: `${sp.char} ${sp.expr}`, cat: "images" }));
     if (s.music) chips.push({ kind: "音乐", name: s.music, cat: "audio" });
+    scenePanel.hidden = !chips.length;
     if (!chips.length) {
       const d = document.createElement("div");
       d.className = "scene-empty";

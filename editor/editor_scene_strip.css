@@ -55,10 +55,10 @@
    表单至少 340、最多 44vw；分镜条在中列里横向滚，不再占掉表单的宽度。
    P367：关掉蓝图时第一列不留空位，列表从 0 开始、表单吃右列。
    P368：844 宽下列表 473、表单 371，列表反而比编辑区宽；默认把表单抬到 56vw（上限 500），
-   列表收到 370 左右，正文和预览也不再挤。 */
+   列表收到 370 左右，正文和预览也不再挤。P369 后横屏台词框仍只有 183，P370 再把表单抬到 62vw/560，列表让到 320，台词与预览同步变宽。 */
 html.m-shell.m-wide .scene-page .scene-body {
   display: grid;
-  grid-template-columns: minmax(200px, 1fr) minmax(340px, min(500px, 56vw));
+  grid-template-columns: minmax(200px, 1fr) minmax(340px, min(560px, 62vw));
   grid-template-rows: auto minmax(0, 1fr);
 }
 html.m-shell.m-wide.m-graph-on .scene-page .scene-body {
