@@ -18,12 +18,29 @@
   }
 
   function estimate() {
-    if (!window.MYONLAssets || !window.MYONLAssets.allSplit) return Promise.resolve(-1);
-    return Promise.resolve(window.MYONLAssets.allSplit()).then(function (sp) {
-      var o = Object.assign({}, (sp && sp.assets) || {}, (sp && sp.audio) || {});
-      var n = 0;
-      Object.keys(o).forEach(function (k) { n += String(o[k] || "").length; });
-      return n;
+    if (window.MYONLAssets && window.MYONLAssets.allSplit) {
+      return Promise.resolve(window.MYONLAssets.allSplit()).then(function (sp) {
+        var o = Object.assign({}, (sp && sp.assets) || {}, (sp && sp.audio) || {});
+        var n = 0;
+        Object.keys(o).forEach(function (k) { n += String(o[k] || "").length; });
+        return n;
+      }).catch(function () { return -1; });
+    }
+    // 网页版没有 allSplit；服务端本来就有 /api/asset-scan，按当前剧本所在目录算素材+剧本。
+    // 以前这里直接返回 -1，页面第一行就永远停在占位句。
+    return fetch("/api/script", { cache: "no-store" }).then(function (r) {
+      return r.ok ? r.json() : null;
+    }).then(function (sc) {
+      var p = String((sc && sc.path) || ""), bits = p.split(/[\\/]/);
+      var folder = bits.length > 1 ? bits[bits.length - 2] : "";
+      if (!folder) return -1;
+      return fetch("/api/asset-scan?folder=" + encodeURIComponent(folder), { cache: "no-store" })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) {
+          if (!j || !j.ok) return -1;
+          var n = Number(j.asset_bytes || 0) + Number(j.script_bytes || 0);
+          return n > 0 ? n : -1;
+        });
     }).catch(function () { return -1; });
   }
 
@@ -887,7 +904,7 @@
   function close() { if (el) { el.remove(); el = null; } var t = document.querySelector('.m-tab[data-tab="script"]'); if (t) t.click(); }
 
   function paint(size) {
-    var sizeTxt = size < 0 ? "体积待算" : ("现在约 " + fmtMB(size));
+    var sizeTxt = size < 0 ? "" : ("素材约 " + fmtMB(size));
     var rows = ROWS.map(function (r, i) {
       var sec = "";
       if (i === 0) sec = '<div class="m-exp-sec">分享与导出</div>';
@@ -906,7 +923,7 @@
         '<span class="m-bin-title">导出</span>' +
         '<span></span>' +
       '</div>' +
-      '<div class="m-exp-size" id="mExpSize">' + sizeTxt + '</div>' +
+      '<div class="m-exp-size" id="mExpSize"' + (sizeTxt ? "" : ' style="display:none"') + '>' + sizeTxt + '</div>' +
       '<div class="m-exp-size" style="padding-top:0;font-size:12px">' +
         backupLine() + ' · 卸载会清空本机作品；换设备先备份 .json。</div>' +
       '<div class="m-lib-body">' + rows + '</div>';
@@ -925,7 +942,9 @@
     estimate().then(function (n) {
       var s = el && el.querySelector("#mExpSize");
       if (!s) return;
-      s.textContent = n < 0 ? "体积待算" : ("现在约 " + fmtMB(n));
+      if (n < 0) return;
+      s.textContent = "素材约 " + fmtMB(n);
+      s.style.display = "";
     });
   }
 

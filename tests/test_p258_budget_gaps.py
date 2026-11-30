@@ -49,7 +49,7 @@ HOT_FILES: dict[str, int] = {
 
 # 区总量：允许区内互相搬行，区总不许涨。
 AREA_CAP: dict[str, int] = {
-    "editor/mobile": 6261,   # P358 +12：底栏模块等待 +9、44px 命中高 +3，修的是真实误触/无响应。P348 +44：弹窗 ARIA/焦点环/返回键接管/键盘避让/长列表跳过离屏绘制。P341 +17：素材备注详情/改写。P339 +7：导出页加「上次整库备份 + 卸载会清空」提示，单作品/整库备份透传 meta。P330 +78：多剧本文件导出/导入接线与导入后选中新作品（editor_export 1003）；P330b 文件页「取消接入」+9（ui-layout.css 693）。P323 视频抽帧当封面 +60（editor_home 1429）；P309 作品封面页 +113（editor_home）/+3（editor_trash）/+16（home.css 封面格子），同时把 P302 遗留的 100 行并入记账：5675→5764
+    "editor/mobile": 6273,   # P383 +12：网页版导出页没有 allSplit，改取 /api/script → /api/asset-scan 算素材+剧本体积，补的是首屏占位句变真数字。P358 +12：底栏模块等待 +9、44px 命中高 +3，修的是真实误触/无响应。P348 +44：弹窗 ARIA/焦点环/返回键接管/键盘避让/长列表跳过离屏绘制。P341 +17：素材备注详情/改写。P339 +7：导出页加「上次整库备份 + 卸载会清空」提示，单作品/整库备份透传 meta。P330 +78：多剧本文件导出/导入接线与导入后选中新作品（editor_export 1003）；P330b 文件页「取消接入」+9（ui-layout.css 693）。P323 视频抽帧当封面 +60（editor_home 1429）；P309 作品封面页 +113（editor_home）/+3（editor_trash）/+16（home.css 封面格子），同时把 P302 遗留的 100 行并入记账：5675→5764
     "web": 5740,   # P358 +22：core 拆出 expr（-177）但新文件 +199，净增 22 行只为把求值器从 664 行 VM 里分开。P357 +209：core +208 是 expr 求值器，player +1 是选项 available/forced 过滤；这是补双内核语义缺口的新能力，不是搬行。P336 +141：player 标题壳、浅色阅读全套、全局短提示。P335 +10：core 小游戏内存档（按名字存、done 收 save、存档/读档/重开都带上）；player 行数不变。P300/P301 +30：player 8（小游戏 init 一帧）+ core 21（minigameInitVars 白名单与挂到 vm）+ 1；前 P296 +6 全部是 player 那块 SYS 常量（配色统一，无新功能）；P295 player +95 / core +4；P294 core +51 / player +18；P291 +8
 }
 

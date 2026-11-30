@@ -30,7 +30,7 @@ def test_export_rows_are_compact_not_70px_slabs():
 def test_export_drops_repeated_explainer():
     assert "体积不设上限，功能优先" not in EXP
     assert "导出的文件只保存在本机，不会上传" not in EXP
-    assert '("现在约 " + fmtMB(size))' in EXP
+    assert '("素材约 " + fmtMB(size))' in EXP
 
 
 def test_ui_design_preview_is_phone_not_half_screen():
