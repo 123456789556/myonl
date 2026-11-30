@@ -338,8 +338,8 @@ body.m-home-open .ob-card { display: none !important; }
    实测横屏 844×390：预览角上的 × 只有 30×30、顶栏 ▶ 36×44、⋯ 38×44、＋加一句 67×38、真实渲染 91×26。
    宽条纹（逐句编辑/源码 408×34）按「宽度 ≥300 视为大目标」豁免，高度不再动（否则又吃掉 10px 编辑区）。 */
 /* 只管静态定位的那批；× 与「真实渲染预览」本身是绝对定位，硬改成 relative 会挪位置 */
-html.m-shell :is(#mHomeBack, #mTopPreview, .menubar .scn-more, #sfAddSay, #sfAddChar, #sfAddOpt, .m-codehelp, #assetImportBtn, #assetCamBtn, #assetUrlBtn, #assetRefresh, #assetCollapse, #assetSearchClear, #cpClose, #cpSplit, .uid-preset) { position: relative; }
-html.m-shell :is(#mHomeBack, #mStageBtn, #mTopPreview, .menubar .scn-more, #sfAddSay, #sfAddChar, #sfAddOpt, .sf-real-btn, .m-codehelp, #assetImportBtn, #assetCamBtn, #assetUrlBtn, #assetRefresh, #assetCollapse, #assetSearchClear, #cpClose, #cpSplit, .uid-preset)::after {
+html.m-shell :is(#mHomeBack, #mTopPreview, .menubar .scn-more, .menubar .menu-item, #sfAddSay, #sfAddChar, #sfAddOpt, .m-codehelp, #assetImportBtn, #assetCamBtn, #assetUrlBtn, #assetRefresh, #assetCollapse, #assetSearchClear, #cpClose, #cpSplit, .uid-preset) { position: relative; }
+html.m-shell :is(#mHomeBack, #mStageBtn, #mTopPreview, .menubar .scn-more, .menubar .menu-item, #sfAddSay, #sfAddChar, #sfAddOpt, .sf-real-btn, .m-codehelp, #assetImportBtn, #assetCamBtn, #assetUrlBtn, #assetRefresh, #assetCollapse, #assetSearchClear, #cpClose, #cpSplit, .uid-preset)::after {
   content: ""; position: absolute; left: 50%; top: 50%; translate: -50% -50%;
   width: max(44px, 100%); height: max(44px, 100%);
 }
