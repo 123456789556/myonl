@@ -141,7 +141,7 @@
   .scene-page.m-detail .scene-tools { display: none; }
 
   /* 顶栏：只留返回/新场景/⋯/保存/关闭，其余收进 ⋯ */
-  html.m-shell .scene-page:not(.m-search-on) .scene-tools { display: none !important; }
+  html.m-shell .scene-page:not(.m-search-on) .scene-tools { display: none !important; } html.m-shell:not(.m-wide) .scene-page.m-detail .m-sf-strip { display: none; }
   .scene-page.m-detail .scn-find { display: none !important; }
   .scene-page .cp-title { font-size: 14.5px; }
   .scene-page .cp-btn { height: 44px; padding: 0 11px; font-size: 13px; border-radius: 8px; flex-shrink: 0; }
