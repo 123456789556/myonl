@@ -7,7 +7,7 @@
    这里改成 72px 方图、名字一行、下面一行灰字（句 / 素材 / 时间），卡高从 110 掉到 92，
    一屏能露五到六张。三个胶囊是表单元素，一叠起来像设置项，不像"我的作品"。 */
 .m-home-card { padding: 12px !important; gap: 12px !important; margin-bottom: 10px !important; }
-.m-card-thumb { width: 88px !important; height: 88px !important; border-radius: 8px !important; }
+.m-card-thumb { width: 88px !important; height: 88px !important; border-radius: 8px !important; } .m-home-card[data-empty="1"] .m-card-thumb:empty::before { content: "▢"; color: var(--overlay0); font-size: 18px; } .m-card-thumb.has::before { content: none; }
 .m-home-card .m-card-name { font-size: 17px; font-weight: 500; }
 .m-home-card .m-card-meta { font-size: 13px; color: var(--subtext0); }
 

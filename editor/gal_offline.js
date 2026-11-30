@@ -2120,7 +2120,7 @@
       if (!thumb.querySelector(".off-glyph") && !/m-card-thumb-new/.test(thumb.className)) {
         var g = document.createElement("span");
         g.className = "off-glyph";
-        g.textContent = name.slice(0, 1);
+        g.textContent = card.getAttribute("data-empty") === "1" ? "▢" : name.slice(0, 1);
         g.style.cssText = "position:absolute;inset:0;display:flex;align-items:center;justify-content:center;" +
           "font-size:26px;font-weight:600;color:var(--subtext0);";
         thumb.style.position = "relative";

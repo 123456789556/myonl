@@ -279,7 +279,8 @@ class AssetShareMixin:
         if not cand:
             auto = _auto_cover(proj)
             if auto == "icon":
-                cand = os.path.join(proj, "icon.png")
+                self._send_json(404, {"ok": False, "message": "没有这张图"})
+                return
             elif auto:
                 cand = _find(proj, "images", auto) or ""
         if not cand or not os.path.isfile(cand):

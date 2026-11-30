@@ -430,7 +430,7 @@
     // P203：卡从 <button> 改成 <div>，因为右上角那颗「⋯」是按钮，button 里套 button
     // 在手机上是非法嵌套（点哪一半都可能被吞），只能改成同级绝对定位。
     return '<div class="m-home-card' + (old ? " m-card-old" : "") +
-      '" data-folder="' + folder + '" role="button" tabindex="0">' +
+      '" data-folder="' + folder + '" data-empty="' + (p.assets === 0 ? "1" : "") + '" role="button" tabindex="0">' +
       '<span class="m-card-thumb" data-folder="' + folder + '"></span>' +
       '<span class="m-card-body">' +
         '<span class="m-card-name">' + name + '</span>' +

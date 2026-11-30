@@ -33,7 +33,7 @@ def test_卡片右上有一个更多按钮():
     assert '<button type="button" class="m-card-more" data-more="\' + folder' in HOME_JS
     # 卡片从 button 改成 div：button 里不许套 button，否则两层点击互相吞
     assert "return '<div class=\"m-home-card'" in HOME_JS
-    assert "\" data-folder=\"' + folder + '\" role=\"button\" tabindex=\"0\">'" in HOME_JS
+    assert "\" data-folder=\"' + folder + '\" data-empty=\"' + (p.assets === 0 ? \"1\" : \"\") + '\" role=\"button\" tabindex=\"0\">'" in HOME_JS
     # 点「⋯」不能顺带进作品
     assert 'if (e.target.closest && e.target.closest("[data-more]")) return;' in HOME_JS
     assert "MYONLTrash.more(" in HOME_JS
