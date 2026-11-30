@@ -23,6 +23,52 @@ def _read(name: str) -> str:
     return (EDITOR / name).read_text(encoding="utf-8")
 
 
+# P354：P352 把 editor.css / mobile.css 拆成 @import 组件后，单文件打包只内联了
+# 入口那 7 行 @import，样式在离线 HTML 里全部 404。入口不再等于成品，
+# 打包时必须把 @import 递归展开；否则「构建成功」只是文件生成成功，打开是裸 HTML。
+_CSS_IMPORT_URL = re.compile(
+    r'@import\s+url\(\s*(["\']?)([^)"\']+)\1\s*\)\s*;', re.I)
+_CSS_IMPORT_STR = re.compile(
+    r'@import\s+(["\'])([^"\']+)\1\s*;', re.I)
+
+
+def _resolve_css(raw: str, base: Path) -> Path:
+    clean = raw.split("?", 1)[0].split("#", 1)[0]
+    target = (EDITOR / clean.lstrip("/")) if clean.startswith("/") else (base / clean)
+    target = target.resolve()
+    try:
+        target.relative_to(EDITOR.resolve())
+    except ValueError:
+        raise SystemExit("单文件打包：样式 @import 跑出 editor/：%s" % raw)
+    if not target.is_file():
+        raise SystemExit("单文件打包：找不到 @import 的样式 %s" % raw)
+    return target
+
+
+def _expand_css(path: Path, seen: set[Path] | None = None) -> str:
+    """把一份 CSS 里的 @import 递归换成被导入文件的正文。
+
+    单文件没有 /css/ 目录可请求，只留 @import 就是空样式。
+    循环导入直接跳过，和浏览器「已加载过就不再拉」的行为一致。
+    """
+    seen = set() if seen is None else seen
+    path = path.resolve()
+    if path in seen:
+        return ""
+    seen.add(path)
+    text = path.read_text(encoding="utf-8")
+
+    def repl(m: re.Match) -> str:
+        target = _resolve_css(m.group(2), path.parent)
+        body = _expand_css(target, seen)
+        rel = target.relative_to(EDITOR.resolve()).as_posix()
+        return "/* ==== %s ==== */\n%s" % (rel, body)
+
+    text = _CSS_IMPORT_URL.sub(repl, text)
+    text = _CSS_IMPORT_STR.sub(repl, text)
+    return text
+
+
 def build(out_file: Path) -> dict:
     html = _read("index.html")
 
@@ -53,7 +99,10 @@ def build(out_file: Path) -> dict:
         path = EDITOR / fname
         if not path.is_file():
             raise SystemExit("单文件打包：找不到样式 %s" % fname)
-        return "<style>\n%s\n</style>" % path.read_text(encoding="utf-8")
+        body = _expand_css(path)
+        if _CSS_IMPORT_URL.search(body) or _CSS_IMPORT_STR.search(body):
+            raise SystemExit("单文件打包：%s 里还有没展开的 @import" % fname)
+        return "<style>\n%s\n</style>" % body
 
     html, n_css = re.subn(
         r'<link[^>]*href="/((?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\.css)(?:\?v=[^"]*)?"[^>]*>',
