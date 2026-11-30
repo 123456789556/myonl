@@ -74,13 +74,13 @@ def test_手机端有变量与条件的入口():
     assert '"    @jump " + target' in body, "条件块的 @jump 必须缩进，否则 parser 认不出在 @if 里面"
 
 
-def test_变量入口挂在属性面板里而不是顶栏_COMMA_那颗只在列表态可见():
+def test_变量入口挂在属性面板里而不是更多菜单():
     body = _code(MOB)
     assert "function hookVarEntry()" in body
     assert 'form.appendChild(box)' in body
-    # ⋯ 在详情态是 display:none（editor.css:2961），挂上去等于藏起来
-    assert re.search(r"\.scene-page\.m-detail \.scn-more \{ display: none", CSS)
-    assert 'scnPop.appendChild(varBtn)' not in body, "别往那颗看不见的 ⋯ 里塞"
+    # P356：⋯ 在详情态恢复可见；变量入口仍放属性面板，不往菜单里塞
+    assert ".scene-page .scn-more { display: inline-flex" in CSS
+    assert 'scnPop.appendChild(varBtn)' not in body, "变量入口留在属性面板，别塞进 ⋯ 菜单"
 
 
 def test_写入要走编辑器的主脚本以便撤销与自动保存():

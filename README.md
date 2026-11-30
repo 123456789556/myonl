@@ -209,7 +209,7 @@ python tools/pack_apk.py --game dist/single/你的作品.html
 
 ## 测试与门禁
 
-全量测试当前为 **2054 passed, 9 skipped，退出码 0**（2026-11-30 本机复跑）。界面另有 26 条机器探针，覆盖手机 390×844、横屏 844×390 和桌面 1440×900；CI 在修改 `editor/**`、`web/**` 时运行，失败会指出条目并保留截图。真机矩阵工具是 `tools/android_matrix.py`，口径见 `docs/P353-真机矩阵-清单.md`；它只采证据，不把模拟器或 Chromium 视口当真机。
+全量测试当前为 **2057 passed, 9 skipped，退出码 0**（2026-11-30 本机复跑）。界面另有 26 条机器探针，覆盖手机 390×844、横屏 844×390 和桌面 1440×900；CI 在修改 `editor/**`、`web/**` 时运行，失败会指出条目并保留截图。真机矩阵工具是 `tools/android_matrix.py`，口径见 `docs/P353-真机矩阵-清单.md`；它只采证据，不把模拟器或 Chromium 视口当真机。
 
 ```powershell
 python -m pytest -q -m "not slow"
@@ -256,12 +256,12 @@ python -m pytest -q -m slow
 
 `@bg` / `@choice` / `@jump` 规则目前存在两份实现：Python 和 JS。电脑端修改规则后，手机端需要同步，否则预览和导出成品可能与电脑不一致。这是当前主要的维护风险。
 
-保留两套后端的原因是：Python 后端有 2054 条测试覆盖，JS 后端没有同等密度的测试。要合并成一套，需要先建立等价的 JS 测试。
+保留两套后端的原因是：Python 后端有 2057 条测试覆盖，JS 后端没有同等密度的测试。要合并成一套，需要先建立等价的 JS 测试。
 
 体积与内存（2026-11-29 实测）：
 
 - `android/template.apk`：约 2.1 MiB，WebView 壳，`lib/` 下没有 `.so`
-- `dist/web/editor-single.html`：1,654,092 字节（1.58 MiB，内联 46 个脚本 / 9 个样式）
+- `dist/web/editor-single.html`：1,654,099 字节（1.58 MiB，内联 46 个脚本 / 9 个样式）
 - 打包器带内存预算门禁；位图缓存上限 160 MB
 
 ## 源码开发

@@ -150,19 +150,15 @@
   .scene-page:not(.m-detail) .scn-extra,
   .scene-page:not(.m-detail) #sceneSave { display: none !important; }
   .scene-page.m-detail .scn-extra,
-  .scene-page.m-detail #sceneAdd,
-  .scene-page.m-detail .scn-more { display: none !important; }
+  .scene-page.m-detail #sceneAdd { display: none !important; }
   /* 场景页盖住底部 tab：它是"一页"，不是抽屉，靠 ✕ 退出去 */
   .scene-page { z-index: 340 !important; bottom: 0 !important; }
   .scene-page .scn-back { display: none; }
   .scene-page.m-detail .scn-back { display: inline-flex; align-items: center; }
   .scene-page.m-detail .cp-title { display: none; }
-  .scene-page .scn-more {
-    display: none; width: 38px; padding: 0; font-size: 17px; line-height: 1;
-  }
-  .scene-page:not(.m-detail) .scn-more { display: inline-flex; align-items: center; justify-content: center; }
+  .scene-page .scn-more { display: inline-flex; align-items: center; justify-content: center; width: 44px; padding: 0; font-size: 17px; line-height: 1; }
   .scene-page .scn-pop {
-    position: absolute; z-index: 30; right: 10px; top: 56px; min-width: 150px;
+    position: absolute; z-index: 30; right: 10px; top: 56px; min-width: 150px; max-height: calc(100vh - 112px); overflow-y: auto;
     background: var(--mantle); border: 1px solid var(--surface1); border-radius: 8px;
     box-shadow: none; padding: 6px; display: none;
   }
@@ -226,7 +222,7 @@
   }
   html.m-shell .menubar > .scn-more {
     display: inline-flex !important; align-items: center; justify-content: center;
-    width: 38px; padding: 0; font-size: 17px; line-height: 1;
+    width: 44px; padding: 0; font-size: 17px; line-height: 1;
   }
   html.m-shell .menubar > #mGraphBar { margin-right: 4px; }
   html.m-shell.m-chrome-on #scenePage .scn-pop { top: 6px; }

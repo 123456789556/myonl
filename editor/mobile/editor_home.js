@@ -682,7 +682,7 @@
     // P219：先给名字再建。P202 那轮是「先建后名」（名字留给顶栏点开改），
     // 但点一次就多一张「未命名 2」，连点三下首页三张一模一样的卡，谁也认不出谁。
     // 名字留空仍走默认名，不强迫；点「取消」就一条都不建。
-    if (window.__MYONL_OFFLINE) {
+    if (window.__MYONL_OFFLINE || document.documentElement.classList.contains("m-shell")) {
       dlgPrompt({ title: "新作品叫什么", msg: "之后点顶栏那行还能改。留空就叫「未命名」。",
                   value: "", placeholder: "比如：雨夜末班车" })
         .then(function (name) {
