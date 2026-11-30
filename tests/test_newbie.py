@@ -28,7 +28,8 @@ os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
 import pygame  # noqa: E402
 
 from engine import cli  # noqa: E402
-from engine.editor import EditorApp, ThreadingHTTPServer, _scan_assets  # noqa: E402
+from engine.editor import EditorApp, ThreadingHTTPServer  # noqa: E402
+from engine.editor_asset_api import _scan_assets  # noqa: E402
 from engine.newgame import TEMPLATE, create_game, validate_name  # noqa: E402
 from engine.parser import parse_file, parse_text  # noqa: E402
 from engine.renderer import Renderer  # noqa: E402

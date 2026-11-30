@@ -28,7 +28,8 @@ CSS = editor_css_text()
 SWITCH = (ROOT / "editor" / "editor_switch.js").read_text(encoding="utf-8")
 SHELL = (ROOT / "editor" / "editor_shell.js").read_text(encoding="utf-8")
 INDEX = (ROOT / "editor" / "index.html").read_text(encoding="utf-8")
-EDPY = (ROOT / "engine" / "editor.py").read_text(encoding="utf-8")
+EDPY = (ROOT / "engine" / "editor.py").read_text(encoding="utf-8") + \
+    (ROOT / "engine" / "project_api.py").read_text(encoding="utf-8")
 
 
 def _code(text: str) -> str:

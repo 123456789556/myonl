@@ -18,7 +18,9 @@ import pytest
 
 from engine import editor as editor_mod
 from engine import editor_preview as preview_mod
+from engine import editor_preview_api as preview_api_mod
 from engine.editor import EditorApp, ThreadingHTTPServer
+from engine.editor_project import _preview_canvas_size
 from tests._editor_css import editor_css_text
 
 pytestmark = [pytest.mark.integration]
@@ -179,7 +181,7 @@ def test_preview_content_hash_cache(server, monkeypatch):
         calls.append(script_path)
         return b"\x89PNG-cache"
 
-    monkeypatch.setattr(editor_mod, "_preview_png", fake_png)
+    monkeypatch.setattr(preview_api_mod, "_preview_png", fake_png)
     preview_mod._preview_cache_clear()
     try:
         status, raw = _post(port, "/api/preview", {"text": VALID_SCRIPT, "frames": 10})
@@ -202,9 +204,9 @@ def test_preview_stale_request_skipped(server, monkeypatch):
         called.append(script_path)
         return b"\x89PNG-stale"
 
-    monkeypatch.setattr(editor_mod, "_preview_png", fake_png)
+    monkeypatch.setattr(preview_api_mod, "_preview_png", fake_png)
     preview_mod._preview_cache_clear()
-    editor_mod._preview_note_seq("tab-test", 5)
+    preview_mod._preview_note_seq("tab-test", 5)
     try:
         status, raw = _post(port, "/api/preview", {
             "text": VALID_SCRIPT, "frames": 10, "client": "tab-test", "seq": 4})
@@ -215,14 +217,14 @@ def test_preview_stale_request_skipped(server, monkeypatch):
 
 
 def test_preview_seq_state():
-    editor_mod._preview_note_seq("tab-a", 1)
-    assert not editor_mod._preview_is_stale("tab-a", 1)
-    editor_mod._preview_note_seq("tab-a", 3)
-    assert editor_mod._preview_is_stale("tab-a", 1)
-    assert not editor_mod._preview_is_stale("tab-a", 3)
+    preview_mod._preview_note_seq("tab-a", 1)
+    assert not preview_mod._preview_is_stale("tab-a", 1)
+    preview_mod._preview_note_seq("tab-a", 3)
+    assert preview_mod._preview_is_stale("tab-a", 1)
+    assert not preview_mod._preview_is_stale("tab-a", 3)
     # 非法序号不参与判断
-    editor_mod._preview_note_seq("tab-a", "x")
-    assert not editor_mod._preview_is_stale("tab-a", 4)
+    preview_mod._preview_note_seq("tab-a", "x")
+    assert not preview_mod._preview_is_stale("tab-a", 4)
 
 
 # 6. complete 补全
@@ -820,7 +822,7 @@ def test_assets_list(server):
 
     # 空项目：所有分类都是空列表，不报错
     from pathlib import Path
-    from engine.editor import _scan_assets
+    from engine.editor_asset_api import _scan_assets
     assert _scan_assets(str(Path(root) / "empty")) == {
         "images": [], "videos": [], "anims": [], "audio": [], "movies": [],
         "fonts": []}
@@ -1284,7 +1286,7 @@ def test_工作台缩略图_有就给图没有就404(server):
 #     落盘时应把「本次新增且等于默认」的键丢掉，不然保存一次就铺满 config.json。
 def test_保存只写改过的键不铺默认值():
     from engine.config import DEFAULTS
-    from engine.editor import _prune_echoed_defaults
+    from engine.editor_project import _prune_echoed_defaults
 
     echoed = {
         "window_title": "MYONL",                 # 等于默认，新增 → 丢
@@ -1305,16 +1307,16 @@ def test_保存只写改过的键不铺默认值():
 def test_预览画布按方向摆正长短边(tmp_path):
     """竖屏工程要出 720x1280，横屏是 1280x720 —— 以前永远是 1280x720。"""
     root = str(tmp_path)
-    assert editor_mod._preview_canvas_size(root, True) == (720, 1280)
-    assert editor_mod._preview_canvas_size(root, False) == (1280, 720)
+    assert _preview_canvas_size(root, True) == (720, 1280)
+    assert _preview_canvas_size(root, False) == (1280, 720)
 
 
 def test_预览画布尊重自定义尺寸只交换长短边(tmp_path):
     (tmp_path / "config.json").write_text(
         json.dumps({"canvas_size": [1920, 1080]}), encoding="utf-8")
     root = str(tmp_path)
-    assert editor_mod._preview_canvas_size(root, True) == (1080, 1920)
-    assert editor_mod._preview_canvas_size(root, False) == (1920, 1080)
+    assert _preview_canvas_size(root, True) == (1080, 1920)
+    assert _preview_canvas_size(root, False) == (1920, 1080)
 
 
 def test_预览缓存键区分画布尺寸():

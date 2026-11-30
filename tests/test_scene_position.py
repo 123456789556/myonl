@@ -39,7 +39,7 @@ def test_runtime_sprites携带位置并在下次show时清掉():
 
 def test_预览渲染_不同位置像素不同(tmp_path):
     """pos=左/右 与 x= 偏移应产生不同画面（引擎层端到端）。"""
-    from engine.editor import _preview_png
+    from engine.editor_preview import _preview_png
 
     root = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "games", "教程示例")
     def render(extra: str) -> bytes:

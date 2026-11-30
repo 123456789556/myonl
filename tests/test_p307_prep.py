@@ -28,14 +28,14 @@ SCRIPT = """@label 开场
 
 
 def test_引用计数只数真指令_不数台词里的字样():
-    from engine.editor import _used_asset_names
+    from engine.asset_refs import used_asset_names as _used_asset_names
 
     names = _used_asset_names(SCRIPT)
     assert names == {"教室", "林晚_微笑", "主题"}
 
 
 def test_引用计数去重且忽略注释():
-    from engine.editor import _used_asset_names
+    from engine.asset_refs import used_asset_names as _used_asset_names
 
     text = "@bg 教室\n@bg 教室\n# @bg 注释\n@bg 无\n"
     assert _used_asset_names(text) == {"教室"}

@@ -21,6 +21,9 @@ _DIRECTIVES = [
     "@chapter", "@fg", "@anim", "@camera", "@transition", "@plug", "@wait", "@nvl",
 ]
 
+# 预览串行锁：pygame 非线程安全，同一时刻只跑一次预览渲染
+_preview_lock = threading.Lock()
+
 # 扫描剧本提取角色/标签/变量名
 _RE_CHARACTER = re.compile(r"^@character\s+(\S+)", re.MULTILINE)
 _RE_LABEL = re.compile(r"^@label\s+(\S+)", re.MULTILINE)

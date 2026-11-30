@@ -1,4 +1,4 @@
-"""项目路径安全校验与多文件工程辅助（多文件解析/标签大纲/include/时间线）。
+"""项目路径安全校验、工程配置读写与多文件工程辅助（解析/标签大纲/include/时间线）。
 
 从 `engine.editor` 拆出的独立模块，保持原有函数名与行为不变；
 `engine.editor` 仍按原名重新导出，历史引用无需改动。
@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import tempfile
@@ -338,3 +339,94 @@ def scene_state_at(instrs, line: int, top_file: str = "<string>") -> dict:
             sprites.pop(i.get("char"), None)
     return {"bg": bg, "music": music,
             "sprites": [{"char": c, "expr": e} for c, e in sprites.items()]}
+
+
+def _load_project_config(root: str) -> dict:
+    """读工程 config.json（只读游戏配置，非 .editor_config.json）；缺失/损坏返回 {}。"""
+    try:
+        with open(os.path.join(root, "config.json"), "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+def _write_project_config(root: str, data: dict) -> str:
+    """写工程 config.json（失败抛 OSError 由调用方处理；原子写避免写坏旧配置）。
+
+    写盘前做一次瘦身：**这次新增的、且恰好等于引擎默认值的键**不写进去
+    （读取时 `_deep_merge(DEFAULTS, ...)` 会补回来，行为不变）。文件里原本就有的键
+    一律原样保留 —— 那是作者自己写的，不能替他删。
+    不做这一步的话，编辑器保存一次就把六组默认值铺满 config.json，
+    改没改过完全分不出来。
+    """
+    path = os.path.join(root, "config.json")
+    from .config import DEFAULTS as _DEFAULTS
+
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            old = json.load(f)
+    except (OSError, ValueError):
+        old = {}
+    slim = _prune_echoed_defaults(data, old if isinstance(old, dict) else {}, _DEFAULTS)
+    _write_text_atomic(path, json.dumps(slim, ensure_ascii=False, indent=2) + "\n")
+    return path
+
+def _prune_echoed_defaults(new, old, default):
+    """删掉「本次新增、等于默认值」的键；old 里已有的键一律保留。"""
+    if not isinstance(new, dict):
+        return new
+    default = default if isinstance(default, dict) else {}
+    old = old if isinstance(old, dict) else {}
+    out = {}
+    for k, v in new.items():
+        d = default.get(k)
+        if isinstance(v, dict) and isinstance(d, dict):
+            sub = _prune_echoed_defaults(v, old.get(k), d)
+            if sub or isinstance(old.get(k), dict):
+                out[k] = sub if sub else (old.get(k) or {})
+            continue
+        if k in old:
+            out[k] = v
+            continue
+        if d is not None and v == d:
+            continue
+        out[k] = v
+    return out
+
+def _write_text_atomic(path: str, text: str) -> None:
+    """先写同目录临时文件再原子替换：写一半失败时原文件仍是上一版，不留半截剧本。"""
+    dir_ = os.path.dirname(os.path.abspath(path))
+    fd, tmp = tempfile.mkstemp(suffix=".tmp", dir=dir_)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text)
+        os.replace(tmp, path)
+    except BaseException:
+        _remove_quiet(tmp)
+        raise
+
+def _project_orientation(root: str) -> str:
+    """工程想要的画面方向：any（跟随手机）/ portrait / landscape。读坏了一律当 any。"""
+    value = str(_load_project_config(root).get("orientation") or "any").strip().lower()
+    return value if value in ("any", "portrait", "landscape") else "any"
+
+def _preview_canvas_size(root: str, portrait: bool) -> tuple:
+    """预览画布尺寸：尊重工程配的 canvas_size，只按方向摆正长短边。
+
+    以前不管工程是竖屏还是横屏都按 1280×720 出图，手机上看预览就是一条被压扁的横带。
+    """
+    size = (1280, 720)
+    try:
+        cs = _load_project_config(root).get("canvas_size")
+        if isinstance(cs, (list, tuple)) and len(cs) == 2:
+            w, h = int(cs[0]), int(cs[1])
+            if w > 0 and h > 0:
+                size = (w, h)
+    except (TypeError, ValueError):
+        pass
+    w, h = size
+    if portrait and w > h:
+        return (h, w)
+    if not portrait and h > w:
+        return (h, w)
+    return (w, h)

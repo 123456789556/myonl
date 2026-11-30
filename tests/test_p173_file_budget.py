@@ -60,10 +60,12 @@ FILE_BUDGET: dict[str, int] = {
     "editor/perf.css": 21,        # P273 演出面板样式（新文件，不收进 3471 的 editor.css）
     "editor/editor.css": 1824,   # P293 再 +22：页头（.cp-head）不许把说明压成竖排、预览栏 ≤1320 收窄到 360、素材面板同宽、后续流程条改换行、桌面端「已保存」窄条只在乎它能点的时候才露（它原来浮在台词卡上压字）；P292 窄桌面（≤1100）场景列表与表单改上下排，救回被挤成 45px 的表单（+8，1794→1802）；P286 按职责切成两段：本文件只留 变量/基础/桌面壳与面板；移动端与 h5 适配整段搬到 editor/mobile.css（两文件合计 3512，与原 3475 的 editor.css 预算同一口径，拆不许拿来涨总量）
     "editor/mobile.css": 1715,   # P299 +19：素材浮层遮罩改透明度过渡（关的时候不再硬切）+ 底部浮层进场 keyframes + 滚动容器 overscroll-behavior:contain 一列（1693→1708）；P293 +8：手机壳里设置页 / UI 设计页顶部的「空安全带」并进页头（原来是一条空底色 + 一条页头两道缝）；P286 从 editor.css 切出来的移动端 / h5 / 横屏适配段（含 P290 hover 守卫与 P290 删掉的 1 个重复 }）；涨它就等于涨整份根样式
-    "engine/editor.py": 2282,    # P349：素材 API 切到 editor_asset_api.py、发行出口切到 editor_release_api.py，3148→2282；P330 +1：/files_store.js 路由。P324 小游戏「测试这一条」：/minigame/ 前缀路由 + _serve_minigame_file（+1，3143→3144）；P298 GET/POST /api/minigames 两条路由 + _get_minigames/_set_minigames（只碰 minigames 键，+30，3097→3127）；P288 _probe_dir_writable 运行时真写探测 + /api/config 增 storage_mode/writable/fallback_reason（+30，3067→3097）；P290 把复制/改名/选目录三个处理体抬到 engine/project_api.py（3078 实测，cap 未涨）；P285 加 /editor_scene_stage.js 路由与 _serve_scene_stage_js（+4，3063→3067）；P199a 加 /editor_lint.js /editor_find.js /i18n.js 三条路由与 serve 方法（+15，3043→3058）
+    "engine/editor.py": 1858,    # P351：预览/检查/补全与工程生命周期按路由拆到 editor_preview_api.py / project_api.py，2282→1858；P349：素材 API 切到 editor_asset_api.py、发行出口切到 editor_release_api.py，3148→2282；P330 +1：/files_store.js 路由。P324 小游戏「测试这一条」：/minigame/ 前缀路由 + _serve_minigame_file（+1，3143→3144）；P298 GET/POST /api/minigames 两条路由 + _get_minigames/_set_minigames（只碰 minigames 键，+30，3097→3127）；P288 _probe_dir_writable 运行时真写探测 + /api/config 增 storage_mode/writable/fallback_reason（+30，3067→3097）；P290 把复制/改名/选目录三个处理体抬到 engine/project_api.py（3078 实测，cap 未涨）；P285 加 /editor_scene_stage.js 路由与 _serve_scene_stage_js（+4，3063→3067）；P199a 加 /editor_lint.js /editor_find.js /i18n.js 三条路由与 serve 方法（+15，3043→3058）
     "engine/editor_asset_api.py": 398,  # P349 素材清单/读取/导入/网址抓取，新文件
     "engine/editor_release_api.py": 560,  # P349 可迁移包/单文件/APK/打包任务，新文件
-    "engine/project_api.py": 87,  # P290 桌面工程操作处理体（复制/改名/选目录）以 mixin 形态挂回编辑器，路由仍登记在 editor.py，新文件
+    "engine/editor_preview_api.py": 237,  # P351 检查/预览/补全/卡片转文本四个路由处理体，新文件
+    "engine/editor_project.py": 432,  # P351 追加工程配置读写 + 方向/画布尺寸辅助（原路径/多文件辅助仍在）
+    "engine/project_api.py": 271,  # P351 扩成工程生命周期：工作台/切换/新建/方向/体积；P290 复制/改名/选目录
     "engine/parser.py": 1089,   # P325 +2：@minigame 名字后可带任意参数（args 数组，原样给小游戏）。P289 @minigame 解析分支 + 还原写回 + 支持清单文案（+7，1080→1087）
     "engine/minigame.py": 178,   # P298 加写入口 entry_problem/add_entry/drop_entry/entries（编辑器面板与手机端离线内核共用这一口径，+72，100→172）；P289 小游戏注册表校验纯函数（validate / validate_instructions），新文件
     "engine/naming.py": 54,     # P287 跨端同名后缀纯规则（safe_name / unique_name），新文件
