@@ -128,7 +128,7 @@
 
   /* 场景页：两栏 -> 一栏堆叠，一次只显示一页 */
   .scene-page .scene-body { flex-direction: column; overflow: hidden; }
-  html.m-shell #scenePage .m-modebar { position: relative; z-index: 2; }
+  html.m-shell #scenePage .m-modebar { position: relative; z-index: 2; } html.m-shell .scene-page:not(.m-detail) .m-modebar { display: none; }
   .scene-page .scene-list { width: 100%; flex: 1 1 auto; min-height: 0; border-right: 0; }
   .scene-page .scene-form { width: 100%; flex: 1 1 auto; min-height: 0; overflow: auto; display: none; }
   /* P190：下面 3028 行有 `#sceneForm{display:flex}`（id 级，P183 分镜带那批），

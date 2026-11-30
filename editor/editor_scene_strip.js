@@ -24,7 +24,7 @@
       h += '<span class="m-sf-img"><img loading="lazy" alt="" data-bg="' + bg.replace(/"/g, "&quot;") +
         '" src="/api/asset/images/' + encodeURIComponent(bg) + '"></span>';
     } else {
-      h += '<span class="m-sf-img m-sf-empty">' + (name.charAt(0) || "·") + '</span>';
+      h += '<span class="m-sf-img m-sf-empty"></span>';
     }
     h += '<span class="m-sf-name">' + name.replace(/[&<>"]/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
