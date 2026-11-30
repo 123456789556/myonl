@@ -339,23 +339,23 @@ html.m-shell .m-home-card.m-card-sel::after {
 }
 .m-profile-pen:active { opacity: .72; }
 /* ===== P206 导出页：体积先摆出来，两条路一条条排（发给别人 / 留后路） ===== */
-.m-exp-size { flex: 0 0 auto; padding: 4px 18px 14px; font-size: 13px; line-height: 1.5; color: var(--subtext0); }
-.m-exp-sec { margin: 10px 0 8px; font-size: 12.5px; color: var(--overlay0); }
+.m-exp-size { flex: 0 0 auto; padding: 4px 18px 6px; font-size: 12.5px; line-height: 1.45; color: var(--subtext0); }
+.m-exp-sec { margin: 8px 0 5px; font-size: 12px; color: var(--overlay0); }
 .m-exp-row {
-  display: flex; align-items: center; gap: 12px; width: 100%;
-  padding: 14px; margin: 0 0 10px; border-radius: 8px;
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 10px 12px; margin: 0 0 6px; border-radius: 6px;
   border: 1px solid var(--surface1); background: var(--mantle); color: var(--text);
   font: inherit; text-align: left; cursor: pointer; box-sizing: border-box;
-  height: auto !important; min-height: 70px;
+  height: auto !important; min-height: 56px;
 }
 .m-exp-ic {
-  width: 34px; height: 34px; border-radius: 8px; flex: 0 0 auto;
-  background: rgba(14, 99, 156, .16); color: var(--blue-ink);
-  display: flex; align-items: center; justify-content: center; font-size: 16px;
+  width: 28px; height: 28px; border-radius: 6px; flex: 0 0 auto;
+  background: var(--surface0); color: var(--subtext1);
+  display: flex; align-items: center; justify-content: center; font-size: 14px;
 }
-.m-exp-b { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.m-exp-b b { font-size: 14.5px; font-weight: 600; }
-.m-exp-b span { font-size: 12px; color: var(--subtext0); line-height: 1.5; }
+.m-exp-b { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.m-exp-b b { font-size: 14px; font-weight: 600; }
+.m-exp-b span { font-size: 11.5px; color: var(--subtext0); line-height: 1.4; }
 .m-exp-row em { font-style: normal; color: var(--overlay0); font-size: 15px; }
 .m-exp-row:active { opacity: .72; }
 

@@ -887,8 +887,7 @@
   function close() { if (el) { el.remove(); el = null; } var t = document.querySelector('.m-tab[data-tab="script"]'); if (t) t.click(); }
 
   function paint(size) {
-    var sizeTxt = size < 0 ? "体积待算" :
-      ("现在约 " + fmtMB(size) + " · 体积不设上限，功能优先");
+    var sizeTxt = size < 0 ? "体积待算" : ("现在约 " + fmtMB(size));
     var rows = ROWS.map(function (r, i) {
       var sec = "";
       if (i === 0) sec = '<div class="m-exp-sec">分享与导出</div>';
@@ -909,10 +908,8 @@
       '</div>' +
       '<div class="m-exp-size" id="mExpSize">' + sizeTxt + '</div>' +
       '<div class="m-exp-size" style="padding-top:0;font-size:12px">' +
-        backupLine() + ' · 卸载 App 会清空本机作品，覆盖安装不会；换设备先导出 .json。</div>' +
-      '<div class="m-lib-body">' + rows +
-        '<div class="m-set-note">导出的文件只保存在本机，不会上传。</div>' +
-      '</div>';
+        backupLine() + ' · 卸载会清空本机作品；换设备先备份 .json。</div>' +
+      '<div class="m-lib-body">' + rows + '</div>';
     el.querySelector("#mExpLeft").addEventListener("click", close);
     el.querySelectorAll("[data-act]").forEach(function (b) {
       b.addEventListener("click", function () { call(b.dataset.act); });
@@ -928,8 +925,7 @@
     estimate().then(function (n) {
       var s = el && el.querySelector("#mExpSize");
       if (!s) return;
-      s.textContent = n < 0 ? "体积待算" :
-        ("现在约 " + fmtMB(n) + " · 体积不设上限，功能优先");
+      s.textContent = n < 0 ? "体积待算" : ("现在约 " + fmtMB(n));
     });
   }
 

@@ -34,8 +34,10 @@ def test_导出页是整页且返回箭头在左():
 
 def test_先量体积再决定走哪条():
     assert "MYONLAssets.allSplit" in EXP
-    # 体积只报数，不是门槛：不再按 30 MB 判「能发 / 该走 APK」
-    assert "体积不设上限，功能优先" in EXP
+    # 体积只报数，不是门槛：不再按 30 MB 判「能发 / 该走 APK」；
+    # P368 去掉“功能优先”尾注，只留数字，少一行废话。
+    assert '"体积待算"' in EXP
+    assert "体积不设上限，功能优先" not in EXP
     assert "超过 30 MB，建议走 APK" not in EXP
     assert "超过 30 MB" not in OFF
     assert 'id="mExpSize"' in EXP

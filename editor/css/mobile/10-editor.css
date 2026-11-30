@@ -238,6 +238,8 @@
   .preview-img-wrap, #previewWrap { width: 100% !important; min-height: 0 !important; }
   .preview-img-wrap img, #previewWrap img { width: 100% !important; height: auto !important; display: block; }
   .preview-bar { font-size: 11.5px; padding: 4px 2px !important; }
+  .preview-bar:not(.err), html.m-shell .pv-rail { display: none !important; }
+  html.m-shell .scene-empty { display: none !important; }
   .flow-next { flex-wrap: wrap; font-size: 11px; gap: 4px; }
   .flow-next .fn-targets { display: flex; flex-wrap: wrap; gap: 4px; }
 }
@@ -249,7 +251,6 @@
     background-image: none !important;
   }
 }
-
 /* 「导出」不该和「外观」长一模一样：点导出时给中心页面挂 mode-export，
    只留说明 + 三个导出按钮，UI 参数全部让开 */
 .center-page.mode-export .ui-design-tabs,
@@ -275,4 +276,3 @@
 @media (max-width: 860px), (pointer: coarse) and (hover: none) and (max-width: 1400px) {
   .menubar #mHomeBack { margin-right: auto !important; }
 }
-

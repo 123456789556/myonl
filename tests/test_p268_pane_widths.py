@@ -5,7 +5,7 @@
 钉住的事（844×390 / 700×360 / 390×844 实测）：
     1. 预览列宽度只吃 --m-prev（默认 34%，拖过就记本机）；左栏仍是 --m-rail，下限 150、上限 320；
     2. 两条把手同一套行为：44px 命中区（P290 从 22px 扩到 44，透明带左右各补 11px，可见线位置不动）、touch-action:none（否则手机上被滚动/缩放抢走）、双击复位、方向键 ±8（Shift ±32）；
-    3. 预览与正文的下限：预览 ≥170、正文 ≥190（844 下预览列只占表单自己 181px，不再吃整屏 287px）；
+    3. 预览与正文的下限：预览 ≥170、正文 ≥190（844 下预览列只占表单自己 230px，不再吃整屏 287px）；
     4. 预览收起时预览把手跟着消失；竖屏两条把手都不许出现；
     5. 空态占位与真舞台同一个高宽比（--sf-pad），拖宽预览要让画面真的长起来。
 """
@@ -28,8 +28,8 @@ def test_two_widths_have_own_keys_and_bounds():
     assert 'try { v = parseInt(localStorage.getItem(PREV) || "", 10) || 0; } catch (e) {}' in LAYOUT
     assert "return v > 0 ? v : Math.round(window.innerWidth * .34);" in LAYOUT
     assert "function railMax() { return Math.max(150, Math.min(320, window.innerWidth - 460)); }" in LAYOUT
-    # 正文列下限 190（P367：844 下预览列只占表单自己 181px，正文至少 190），预览自己 ≥170
-    assert "var byForm = fw ? fw - 190 : window.innerWidth * .34;" in LAYOUT
+    # 正文列下限 190（P368：表单自己 472 时预览封顶 230，控件拿剩下的 242）
+    assert "var byForm = fw ? Math.min(230, fw - 190) : window.innerWidth * .34;" in LAYOUT
     assert "var byBody = window.innerWidth - rail - 290, byHigh = Math.round((window.innerHeight - 150) * 100 / padPct());" in LAYOUT
     assert "return Math.max(150, Math.min(460, byForm, byBody, byHigh));" in LAYOUT
     assert 'DE.style.setProperty("--m-prev", Math.min(Math.max(prevPx(), 170), prevMax()) + "px");' in LAYOUT

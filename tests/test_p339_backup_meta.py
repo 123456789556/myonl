@@ -43,4 +43,4 @@ def test_export_page_shows_last_backup_and_uninstall_boundary():
     assert "myonl:backup:last:v1" in OFF
     assert "myonl:backup:last:v1" in EXP
     assert "上次整库备份：" in EXP
-    assert "卸载 App 会清空本机作品，覆盖安装不会；换设备先导出 .json。" in EXP
+    assert "卸载会清空本机作品；换设备先备份 .json。" in EXP

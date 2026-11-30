@@ -503,7 +503,7 @@
     if (!chips.length) {
       const d = document.createElement("div");
       d.className = "scene-empty";
-      d.textContent = "此行无场景素材，可拖入图片自动插入 @bg";
+      d.textContent = "本行无素材";
       scenePanel.appendChild(d);
     } else {
       chips.forEach(c => {

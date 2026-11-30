@@ -53,10 +53,12 @@
 /* P342：窄横屏（844×390 一类）分镜条原来和场景列表、右侧表单并排抢宽度，
    表单只剩 180px，「台词」「演」全被压成竖条。改成三列：图列 / 中列（分镜条在上、列表在下）/ 表单列，
    表单至少 340、最多 44vw；分镜条在中列里横向滚，不再占掉表单的宽度。
-   P367：关掉蓝图时第一列不留空位，列表从 0 开始、表单吃右列。 */
+   P367：关掉蓝图时第一列不留空位，列表从 0 开始、表单吃右列。
+   P368：844 宽下列表 473、表单 371，列表反而比编辑区宽；默认把表单抬到 56vw（上限 500），
+   列表收到 370 左右，正文和预览也不再挤。 */
 html.m-shell.m-wide .scene-page .scene-body {
   display: grid;
-  grid-template-columns: minmax(200px, 1fr) minmax(340px, 44vw);
+  grid-template-columns: minmax(200px, 1fr) minmax(340px, min(500px, 56vw));
   grid-template-rows: auto minmax(0, 1fr);
 }
 html.m-shell.m-wide.m-graph-on .scene-page .scene-body {

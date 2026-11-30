@@ -51,8 +51,8 @@
   function prevMax() {
     var rail = parseInt(DE.style.getPropertyValue("--m-rail"), 10) || railPx();
     var form = document.getElementById("sceneForm"), fw = form ? form.clientWidth : 0;
-    // P367：预览归表单自己管，至少给正文留 190px，别按整屏宽算
-    var byForm = fw ? fw - 190 : window.innerWidth * .34;
+    // P367/P368：预览归表单自己管，正文至少留 190px；表单变宽后预览封顶 230，多出来的给控件
+    var byForm = fw ? Math.min(230, fw - 190) : window.innerWidth * .34;
     var byBody = window.innerWidth - rail - 290, byHigh = Math.round((window.innerHeight - 150) * 100 / padPct());
     return Math.max(150, Math.min(460, byForm, byBody, byHigh));
   }
