@@ -212,7 +212,7 @@ python tools/pack_apk.py --game dist/single/你的作品.html
 
 ## 测试与门禁
 
-全量测试当前为 **2123 passed, 9 skipped，退出码 0**（2026-12-01 本机复跑）。界面另有 26 条机器探针，覆盖手机 390×844、横屏 844×390 和桌面 1440×900；CI 在修改 `editor/**`、`web/**` 时运行，失败会指出条目并保留截图。`tests.yml` 另有两个独立 job：`engine/` 覆盖率低于 80% 即红、`pyright engine` 有任何类型错误即红。真机矩阵工具是 `tools/android_matrix.py`，口径见 `docs/P353-真机矩阵-清单.md`；它只采证据，不把模拟器或 Chromium 视口当真机。
+全量测试当前为 **2128 passed, 9 skipped，退出码 0**（2026-12-01 本机复跑）。界面另有 26 条机器探针，覆盖手机 390×844、横屏 844×390 和桌面 1440×900；CI 在修改 `editor/**`、`web/**` 时运行，失败会指出条目并保留截图。`tests.yml` 另有两个独立 job：`engine/` 覆盖率低于 80% 即红、`pyright engine` 有任何类型错误即红。真机矩阵工具是 `tools/android_matrix.py`，口径见 `docs/P353-真机矩阵-清单.md`；它只采证据，不把模拟器或 Chromium 视口当真机。
 
 ```powershell
 python -m pytest -q -m "not slow"
@@ -229,7 +229,7 @@ python -m pytest -q -m slow
 - 剧本由 `engine/parser.js` 解析，与电脑端 `engine/parser.py` 逐字段一致：`tools/pack_diff.py` 对 `games/` 下工程做全字段对拍，`tools/dual_kernel_fuzz.py` 再加随机组合剧本的 IR + 事件轨迹对拍。成品由 `engine/pack.js` 拼成单文件 HTML。
 - 图片原样保存，列表另存 240 边长缩略图；桌面单文件导出会把超过 300 KB 的大图缩到 1600 边内，手机 `pack.js` 不缩图（浏览器里没有 PIL），只给体积提示。音频原样保存。导入时先认真文件头/真解码，后缀对但内容坏的文件不落库；素材卡点开能看大小、尺寸或时长、加入时间。
 - 多文件：手机「剧本文件」页管理 `.gal` 文件，主剧本用 `@include` 接入；检查、预览、导出按展开后的全文处理。单文件文本里直接写 `@include` 会报错，因为它需要指向工程中的真实文件。
-- 手机命中区：作品卡「⋯」菜单七行与外观页分组入口都按 44px 高排，不再被全局 `button{height:28px}` 裁掉内边距；外观页预览盒跟随 342px 画布自动增高，切页回到第一组。导出首屏只留「手机版 H5」一个实心主动作，单文件与可迁移包是描边次动作。
+- 手机命中区：作品卡「⋯」菜单七行与外观页分组入口都按 44px 高排，不再被全局 `button{height:28px}` 裁掉内边距；外观页预览盒跟随 342px 画布自动增高，切页回到第一组。导出首屏只让「网页版 HTML」一个实心主动作，ZIP/APK 次一级，备份与导入压成单行；素材页头只留「＋ 导入」与「⋯」，旧的 8 个无字小图标在手机壳隐藏，素材卡不再挂文件字节与分辨率。
 - 混合模式首页（Python 后端 8765）底栏「素材」不再弹「素材库没加载」：没有手机独立素材库全局时，会退出工作台并打开当前工程素材页；只有桌面布局才直接开抽屉。
 - APK 中安装的是编辑器，打开后进入「我的作品」，可以新建、编辑、放素材、保存到本机、导出成品，也可以在手机上打成 APK。
 - `@plug` 可以写，也能演内置的 `toast` / `shake` / `flash`；其他名字可用 `MYONLRegisterPlugin` 注册，没注册提示一次后跳过。桌面 Python `plugins/*.py` 不进成品。`@minigame` 手机端也能编、也能演：导出页有「本地 HTML」「本地文件夹」「外链」三条入口，支持多参数、变量回写和小游戏自己的 `save`（≤64 KB）；单 html ≤256 KB、整个作品内联合计 ≤2 MB。`@anim` 已开放。
@@ -266,7 +266,7 @@ python -m pytest -q -m slow
 体积与内存（2026-12-01 实测）：
 
 - `android/template.apk`：约 2.1 MiB，WebView 壳，`lib/` 下没有 `.so`
-- `dist/web/editor-single.html`：1,673,783 字节（1.60 MiB，内联 48 个脚本 / 9 个样式；同目录还有 `myonl-expr.js` / `myonl-core.js` / `myonl-layout.js` / `myonl-player.js` 四个运行时脚本，构建时同步）
+- `dist/web/editor-single.html`：1,683,224 字节（1.61 MiB，内联 49 个脚本 / 9 个样式；同目录还有 `myonl-expr.js` / `myonl-core.js` / `myonl-layout.js` / `myonl-player.js` 四个运行时脚本，构建时同步）
 - 打包器带内存预算门禁；位图缓存上限 160 MB
 
 ## 源码开发
