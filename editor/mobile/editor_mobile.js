@@ -256,7 +256,7 @@
   }
 
   /* ==================== 场景页：手机上的「列表 → 单个场景」 ==================== */
-  var scnBack = null, scnMore = null, scnPop = null;
+  var scnBack = null, scnMore = null, scnPop = null, scnFind = null;
   var autoEnterDone = false;   // P217：本次进作品是否已自动落到第一幕（整页 reload 会重置）
   var wantDetail = false;      // P217：用户此刻想待在「某一幕」还是「场景列表」，只由人的动作改
 
@@ -265,6 +265,7 @@
   function enterDetail() {
     var p = document.getElementById("scenePage");
     if (p) p.classList.add("m-detail");
+    if (p) p.classList.remove("m-search-on");
     closePop();
   }
 
@@ -282,9 +283,7 @@
     if (!head) return;
 
     // 返回：从「单个场景」退回「场景列表」，只在详情页出现
-    scnBack = document.createElement("button");
-    scnBack.type = "button";
-    scnBack.className = "cp-btn scn-back";
+    scnBack = document.createElement("button"); scnBack.type = "button"; scnBack.className = "cp-btn scn-back";
     scnBack.innerHTML = "场景列表";   // P249：左边已经有那颗「‹」了，这里再带一个箭头就是两个箭头并排
     scnBack.addEventListener("click", function () { wantDetail = false; exitDetail(); });
     head.insertBefore(scnBack, head.firstChild);
@@ -293,8 +292,6 @@
     if (!scnPop) {
       scnPop = document.createElement("div");
       scnPop.className = "scn-pop";
-      // P277：顶栏那行只留「回作品 / 作品名 / 流程·列表 / ⋯ / 试玩 / 菜单」。
-      // 新建、保存、竖排横排原来各占一格按钮，现在收进这里——点的是同一个隐藏按钮，行为不变。
       [["sceneAdd", "＋ 新建一幕"], ["sceneSave", "保存这一幕"], ["graphOri", "竖排 / 横排切换"],
        ["sceneCopy", "复制这一幕"], ["sceneRename", "重命名这一幕"], ["sceneDel", "删除这一幕"],
        ["sceneRefresh", "重新读取剧本"], ["mlFind", "查找台词"]]
@@ -323,15 +320,18 @@
       if (scnPop) scnPop.classList.toggle("on");
     });
     var closeBtn = document.getElementById("sceneClose");
-    if (closeBtn) head.insertBefore(scnMore, closeBtn);
-    else head.appendChild(scnMore);
-
-    // 顶栏原来 7 个按钮，窄屏一律挤成两行还被截断。
-    // 只留「＋新场景 / 保存修改 / ✕」三个，其余（角色库、复制、删除…）标成 scn-extra 由 CSS 收进 ⋯。
-    // P277：条上只留「关闭（‹ 作品）」；新建 / 保存交给 ⋯（点的是同一个节点）
+    scnFind = document.createElement("button");
+    scnFind.type = "button"; scnFind.className = "cp-btn scn-find";
+    scnFind.textContent = "搜索"; scnFind.setAttribute("aria-label", "搜索场景");
+    scnFind.addEventListener("click", function () {
+      var on = p.classList.toggle("m-search-on");
+      if (on) { var s = document.getElementById("sceneSearch"); if (s) setTimeout(function () { s.focus(); }, 40); }
+    });
+    if (closeBtn) { head.insertBefore(scnMore, closeBtn); head.insertBefore(scnFind, scnMore); }
+    else { head.appendChild(scnFind); head.appendChild(scnMore); }
     var KEEP = { sceneClose: 1 };
     Array.prototype.forEach.call(head.querySelectorAll(".cp-btn"), function (b) {
-      if (b === scnBack || b === scnMore) return;
+      if (b === scnBack || b === scnMore || b === scnFind) return;
       if (b.id && KEEP[b.id]) return;
       b.classList.add("scn-extra");
     });
