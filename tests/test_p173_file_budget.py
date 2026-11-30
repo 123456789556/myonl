@@ -75,7 +75,7 @@ FILE_BUDGET: dict[str, int] = {
     "editor/css/mobile/00-shell.css": 318,
     "editor/css/mobile/10-editor.css": 278,
     "editor/css/mobile/20-home.css": 413,
-    "editor/css/mobile/30-export.css": 335,
+    "editor/css/mobile/30-export.css": 340,   # P384 +5：横屏场景页让出 22 高状态栏（10px 被压住），收到 102 底账
     "editor/css/mobile/40-scene.css": 378,
     "engine/editor.py": 1858,    # P351：预览/检查/补全与工程生命周期按路由拆到 editor_preview_api.py / project_api.py，2282→1858；P349：素材 API 切到 editor_asset_api.py、发行出口切到 editor_release_api.py，3148→2282；P330 +1：/files_store.js 路由。P324 小游戏「测试这一条」：/minigame/ 前缀路由 + _serve_minigame_file（+1，3143→3144）；P298 GET/POST /api/minigames 两条路由 + _get_minigames/_set_minigames（只碰 minigames 键，+30，3097→3127）；P288 _probe_dir_writable 运行时真写探测 + /api/config 增 storage_mode/writable/fallback_reason（+30，3067→3097）；P290 把复制/改名/选目录三个处理体抬到 engine/project_api.py（3078 实测，cap 未涨）；P285 加 /editor_scene_stage.js 路由与 _serve_scene_stage_js（+4，3063→3067）；P199a 加 /editor_lint.js /editor_find.js /i18n.js 三条路由与 serve 方法（+15，3043→3058）
     "engine/editor_asset_api.py": 398,  # P349 素材清单/读取/导入/网址抓取，新文件

@@ -300,6 +300,11 @@ html.m-shell .menubar #mGraphBar { margin-left: auto; margin-right: 8px; }
   html.m-shell .scene-page.m-detail #sceneAdd { display: inline-flex !important; }
 }
 
+/* P384：P382 露出 22 高状态栏后，场景页仍按 tabbar 的 54 收底，底部 10px 被压住；收到状态栏上沿（38+42+22=102）。 */
+@media (max-height: 520px) {
+  html.m-shell.m-wide #scenePage.center-page.scene-page.open { height: calc(100vh - 102px) !important; height: calc(var(--m-vvh, 100dvh) - 102px) !important; }
+}
+
 /* ======================================================================
    横屏（手机躺下、平板横拿）的首页：「最近编辑」这张大卡
 
