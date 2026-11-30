@@ -5,6 +5,7 @@
  */
 (function () {
   var borrowed = null, loading = null, lastGood = 0, coverNow = "", busy = false, expanded = false;
+  var coverSheetBtn = null;
 
   function toast(msg, err) {
     try { if (window.__editor && window.__editor.toast) window.__editor.toast(msg, !!err); } catch (e) {}
@@ -158,14 +159,78 @@
     rd.readAsDataURL(file);
   }
 
+  function sheetOpenName() {
+    var sheet = document.querySelector(".m-sheet");
+    if (!sheet || !sheet.classList.contains("on")) return "";
+    var cap = sheet.querySelector(".m-sheet-cap");
+    return cap ? cap.textContent.trim() : "";
+  }
+
+  function paintSheetCover() {
+    if (!coverSheetBtn) return;
+    var name = sheetOpenName();
+    if (!name) return;
+    var on = name === coverNow;
+    coverSheetBtn.textContent = on ? "当前封面" : "设为封面";
+    coverSheetBtn.disabled = on;
+  }
+
+  // P375：手机上每张素材卡右上角不再挂「设为封面」胶囊；点开大图后在这张卡的动作区设封面。
+  // 桌面端保留 hover 角标，鼠标有悬停，不需要多一步。
+  function ensureSheetCover() {
+    if (!document.documentElement.classList.contains("m-shell")) return;
+    var acts = document.querySelector(".m-sheet-acts");
+    if (!acts) return;
+    if (!acts.querySelector(".m-sheet-cover")) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "m-sheet-act m-sheet-cover";
+      btn.textContent = "设为封面";
+      btn.addEventListener("click", function () {
+        var name = sheetOpenName();
+        if (!name || busy || name === coverNow) return;
+        busy = true;
+        api("/api/cover", { name: name }).then(function (d) {
+          if (!d.ok) throw new Error(d.message || "没设上");
+          coverNow = name;
+          syncAutoBtn();
+          toast("「" + name + "」现在是这部作品的封面");
+          paintSheetCover();
+        }).catch(function (e) { toast(e.message || String(e), true); }).then(function () { busy = false; });
+      });
+      acts.insertBefore(btn, acts.firstChild);
+      coverSheetBtn = btn;
+    }
+    paintSheetCover();
+  }
+
+  function watchSheetCover() {
+    var sheet = document.querySelector(".m-sheet");
+    if (!sheet) return false;
+    ensureSheetCover();
+    new MutationObserver(function () { ensureSheetCover(); }).observe(sheet, { attributes: true, attributeFilter: ["class"] });
+    return true;
+  }
+
+  if (document.documentElement.classList.contains("m-shell")) {
+    if (!watchSheetCover()) {
+      var sheetWatch = new MutationObserver(function () {
+        if (watchSheetCover()) sheetWatch.disconnect();
+      });
+      sheetWatch.observe(document.body, { childList: true, subtree: true });
+    }
+  }
+
   function decorateCover(body) {
     if (!body || body.dataset.extCat !== "images") return;
     api("/api/cover", null).then(function (d) {
       coverNow = (d && d.ok && d.cover) || "";
       syncAutoBtn();
+      paintSheetCover();
     }).catch(function () {}).then(function () {
       body.querySelectorAll(".asset-card").forEach(function (card) {
         if (card.dataset.borrow) return;
+        if (document.documentElement.classList.contains("m-shell")) return;
         var nm = card.querySelector(".nm");
         var name = nm ? nm.textContent : "";
         if (!name || card.querySelector(".cover-chip")) return;
