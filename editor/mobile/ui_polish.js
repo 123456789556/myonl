@@ -537,7 +537,7 @@
 
   /* ---- 启动 ---- */
   function tick() {
-    fixTopbar(); hookSaveSync(); syncSave(); fixModeBar(); fixStatus(); renderTextPreview();
+    fixTopbar(); hookSaveSync(); syncSave(); fixModeBar(); fixStatus(); (function () { var st = $("status"); if (!st || st.__mSbWatch || !window.MutationObserver) return; st.__mSbWatch = 1; new MutationObserver(fixStatus).observe(st, { childList: true, characterData: true, subtree: true }); })(); renderTextPreview();
     syncModeSlot(); syncPvRail(); syncSceneStale(); syncSceneEmpty(); syncSceneEmptyUndo(); syncStageEmpty(); hookLookEntry();
   }
   if (document.readyState === "loading") {
