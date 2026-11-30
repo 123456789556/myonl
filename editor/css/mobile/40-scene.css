@@ -359,7 +359,7 @@ html.m-shell .m-tab::before { content: ""; position: absolute; left: 50%; top: 5
    结果顶部出现一条空底色 + 一条带渐变的页头，两条缝；页头也不吃安全区。改成页头自己吃安全带。 */
 html.m-shell .center-page:not(.scene-page):not(.mode-export) { padding-top: 0 !important; }
 html.m-shell .center-page:not(.scene-page):not(.mode-export) > .cp-head {
-  padding-top: calc(6px + var(--safe-top)); padding-bottom: 6px;
+  padding-top: calc(6px + var(--safe-top)); padding-bottom: 6px; height: calc(56px + var(--safe-pad-top)) !important; min-height: calc(56px + var(--safe-pad-top)) !important;
 }
 
 /* ===== P299：滚动不加"串场"，列表说到顶就到顶 =====
