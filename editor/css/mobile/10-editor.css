@@ -90,10 +90,10 @@
 }
 
 /* 横屏再省一格：状态栏在横屏直接不显示（行号不重要），tab 贴底，正文 306px 约 12 行 */
-@media (max-height: 520px) {
-  .statusbar { display: none !important; }
-  .m-tabbar { bottom: 0 !important; }
-}
+@media (max-height: 520px) { .statusbar { display: none !important; } .m-tabbar { bottom: 0 !important; } }
+
+/* 素材搜索框 28→34，外框 46。 */
+html.m-shell .asset-search input { min-height: 34px; }
 
 /* ==================== P68e：手机端侧栏一律改成「全屏页」====================
    素材抽屉原来只占 84vw，左边露出 50px 的行号栏和半个 ‹ 按钮 —— 纯脏边。

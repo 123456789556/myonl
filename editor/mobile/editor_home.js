@@ -570,7 +570,7 @@
     // P307：走 fetch 而不是 new Image()。离线壳里 /api/* 是 fetch 拦下来现做的，
     // Image 请求不经过这层，封面在手机上永远是空的。
     list.querySelectorAll(".m-card-thumb[data-folder], .m-hero-cover[data-folder]").forEach(function (th) {
-      paintThumb(th, th.dataset.folder);
+      if (th.closest("[data-empty='1']")) return; paintThumb(th, th.dataset.folder);
     });
     list.querySelectorAll(".m-home-card[data-folder], .m-home-hero[data-folder]").forEach(function (b) {
       b.addEventListener("click", function (e) {
@@ -669,7 +669,7 @@
       '<button type="button" class="m-det-go">继续编辑</button>';
     // 封面单独请求：拿不到就留空底，不阻塞（P307：走 fetch，离线壳也能出图）
     var hero = box.querySelector(".m-det-thumb");
-    if (hero) paintThumb(hero, p.folder);
+    if (hero && p.assets !== 0) paintThumb(hero, p.folder);
     box.querySelector(".m-det-go").addEventListener("click", function () { openProject(p.folder, null, "script"); });
     // 选中态：左列表里同目录的那张卡描一圈，人一眼知道右边这块说的是谁
     var list = $("mHomeList");
