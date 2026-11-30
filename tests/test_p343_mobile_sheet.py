@@ -31,7 +31,7 @@ def test_sheet_is_bottom_anchored_and_flat():
 
 
 def test_sheet_rows_are_label_value_two_columns():
-    assert 'grid-template-columns: 52px minmax(0, 1fr)' in SHEET
+    assert 'grid-template-columns: 64px minmax(0, 1fr)' in SHEET
     assert 'class="m-dlg-k"' in DIALOG
     assert 'class="m-dlg-v m-dlg-full"' in DIALOG
     assert "line.indexOf(\"：\")" in DIALOG
@@ -49,7 +49,7 @@ def test_scene_marker_is_one_thin_line_with_symmetric_inset():
 def test_sheet_route_and_link_are_wired():
     assert '("GET", "/sheet.css"): "_serve_editor_css"' in EDITOR
     assert '("GET", "/sheet.js"): "_serve_js"' in EDITOR
-    assert '/sheet.css?v=p346' in INDEX
+    assert '/sheet.css?v=p347' in INDEX
     assert '/sheet.js?v=p346' in INDEX
     assert 'wrap.dataset.kind = cfg.kind || "confirm"' in DIALOG
 

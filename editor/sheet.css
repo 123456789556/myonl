@@ -67,7 +67,7 @@ html.m-shell .m-dlg[data-kind="info"] .m-dlg-m {
 }
 html.m-shell .m-dlg[data-kind="info"] .m-dlg-row {
   display: grid;
-  grid-template-columns: 52px minmax(0, 1fr);
+  grid-template-columns: 64px minmax(0, 1fr);
   gap: 10px;
   align-items: start;
 }
@@ -75,6 +75,7 @@ html.m-shell .m-dlg[data-kind="info"] .m-dlg-k {
   color: var(--subtext0, #9aa);
   font-size: 12.5px;
   line-height: 1.7;
+  white-space: nowrap;
 }
 html.m-shell .m-dlg[data-kind="info"] .m-dlg-v {
   color: var(--text, #eee);
@@ -84,6 +85,7 @@ html.m-shell .m-dlg[data-kind="info"] .m-dlg-v {
 }
 html.m-shell .m-dlg[data-kind="info"] .m-dlg-full {
   grid-column: 1 / -1;
+  padding-top: 4px;
 }
 html.m-shell .m-dlg[data-kind="info"] .m-dlg-bs {
   margin-top: 12px;
