@@ -9,8 +9,8 @@
  *   1. CSS @import 递归展开（以前只内联入口 css，子 css 仍是断链）；
  *   2. CSS url() 按 css 文件自己的目录解析，不再一律按根目录。
  *
- * 没有做 srcset：候选地址一旦换成 data URI，里面的逗号会被 srcset 语法当成
- * 候选分隔符，反而更坏；图片统一走 src，高清屏用同一张图。
+ * srcset 里的候选地址不能换成 data URI：data URI 自带逗号，会被 srcset 语法当候选分隔符。
+ * 这里一律去掉 srcset 并记 warning，图片改走 src（src 仍会内联），高清屏用同一张图。
  */
 (function () {
   "use strict";
@@ -147,7 +147,11 @@
         return rest + "\n" + texts[k].replace(/<\/script/gi, "<\\/script") + "\n</script>";
       });
 
-      // 图片 / 音频 / 视频 / 字体：src、poster 换；srcset 不碰（见文件头）。
+      // 图片 / 音频 / 视频 / 字体：src、poster 换；srcset 去掉，避免浏览器选到没内联的候选。
+      html = html.replace(/\s+srcset\s*=\s*["'][^"']*["']/gi, function () {
+        if (warnings.indexOf("srcset 已去掉，改走 src") < 0) warnings.push("srcset 已去掉，改走 src");
+        return "";
+      });
       html = html.replace(/(src|poster)\s*=\s*["']([^"']+)["']/gi, function (all, name, u) {
         if (/^(https?:|data:|blob:|#)/i.test(u)) return all;
         var k = resolve(base, u);

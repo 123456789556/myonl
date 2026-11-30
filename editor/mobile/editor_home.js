@@ -778,7 +778,7 @@
     hideEditor(false);
     layer.style.display = "none";
     document.body.classList.remove("m-home-open");   // 回到作品内部，底部五个 tab 归位
-  }
+  } window.__myonlEnterEditor = enterEditor;
 
   // ---- 设置：主题 / 游戏方向 / 返回作品列表。做成一页，别学桌面端散在五个地方 ----
   var sheet = null;

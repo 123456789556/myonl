@@ -88,7 +88,7 @@ global.FileReader = class {
 };
 require("./editor/mg_pack.js");
 const files = [
-  {webkitRelativePath:"g/index.html", content:'<html><head><link rel="stylesheet" href="css/main.css"></head><body><img src="img/a.png"></body></html>'},
+  {webkitRelativePath:"g/index.html", content:'<html><head><link rel="stylesheet" href="css/main.css"></head><body><img src="img/a.png" srcset="img/a.png 2x"></body></html>'},
   {webkitRelativePath:"g/css/main.css", content:'@import "sub/b.css"; body{background:url(../img/a.png)}'},
   {webkitRelativePath:"g/css/sub/b.css", content:'.b{background:url(../../img/b.png)}'},
   {webkitRelativePath:"g/img/a.png", content:"A"},
@@ -98,8 +98,10 @@ window.MYONLMG.inline(files).then(function (html) {
   const ok = html.indexOf("@import") < 0 &&
              html.indexOf("url('data:text/plain;base64,QQ==") >= 0 &&
              html.indexOf("url('data:text/plain;base64,Qg==") >= 0 &&
-             html.indexOf('src="data:text/plain;base64,QQ=="') >= 0;
-  console.log(JSON.stringify({ok: ok, html: html}));
+             html.indexOf('src="data:text/plain;base64,QQ=="') >= 0 &&
+             html.indexOf("srcset") < 0 &&
+             window.MYONLMG.lastWarnings.some(function (w) { return w.indexOf("srcset") === 0; });
+  console.log(JSON.stringify({ok: ok, html: html, warn: window.MYONLMG.lastWarnings}));
   if (!ok) process.exit(1);
 }).catch(function (e) { console.error(e); process.exit(1); });
 """

@@ -471,7 +471,7 @@
   function openAssets() {
     if (asEl) { asEl.remove(); asEl = null; return; }
     var A = window.MYONLAssets;
-    if (!A) { toast("素材库没加载，刷新一下页面"); return; }
+    if (!A) { if (window.__myonlOpenProjectAssets) { window.__myonlOpenProjectAssets(); return; } toast("素材库没加载，刷新一下页面"); return; }
     asEl = document.createElement("div");
     asEl.className = "m-lib-page";
     document.documentElement.appendChild(asEl);

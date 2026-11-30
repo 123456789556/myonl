@@ -1550,7 +1550,7 @@
   $("pvReload").addEventListener("click", () => { scheduleCheck(true); setPreviewBar(true, "已重载"); });
   $("pvGoto").addEventListener("click", () => { source.focus(); const l = source.value.slice(0, source.selectionStart).split("\n").length; setPreviewBar(true, `光标在第 ${l} 行`); });
   $("pvFloat").addEventListener("click", () => { window.open(location.href, "_blank"); });
-  $("btnAssets").addEventListener("click", () => setAssetOpen(!assetPane.classList.contains("open")));
+  $("btnAssets").addEventListener("click", () => setAssetOpen(!assetPane.classList.contains("open"))); window.__myonlOpenProjectAssets = () => { if (window.__myonlEnterEditor) window.__myonlEnterEditor(); const t = document.querySelector('.m-tab[data-tab="assets"]'); if (t) setTimeout(() => t.click(), 0); else setAssetOpen(true); };
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && assetPane.classList.contains("open")) setAssetOpen(false);
   });
