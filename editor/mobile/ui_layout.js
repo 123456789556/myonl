@@ -167,7 +167,7 @@
     var w = wide();
     DE.classList.toggle("m-wide", w);
     iconify(document.querySelector('.menubar .menu-item[data-menu="file"]'), w, "菜单", "☰", "菜单");
-    iconify(document.getElementById("mTopPreview"), w, "预览", "▶", "预览");
+    // P386：横屏不再把「预览」压成 ▶。844/700 实测文案宽 45，顶栏仍有 34px 余量，不会被读成播放键。
   }
 
   /* ---- 改名：lib 与草稿一起改，漏一处就等于把内容丢掉 ---- */
