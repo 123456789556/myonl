@@ -521,7 +521,7 @@
         ];
         if (m.source === "library" && !m.added_at) lines.push("这条是旧素材，大小按存储估算，尺寸与时间当时没记。");
         if (window.MYONLDialog) {
-          window.MYONLDialog.info({ title: "素材详情", msg: lines.join("\n"), ok: "改备注" }).then(function (edit) {
+          window.MYONLDialog.info({ title: "素材详情", msg: lines.join("\n"), ok: "改备注", left: true }).then(function (edit) {
             if (edit) editNote(n, m.note || "");
           });
         } else toast(n + " · " + humanBytes(m.bytes));

@@ -29,8 +29,15 @@ def test_info_exposes_note_and_setnote_writes_meta():
 def test_mobile_detail_shows_and_edits_note():
     assert '"备注：" + (m.note || "无")' in TRASH
     assert 'ok: "改备注"' in TRASH
+    assert "left: true" in TRASH
     assert "allowEmpty: true" in TRASH
     assert "showDetail(n);" in TRASH
+
+
+def test_detail_card_narrow_and_left_aligned():
+    assert "width:min(298px,100%)" in DIALOG
+    assert ".m-dlg-card.left .m-dlg-m{text-align:left}" in DIALOG
+    assert 'cfg.left ? " left"' in DIALOG
 
 
 def test_prompt_allows_empty_for_note_clear():
