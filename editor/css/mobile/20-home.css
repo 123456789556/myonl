@@ -140,7 +140,7 @@
     background: transparent !important; z-index: 40;
   }
   .uid-preview-stage-tip { display: none !important; }
-  .uid-preview-stage { padding: 4px; background: rgba(11,13,18,.72); }
+  .uid-preview-stage { width: 100% !important; box-sizing: border-box; margin: 0 0 6px !important; padding: 4px; background: rgba(11,13,18,.72); }
   .uid-preview-stage canvas {
     width: 88px !important; height: 190px !important; max-width: none !important;
   }
