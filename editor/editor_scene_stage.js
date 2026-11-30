@@ -51,15 +51,15 @@
     // 等于告诉人"你还没选"。这种必须说清缺的是哪张，否则只会反复点下拉框。
     stage.innerHTML = url
       ? '<img class="sf-stage-bg" src="' + esc(url) + '" alt="" onerror="this.remove()">' +
-        (inherited ? '<div class="sf-stage-inherit">沿用上一场景背景：' + esc(bgName) + "</div>" : "")
+        (inherited ? '<div class="sf-stage-inherit">背景：' + esc(bgName) + "</div>" : "")
       : (bgName
         ? '<div class="sf-stage-empty sf-stage-missing">' +
           '<b>背景「' + esc(bgName) + '」找不到文件</b>' +
           '<span>名字对不上，或者这张图还没导入素材库</span></div>'
-        : '<div class="sf-stage-empty">选背景后这里显示画面预览</div>');
+        : '<div class="sf-stage-empty">还没选背景</div>');
     var realBtn = document.createElement("button");
     realBtn.type = "button"; realBtn.className = "sf-real-btn";
-    realBtn.textContent = realPreviewUrl ? "✓ 真实渲染（点此还原）" : "真实渲染预览";
+    realBtn.textContent = realPreviewUrl ? "还原" : "真实渲染";
     realBtn.title = "用引擎真实渲染这一帧当底图（不是 HTML 模拟）";
     realBtn.addEventListener("click", function () {
       if (realPreviewUrl) { realPreviewUrl = ""; var o = document.getElementById("sfRealShot"); if (o) o.remove(); renderStage(); return; }
@@ -77,7 +77,7 @@
           shot.src = realPreviewUrl; shot.alt = "引擎真实渲染预览";
           var st = document.getElementById("sfStage");
           if (st) st.appendChild(shot);
-          realBtn.textContent = "✓ 真实渲染（点此还原）"; realBtn.disabled = false;
+          realBtn.textContent = "还原"; realBtn.disabled = false;
         })
         .catch(function (e) { realBtn.textContent = "真实渲染失败"; realBtn.disabled = false; host.toast("真实预览失败：" + e, true); });
     });

@@ -502,7 +502,6 @@
       var out = [humanBytes(m.bytes)];
       if (m.width && m.height) out.push(m.width + "×" + m.height);
       else if (m.duration != null) out.push(durText(m.duration));
-      out.push(clock(m.added_at));
       return out.join(" · ");
     }
     function showDetail(n) {
@@ -585,8 +584,7 @@
       // 想看就点开，不看就一直在那儿收着。
       var arr = names.filter(function (n) { return kindOf(n) === libTab; });
       var one = { image: "图片", audio: "音频", video: "视频", note: "笔记" }[libTab];
-      var note = '<div class="m-set-note">进作品 → 底部「素材」，把这些名字插进剧本就能用。' +
-        '删掉的素材，已经插进剧本的引用会变成断链，体检会提醒。</div>';
+      var note = '<div class="m-set-note">点素材插入剧本；删掉后引用会断链。</div>';
       var body;
       if (libTab === "note") {
         // 笔记不跟素材混：它没有"名字插进剧本"这回事，列表就按最近写的在上面。

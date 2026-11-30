@@ -188,19 +188,17 @@ textarea#source::selection { background: var(--surface1); }
 
 .asset-body {
   flex: 1; overflow-y: auto; padding: var(--sp-3); min-height: 0;
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); align-content: start;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: var(--sp-3);
+  justify-content: start; align-content: start;
 }
 .asset-empty { grid-column: 1 / -1; color: var(--surface2); font-size: 12px; text-align: center; padding: 24px 0; }
 .asset-card {
-  background: var(--base); border: 1px solid var(--surface0); border-radius: var(--r-md);
+  background: var(--base); border: 1px solid var(--surface0); border-radius: 6px;
   overflow: hidden; cursor: grab; min-width: 0; height: max-content;
 }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.asset-card:hover { border-color: var(--blue-ink); }}}}
-.asset-card img { width: 100%; height: 110px; object-fit: contain; display: block; background: var(--crust); }
-.asset-card .ph {
-  width: 100%; height: 74px; display: flex; align-items: center; justify-content: center;
-  color: var(--overlay0); font-size: 22px; background: var(--crust);
-}
+@media (hover:hover) and (pointer:fine){.asset-card:hover { border-color: var(--blue-ink); }}
+.asset-card img { width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; display: block; background: var(--crust); }
+.asset-card .ph { width: 100%; aspect-ratio: 16 / 10; height: auto; display: flex; align-items: center; justify-content: center; color: var(--overlay0); font-size: 22px; background: var(--crust); }
 .asset-card .nm {
   font-size: 11px; color: var(--text); padding: 4px 6px; white-space: nowrap;
   overflow: hidden; text-overflow: ellipsis;

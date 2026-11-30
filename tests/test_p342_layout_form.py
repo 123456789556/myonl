@@ -1,7 +1,7 @@
 """P342：窄横屏场景表单不再被分镜条挤成竖条。
 
 两件事：
-- 844×390 这类窄横屏，场景表单至少 260px；m-detail 下占满图列右侧；
+- 844×390 这类窄横屏，场景表单至少 340px；关蓝图时列表吃满左列，表单吃右列；
 - 弹窗详情卡收到 298px，并左对齐长字段，别在手机上铺满屏。
 """
 from pathlib import Path
@@ -16,8 +16,9 @@ pytestmark = [pytest.mark.unit]
 
 
 def test_landscape_scene_form_has_min_width():
-    assert "grid-template-columns: var(--m-rail, 232px) minmax(200px, 1fr) minmax(260px, 320px)" in STRIP
-    assert "grid-column: 3; grid-row: 1 / 3" in STRIP
+    assert "grid-template-columns: minmax(200px, 1fr) minmax(340px, 44vw)" in STRIP
+    assert "m-graph-on .scene-page .scene-body" in STRIP
+    assert "m-graph-on .scene-page #sceneForm { grid-column: 3; }" in STRIP
 
 
 def test_mobile_dialog_narrow_and_left_aligned():

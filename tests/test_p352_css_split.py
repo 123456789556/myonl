@@ -66,8 +66,9 @@ def test_组件文件齐全且没有被二次_import():
 def test_拆分前后总行数不变():
     """P352 只搬不改：1824 + 1715 = 3539。P353 在移动组件里净增 7 行（抽屉层级与抓取区）。
     P356 把场景详情「⋯」恢复可见并合并规则，移动组件净减 4 行（1722 → 1718）。
-    P358 导出首屏分出主次动作，30-export 净增 4 行（1718 → 1722）。"""
-    assert sum(_lines(CSS / n) for n in DESKTOP) == 1824
+    P358 导出首屏分出主次动作，30-export 净增 4 行（1718 → 1722）。
+    P367 素材卡占位并成一行、修掉三重 @media 套壳，桌面组件净减 2 行（1824 → 1822）。"""
+    assert sum(_lines(CSS / n) for n in DESKTOP) == 1822
     assert sum(_lines(CSS / n) for n in MOBILE) == 1722
 
 

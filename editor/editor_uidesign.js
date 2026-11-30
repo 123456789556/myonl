@@ -422,8 +422,7 @@
     const host = document.querySelector(".ui-design-preview");
     if (!host || stage.cv) return;
     host.insertAdjacentHTML("beforeend",
-      '<div class="uid-preview-stage"><div class="uid-preview-stage-tip">手机上的样子（当前作品背景，' +
-      "改参数会实时动）</div>" +
+      '<div class="uid-preview-stage"><div class="uid-preview-stage-tip">手机预览</div>' +
       '<canvas id="uidStageCanvas"></canvas></div>');
     stage.cv = $("uidStageCanvas");
     if (!stage.cv) return;

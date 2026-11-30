@@ -309,7 +309,7 @@
   .m-sheet-mask.on { opacity: 1; pointer-events: auto; }
   .m-sheet {
     position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 520;
-    background: var(--mantle); border-radius: 12px 12px 0 0;
+    background: var(--mantle); border-radius: 10px 10px 0 0;
     /* 关：短一点、加速离场（.2s ease-in）；开：QQ 那种先快后缓，落到位轻轻一顿 */
     transform: translateY(110%); transition: transform .2s cubic-bezier(.4, 0, 1, 1);
     padding: 12px 14px calc(14px + env(safe-area-inset-bottom));
@@ -321,8 +321,8 @@
     z-index: 3; touch-action: none;
   }
   .m-sheet img {
-    width: 100%; max-height: 56dvh; object-fit: contain;
-    border-radius: 8px; background: var(--crust); display: block;
+    width: auto; max-width: 100%; max-height: 34dvh; object-fit: contain;
+    margin: 0 auto; border-radius: 6px; background: var(--crust); display: block;
   }
   .m-sheet-cap { margin: 10px 0 2px; font-size: 13px; color: var(--subtext0); text-align: center; word-break: break-all; }
   .m-sheet-acts { display: flex; gap: 8px; margin-top: 10px; }
@@ -368,7 +368,7 @@
     max-height: 66dvh !important; overflow: auto;
   }
   .m-subhead { height: 42px; }
-  .m-sheet img { max-height: 62dvh; }
+  .m-sheet img { max-height: 34dvh; }
 }
 
 /* ===== P77 手机端视觉收口：参数行卡片化 + 页头渐变 =====

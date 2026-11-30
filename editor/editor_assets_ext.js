@@ -320,7 +320,6 @@
     var out = [humanBytes(m.bytes)];
     if (m.width && m.height) out.push(m.width + "×" + m.height);
     else if (m.duration != null) out.push(durText(m.duration));
-    out.push(stamp(m.added_at));
     return out.join(" · ");
   }
   function openMeta(cat, name, m) {

@@ -11,14 +11,12 @@
   var LIB = "myonl:off:lib:v1";
   var DRAFT = "myonl:off:draft:v1";
   var ORPHAN = "myonl:off:draft:v1:orphan";
-
   function shell() {
     // 真机是 pointer:coarse；窄窗口（平板分屏 / 网页预览）也当手机壳，否则一窄就露桌面顶栏
     try { if (window.matchMedia("(pointer: coarse)").matches) return true; } catch (e) {}
     return window.innerWidth <= 900 || /Android|iPhone|iPad/i.test(navigator.userAgent || "");
   }
   function wide() { return window.innerWidth > window.innerHeight && window.innerHeight <= 560; }
-
   function iconify(el, on, txt, icon, label) {
     if (!el) return;
     if (on) {
@@ -33,32 +31,30 @@
       el.removeAttribute("aria-label");
     }
   }
-
   /* ---- P264/P268 横屏分栏：左栏和预览两处都能拖宽、预览可收起、编辑与预览换位 ----
-     用户原话：「左边区域收一些可以拖动宽度」「场景和预览界面的宽也可以调整」。
-     拖动只改 --m-rail / --m-prev，没有元素写死 width；双击把手复位，方向键 ±8（Shift ±32）。 */
+     用户原话：「左边区域收一些可以拖动宽度」「场景和预览界面的宽也可以调整」。 */
   var RAIL = "myonl:off:railW:v1", STAGE = "myonl:off:stageOff:v1", PREV = "myonl:off:prevW:v1";
   function railPx() {
     var v = 0; try { v = parseInt(localStorage.getItem(RAIL) || "", 10) || 0; } catch (e) {}
     return v > 0 ? v : 232;
   }
   function stageOff() { try { return localStorage.getItem(STAGE) === "1"; } catch (e) { return false; } }
-  // 左栏最多 320，整块正文至少留 290（预览列另有下限 170）：宽度不够时先压缩左栏，不允许把正文挤成一条缝
   function railMax() { return Math.max(150, Math.min(320, window.innerWidth - 460)); }
   function prevPx() {
     var v = 0; try { v = parseInt(localStorage.getItem(PREV) || "", 10) || 0; } catch (e) {}
     return v > 0 ? v : Math.round(window.innerWidth * .34);
   }
-  // 预览能宽到哪：正文至少 320，且预览框高度不许顶出栏高（高宽比吃 --sf-pad）
   function padPct() {
     var v = 0; try { v = parseFloat(getComputedStyle(DE).getPropertyValue("--sf-pad")) || 0; } catch (e) {}
     return v > 10 && v < 140 ? v : 36;
   }
   function prevMax() {
     var rail = parseInt(DE.style.getPropertyValue("--m-rail"), 10) || railPx();
-    var byBody = window.innerWidth - rail - 290;   // 290 = 正文列下限 + 两侧内边距，实测 844 下正文还剩 253px
-    var byHigh = Math.round((window.innerHeight - 150) * 100 / padPct());
-    return Math.max(170, Math.min(460, byBody, byHigh));
+    var form = document.getElementById("sceneForm"), fw = form ? form.clientWidth : 0;
+    // P367：预览归表单自己管，至少给正文留 190px，别按整屏宽算
+    var byForm = fw ? fw - 190 : window.innerWidth * .34;
+    var byBody = window.innerWidth - rail - 290, byHigh = Math.round((window.innerHeight - 150) * 100 / padPct());
+    return Math.max(150, Math.min(460, byForm, byBody, byHigh));
   }
   function syncTopbar() {
     var mb = document.querySelector(".menubar");
@@ -262,7 +258,11 @@
   function escG(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function cut(s, n) { s = String(s); return s.length > n ? s.slice(0, n - 1) + "\u2026" : s; }
   function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
-  function graphOn() { try { return localStorage.getItem(VIEW) !== "list"; } catch (e) { return true; } }
+  function graphOn() {
+    var v = null; try { v = localStorage.getItem(VIEW); } catch (e) {}
+    if (v === "graph") return true; if (v === "list") return false;
+    return window.innerWidth >= 1000;   // 窄横屏默认列表，点「流程」再看全局
+  }
   function graphSplit() { return shell() && window.innerWidth >= 700 && (window.innerHeight >= 700 || window.innerWidth > window.innerHeight); }
   // 蓝图可以竖着走也可以横着走（用户：「蓝图可以竖着可以横着」）：默认竖排 = 层往下、同层往右；横排 = 层往右、同层往下
   function graphHori() { try { return localStorage.getItem(ORI) === "h"; } catch (e) { return false; } }

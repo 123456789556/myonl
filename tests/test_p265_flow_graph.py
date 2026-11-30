@@ -33,7 +33,8 @@ def _block() -> str:
 
 def test_graph_is_default_and_remembered():
     assert 'var VIEW = "myonl:off:sceneView:v1"' in LAYOUT
-    assert 'return localStorage.getItem(VIEW) !== "list";' in LAYOUT
+    assert 'if (v === "graph") return true; if (v === "list") return false;' in LAYOUT
+    assert "return window.innerWidth >= 1000;" in LAYOUT
     assert 'localStorage.setItem(VIEW, m)' in LAYOUT
 
 
