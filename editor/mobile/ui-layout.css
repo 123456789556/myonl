@@ -26,6 +26,8 @@ html.m-shell .menubar { gap: 4px !important; padding-left: 6px !important; paddi
 html.m-shell .menubar .m-title2 { position: absolute; left: 50%; transform: translateX(-50%); max-width: 36vw; overflow: hidden; text-overflow: ellipsis; line-height: 38px !important; }
 /* P387：700+ 矮横屏右组从 435 起，36vw 的长标题会压过去（700 实测叠 27px）；取 min(36vw, 100vw-546)，两侧各留 8。 */
 @media (min-width:700px) and (max-height:520px) { html.m-shell .menubar .m-title2 { max-width: min(36vw, calc(100vw - 546px)); } }
+/* P388：竖屏 360/390 的长标题会盖到「预览」（360 叠 12px、390 叠 2px）；取 min(36vw, 100vw-258)，留 2。 */
+@media (orientation: portrait) { html.m-shell .menubar .m-title2 { max-width: min(36vw, calc(100vw - 258px)); } }
 /* P260：作品名不再居中飘着 —— 「‹ 作品」右边原来让了 108px 给它居中，现在贴着「‹ 作品」，右侧那组靠右。
    P279：靠右的 auto 只给右组领头那一颗。竖屏/非分栏时右组领头是 #mTopPreview；横屏 m-chrome-on 时
    右组领头是 #mGraphBar（editor.css 给它 margin-left:auto），这里再给 #mTopPreview 一个 auto，
