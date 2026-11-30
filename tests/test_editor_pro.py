@@ -430,6 +430,16 @@ def test_预览锚定认方括号台词且不拿模板当根剧本():
     assert 'if (!curPath) return "";' in js, "没有当前文件时不要拿模板兜底"
     assert "return ... || curPath" not in js
 
+
+def test_手机整页关闭后底栏交回剧本():
+    """P365 实测：外观页按左上 ‹ 关掉后底栏还停在「外观」，编辑区上方留 60px 空档。"""
+    js = (ROOT / "editor" / "editor_pro.js").read_text(encoding="utf-8")
+    assert "function closePage()" in js
+    seg = js[js.index("function closePage()"):][:700]
+    assert '.m-tab[data-tab="script"]' in seg, "关闭整页后要交回剧本 tab"
+
+
+def test_菜单里展示的快捷键都有真实绑定():
     """菜单/提示写着 F5、Ctrl+R、Ctrl+P、Ctrl+N、Ctrl+,，按键就必须有反应。"""
     js = (ROOT / "editor" / "editor_shell.js").read_text(encoding="utf-8")
     assert 'ev.key === "F5"' in js and 'clickBtn("btnRun")' in js

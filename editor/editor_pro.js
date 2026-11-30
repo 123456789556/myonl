@@ -2007,6 +2007,8 @@
     var splitBtn = $("cpSplit");
     if (splitBtn) splitBtn.classList.remove("on");
     current = null;
+    // 手机整页关掉后底栏还停在「外观」、编辑区上方留 60px 空档；交回剧本 tab 复位。
+    if (document.documentElement.classList.contains("m-shell")) { var st = document.querySelector('.m-tab[data-tab="script"]'); if (st) st.click(); }
   }
 
   function intercept(maskId, title) {
