@@ -37,7 +37,6 @@ html.m-shell.m-wide #mTopPreview { min-width: 36px; padding: 0 8px; text-align: 
 /* 作品名可点改名：给一点可点的暗示，但不加文字 */
 html.m-shell .m-title2 { cursor: pointer; text-decoration: underline dotted transparent; }
 html.m-shell .m-title2:active { opacity: .8; }
-
 /* 查找浮层贴顶是错的：状态栏时间会压在输入框上 */
 html.m-shell #mlRoot {
   padding-top: max(var(--safe-top, 0px), env(safe-area-inset-top, 0px)) !important;
@@ -108,7 +107,6 @@ html.m-shell #mHomeImport { margin-left: 8px; }
 /* 页头是 space-between：标题块不撑开，放大镜就被平摊到屏幕正中间（真机截图里
    两颗圆钮一左一中，右边空一半）。让标题块吃满，两个按钮才贴着右边成一组。 */
 html.m-shell .m-home-hid { flex: 1 1 auto; min-width: 0; }
-
 /* 更多菜单：一行一个 50px 的动作，删除单独一色 —— 这是唯一会丢东西的按钮。
    每行给一圈细边：白底 + 浅灰底在浅色主题里几乎看不出是哪一格，点起来像点文字。 */
 .m-more-body { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important; }
@@ -697,3 +695,5 @@ html.m-shell .m-exp-row:focus-visible {
   color: var(--text);
   outline: none;
 }
+/* P377：844×390 的素材动作表只露出前 4 行，后两行要盲滑。横屏改成两列，5 行全在一屏里。 */
+@media (orientation: landscape) and (max-height: 520px) { html.m-shell .m-act-panel { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; max-height: calc(100dvh - 48px); } html.m-shell .m-act-title, html.m-shell .m-act-group { grid-column: 1 / -1; } }
