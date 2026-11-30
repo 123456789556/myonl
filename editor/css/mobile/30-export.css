@@ -199,6 +199,10 @@
 /* P265 左栏流程图与它的页头开关：竖屏 / 桌面一律不存在（下面的横屏块才把它放出来） */
 #mGraph, #mGraphBar { display: none; }
 
+/* P358：首屏只留一个实心主动作（H5），单文件/可迁移包降为描边次动作。 */
+html.m-shell #uidExportSingle,
+html.m-shell #uidExportPortable { background: var(--base) !important; color: var(--blue-ink) !important; border: 1px solid var(--blue) !important; }
+
 /* 横屏（≥700 宽）剧本页：左栏场景树 + 右栏正文；平板竖屏（宽 ≥700 且高 ≥700）同样分栏，舞台不铺满；<700 不分栏。 */
 @media (orientation: landscape) and (min-width: 700px), (min-width: 700px) and (min-height: 700px) {
   html.m-shell.m-wide #scenePage.center-page.scene-page.open { height: calc(100vh - 92px) !important; height: calc(var(--m-vvh, 100dvh) - 92px) !important; bottom: auto !important; padding-bottom: 0 !important; }

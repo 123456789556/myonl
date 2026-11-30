@@ -313,7 +313,7 @@ html.kb-open .m-sheet-body { bottom: var(--kb-h, 0px) !important; }
   .center-page:not(.mode-export) .ui-design-body .ui-design-form { display: none !important; }
   .center-page:not(.mode-export) .ui-design-preview {
     display: block !important; width: 100%; min-width: 0; max-width: none;
-    height: 200px; max-height: 200px; margin: 0 0 4px;
+    height: auto; max-height: none; margin: 0 0 4px;
   }
   .center-page.mode-export .ui-design-body { display: block !important; }
   /* 分组行右侧改成一句人话（"位置 · 大小 · 文字"），不再是"当前 420" */

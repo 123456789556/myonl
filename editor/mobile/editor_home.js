@@ -1372,6 +1372,15 @@
   // 底部导航复用上面三个真动作，不另写一套逻辑，省得两处行为跑偏
   var navEl = $("mHomeNav");
   if (navEl) {
+    // P358：素材库/回收箱可能晚于首页挂载；旧代码一摸到 undefined 就 toast「没加载」。
+    function whenReady(get, run, msg) {
+      var n = 11, tick = function () {
+        var api = null; try { api = get(); } catch (e) {}
+        if (api) return run(api);
+        if (n--) setTimeout(tick, 200); else toast(msg);
+      };
+      tick();
+    }
     navEl.addEventListener("click", function (e) {
       var item = e.target.closest(".m-nav-item");
       if (!item) return;
@@ -1379,13 +1388,13 @@
       // P203：底栏四格。新建与导入撤掉了 —— 新建在首页有虚线卡，导入在 WebView 里
       // 根本弹不出选择器（用户原话「导入根本用不了」），留着就是一颗坏按钮。
       if (kind === "lib") {
-        if (window.MYONLAssetLib) window.MYONLAssetLib.open();
-        else toast("素材库没加载，刷新一下页面");
+        whenReady(function () { return window.MYONLAssetLib; },
+          function () { window.MYONLAssetLib.open(); }, "素材库没加载，刷新一下页面");
       }
       else if (kind === "set") openSettings();
       else if (kind === "bin") {
-        if (window.MYONLTrash) window.MYONLTrash.openBin();
-        else toast("回收箱没加载，刷新一下页面");
+        whenReady(function () { return window.MYONLTrash; },
+          function () { window.MYONLTrash.openBin(); }, "回收箱没加载，刷新一下页面");
       }
       else if (kind === "tut") openTutorialSheet();
       else layer.scrollTo({ top: 0, behavior: "smooth" });

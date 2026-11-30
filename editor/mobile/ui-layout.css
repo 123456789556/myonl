@@ -628,7 +628,10 @@ html.m-shell .m-more-row2 {
   border: 0; background: transparent; color: var(--text);
   font-size: 15px; line-height: 1.2; padding: 13px 11px; border-radius: 8px;
   text-align: left; -webkit-tap-highlight-color: transparent;
+  /* P358：全局 button 的 height:28 裁掉内边距，七行挤成 210；外观分组行两行字也装不下 */
+  height: auto !important; min-height: 44px;
 }
+html.m-shell .m-group-row { height: auto !important; min-height: 44px; box-sizing: border-box; }
 /* 按压只给一点点缩放，不铺灰块 —— 静态画面里一个灰角都不能有 */
 html.m-shell .m-more-row2:active { transform: scale(.985); }
 html.m-shell .m-more-row2.danger { color: var(--red); }
