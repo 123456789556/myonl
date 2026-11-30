@@ -1,7 +1,4 @@
-/* P206：导出页 —— 一张自己的整页，不再往「界面设计中心」里插一条。
-   用户看过那页：皮肤参数一大堆、真正要点的五个动作埋在底下，说「设计显然不大好」。
-
-   这一页只答三个问题：这份有多大、要发给别人还是给自己留后路、点哪个。
+/* P206：导出页 —— 整页，只答三个问题：这份多大、发给别人还是给自己留后路、点哪个。
    骨架跟垃圾箱/素材页同一套：左上 ‹ 回去，标题居中，正文一条条分组卡。 */
 (function () {
   "use strict";
@@ -10,7 +7,6 @@
 
   function fmtMB(n) { return (n / 1048576).toFixed(1) + " MB"; }
 
-  // P339：整库备份没有「上次备份时间」时，用户只能凭记忆。记在本机，不上传。
   function backupLine() {
     var b = null;
     try { b = JSON.parse(localStorage.getItem("myonl:backup:last:v1") || "null"); } catch (e) {}
@@ -21,7 +17,6 @@
       (b.projects ? "（" + b.projects + " 个作品）" : "");
   }
 
-  // 体积先算出来摆着：点完才发现打不开是最糟的体验
   function estimate() {
     if (!window.MYONLAssets || !window.MYONLAssets.allSplit) return Promise.resolve(-1);
     return Promise.resolve(window.MYONLAssets.allSplit()).then(function (sp) {
@@ -43,16 +38,12 @@
     ["imp", "导入作品", "从文件或文本导入作品", "⤒"],
     ["dir", "导入工程目录", "选择包含 script.gal 与素材的文件夹导入", "⤒"],
     ["zimp", "导入工程 .zip", "选择工程 .zip 文件导入，包含 script.gal 与素材", "⤓"],
-    // P326：小游戏九成作品用不到，放在导出页最底下，不占主线位。
     ["mgfile", "小游戏：本地 HTML", "选一个 html 内联进作品，不用外链", "▸"],
     ["mgdir", "小游戏：本地文件夹", "选整个目录，自动内联 js/css/图片", "▸"],
     ["mg", "小游戏（可选）", "选择 HTML 文件或填写网址；不设置则跳过", "▸"]
   ];
-  // P212：这格原来叫「项目备份 .gal」，副题写「把这一份连素材打包」—— 但 __myonlExportGal
-  // 只 download(p.text)，素材一个没带。用户换手机恢复出来一堆找不着图的作品，比没备份更上火。
-  // .gal 本来就是纯剧本文本（导入他人文本还要靠它），所以另开一个真包：.myonl。
+  // P212：.gal 只存剧本，换设备会丢素材；真包另走 .myonl。
   function bare(n) { return String(n).replace(/\.[A-Za-z0-9]{1,5}$/, ""); }
-  // 剧本里被点名的素材：@bg 教室 / @music 雨.mp3 这类指令的首个参数
   function refNames(text) {
     var out = {};
     String(text || "").split(/\r?\n/).forEach(function (ln) {
@@ -114,10 +105,7 @@
     return p || list[0] || null;
   }
 
-  // ---------- 电脑端：同一份作品、同一个包，只是料从后端拿 ----------
-  // 桌面上没有 IndexedDB 素材库（gal_offline.js 一开局就 return 了），
-  // 剧本在 games/、素材在 images|audio，只能问后端。这里不新增后端路由：
-  // /api/script 给正文与路径，/api/assets 给清单，/api/asset/<类别>/<名字> 给字节。
+  // ---------- 电脑端：同一份作品、同一个包，料从 /api/script、/api/assets 拿 ----------
   function deskOn() { return !window.__MYONL_OFFLINE; }
 
   function toDataURL(blob) {
@@ -865,11 +853,22 @@
     if (window.MYONLMGMENU) return window.MYONLMGMENU.open(mode || "html");
     if (window.toast) window.toast("小游戏面板没加载，刷新一下页面", true);
   }
+  function serverExport(id) {
+    var api = { pack: "/api/export-single", webzip: "/api/export-web", apk: "/api/export-apk" }[id];
+    if (!api) return false;
+    fetch(api, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).then(function (r) { return r.json(); }).then(function (d) {
+      if (!d.ok) { if (window.toast) window.toast(d.message || "导出失败"); return; }
+      var u = id === "webzip" ? d.zip_url : d.url, a = document.createElement("a");
+      a.href = u; a.download = decodeURIComponent(String(u).split("/").pop()); document.body.appendChild(a); a.click(); a.remove();
+    }).catch(function (e) { if (window.toast) window.toast("导出失败：" + (e.message || e)); });
+    return true;
+  }
   function call(id) {
-    if (id === "pack" && window.__myonlExportPack) window.__myonlExportPack();
-    else if (id === "webzip" && window.MYONLWebZip) window.MYONLWebZip.export();
-    else if (id === "apk" && window.__myonlExportApk) window.__myonlExportApk();
-    else if (id === "proj") exportProj();
+    if (id === "pack" && window.__myonlExportPack) return window.__myonlExportPack();
+    if (id === "webzip" && window.__MYONL_OFFLINE && window.MYONLWebZip) return window.MYONLWebZip.export();
+    if (id === "apk" && window.__myonlExportApk) return window.__myonlExportApk();
+    if (serverExport(id)) return;
+    if (id === "proj") exportProj();
     else if (id === "zip") exportZip();
     else if (id === "gal" && window.__myonlExportGal) window.__myonlExportGal();
     else if (id === "lib" && window.__myonlExportLib) window.__myonlExportLib();

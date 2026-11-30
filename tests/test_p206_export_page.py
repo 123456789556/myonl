@@ -64,6 +64,21 @@ def test_手机底栏导出走整页不再开空白UI弹窗():
     assert '.m-tab[data-tab="script"]' in EXP, "导出页返回后要把底栏交回剧本"
 
 
+def test_服务端打开导出页时_网页版与APK走后端而不是静默():
+    """gal_offline.js 在带 Python 后端的页面会 return，导出函数全是 undefined。
+
+    P366 实测：浏览器里点「网页版 HTML」只弹一句「还没准备好」，不下载任何文件。
+    导出页必须在离线函数缺失时走 /api/export-single、/api/export-web、/api/export-apk。
+    """
+    assert '/api/export-single' in EXP
+    assert '/api/export-web' in EXP and '/api/export-apk' in EXP
+    assert 'id === "webzip" && window.__MYONL_OFFLINE' in EXP
+    assert "if (serverExport(id)) return;" in EXP
+    call = EXP[EXP.index("function call(id)"):][:900]
+    assert call.index('window.__myonlExportPack') < call.index("serverExport(id)")
+    assert call.index("serverExport(id)") < call.index('id === "proj"')
+
+
 def test_导出页有样式且能加载():
     assert ".m-exp-row" in CSS and ".m-exp-size" in CSS
     assert "/editor_export.js" in HTML
