@@ -52,15 +52,15 @@
     ensureStyle();
     return new Promise(function (resolve) {
       var wrap = document.createElement("div");
-      wrap.className = "m-dlg";
+      wrap.className = "m-dlg"; wrap.dataset.kind = cfg.kind || "confirm";
       var kind = cfg.kind || "confirm";
       var danger = !!cfg.danger;
       var okTxt = cfg.ok || (kind === "info" ? "知道了" : "确定");
       var cancelTxt = cfg.cancel || "取消";
       wrap.innerHTML =
         '<div class="m-dlg-card' + (cfg.left ? " left" : "") + '" role="dialog" aria-modal="true">' +
-          '<div class="m-dlg-t">' + esc(cfg.title || "") + '</div>' +
-          (cfg.msg ? '<div class="m-dlg-m">' + esc(cfg.msg).replace(/\n/g, "<br>") + '</div>' : "") +
+          '<div class="m-dlg-t">' + esc(cfg.title || "") + '</div>' + (kind === "info" ? '<button type="button" class="m-dlg-x" aria-label="关闭">×</button>' : "") +
+          (cfg.msg ? '<div class="m-dlg-m">' + (kind === "info" && document.documentElement.classList.contains("m-shell") ? esc(cfg.msg).split("\n").map(function (line) { var i = line.indexOf("："); return i < 0 ? '<div class="m-dlg-row"><span class="m-dlg-v m-dlg-full">' + line + '</span></div>' : '<div class="m-dlg-row"><span class="m-dlg-k">' + line.slice(0, i) + '</span><span class="m-dlg-v">' + line.slice(i + 1) + '</span></div>'; }).join("") : esc(cfg.msg).replace(/\n/g, "<br>")) + '</div>' : "") +
           (kind === "prompt"
             ? '<input class="m-dlg-in" type="text" maxlength="' + (cfg.maxlength || 40) +
               '" placeholder="' + esc(cfg.placeholder || "") + '" value="' + esc(cfg.value || "") + '">'
@@ -99,7 +99,7 @@
           close(true);
         }
       });
-      wrap.addEventListener("click", function (e) {
+      wrap.addEventListener("click", function (e) { if (e.target.closest && e.target.closest(".m-dlg-x")) return close(false);
         if (e.target === wrap) close(kind === "prompt" || kind === "paste" ? null : false);
       });
       if (input) {

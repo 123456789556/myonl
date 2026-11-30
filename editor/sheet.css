@@ -1,0 +1,86 @@
+/* P343：手机端「素材详情」从居中卡片改成底部抽屉。
+   参照国内常用交互：从下往上、顶部拖手、字段左对齐、右上 44px 关闭、底部一个主动作。
+   只作用于 data-kind=info；确认/输入仍走居中卡片。 */
+html.m-shell .m-dlg[data-kind="info"] {
+  align-items: flex-end !important;
+  padding: 0 !important;
+}
+html.m-shell .m-dlg[data-kind="info"] .m-dlg-card {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  border-radius: 12px 12px 0 0;
+  border-bottom: 0;
+  box-shadow: none;
+  padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  transform: translateY(100%);
+}
+html.m-shell .m-dlg[data-kind="info"] .m-dlg-card::before {
+  content: "";
+  display: block;
+  width: 32px;
+  height: 4px;
+  margin: 0 auto 8px;
+  border-radius: 2px;
+  background: var(--surface1, #3a3d48);
+}
+html.m-shell .m-dlg[data-kind="info"].on .m-dlg-card {
+  transform: translateY(0);
+}
+html.m-shell .m-dlg[data-kind="info"] .m-dlg-t {
+  text-align: left;
+  font-size: 15px;
+  padding-right: 44px;
+}
+html.m-shell .m-dlg[data-kind="info"] .m-dlg-m {
+  margin-top: 6px;
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.6;
+}
+html.m-shell .m-dlg[data-kind="info"] .m-dlg-row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+html.m-shell .m-dlg[data-kind="info"] .m-dlg-k {
+  color: var(--subtext0, #9aa);
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+html.m-shell .m-dlg[data-kind="info"] .m-dlg-v {
+  color: var(--text, #eee);
+  font-size: 13.5px;
+  line-height: 1.6;
+  word-break: break-word;
+}
+html.m-shell .m-dlg[data-kind="info"] .m-dlg-full {
+  grid-column: 1 / -1;
+}
+html.m-shell .m-dlg[data-kind="info"] .m-dlg-bs {
+  margin-top: 12px;
+}
+html.m-shell .m-dlg[data-kind="info"] .m-dlg-b {
+  height: 44px;
+  border-radius: 8px;
+}
+html.m-shell .m-dlg-x {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--subtext0, #9aa);
+  font-size: 18px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.m-dlg-x { display: none; }
