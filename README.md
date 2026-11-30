@@ -212,7 +212,7 @@ python tools/pack_apk.py --game dist/single/你的作品.html
 
 ## 测试与门禁
 
-全量测试当前为 **2076 passed, 9 skipped，退出码 0**（2026-11-30 本机复跑）。界面另有 26 条机器探针，覆盖手机 390×844、横屏 844×390 和桌面 1440×900；CI 在修改 `editor/**`、`web/**` 时运行，失败会指出条目并保留截图。`tests.yml` 另有两个独立 job：`engine/` 覆盖率低于 80% 即红、`pyright engine` 有任何类型错误即红。真机矩阵工具是 `tools/android_matrix.py`，口径见 `docs/P353-真机矩阵-清单.md`；它只采证据，不把模拟器或 Chromium 视口当真机。
+全量测试当前为 **2082 passed, 9 skipped，退出码 0**（2026-11-30 本机复跑）。界面另有 26 条机器探针，覆盖手机 390×844、横屏 844×390 和桌面 1440×900；CI 在修改 `editor/**`、`web/**` 时运行，失败会指出条目并保留截图。`tests.yml` 另有两个独立 job：`engine/` 覆盖率低于 80% 即红、`pyright engine` 有任何类型错误即红。真机矩阵工具是 `tools/android_matrix.py`，口径见 `docs/P353-真机矩阵-清单.md`；它只采证据，不把模拟器或 Chromium 视口当真机。
 
 ```powershell
 python -m pytest -q -m "not slow"
@@ -220,7 +220,7 @@ python -m pytest -q
 python -m pytest -q -m slow
 ```
 
-- 测试分层：`unit` / `ui` / `integration` / `slow`；覆盖率门禁 80%（`tools/check_coverage.ps1`，2026-11-30 实测 82.01%）
+- 测试分层：`unit` / `ui` / `integration` / `slow`；覆盖率门禁 80%（`tools/check_coverage.ps1`，2026-11-30 实测 82.05%）
 - 类型检查棘轮：`tools/check_types.ps1`，只拦截新增问题
 - 环境和提交约定见 [贡献指南](docs/贡献指南.md)，模块结构见 [架构说明](docs/架构说明.md)
 
@@ -232,14 +232,14 @@ python -m pytest -q -m slow
 - 手机命中区：作品卡「⋯」菜单七行与外观页分组入口都按 44px 高排，不再被全局 `button{height:28px}` 裁掉内边距；外观页预览盒跟随 342px 画布自动增高，切页回到第一组。导出首屏只留「手机版 H5」一个实心主动作，单文件与可迁移包是描边次动作。
 - APK 中安装的是编辑器，打开后进入「我的作品」，可以新建、编辑、放素材、保存到本机、导出成品，也可以在手机上打成 APK。
 - `@plug` 可以写，也能演内置的 `toast` / `shake` / `flash`；其他名字可用 `MYONLRegisterPlugin` 注册，没注册提示一次后跳过。桌面 Python `plugins/*.py` 不进成品。`@minigame` 手机端也能编、也能演：导出页有「本地 HTML」「本地文件夹」「外链」三条入口，支持多参数、变量回写和小游戏自己的 `save`（≤64 KB）；单 html ≤256 KB、整个作品内联合计 ≤2 MB。`@anim` 已开放。
-- `@voice` `@cg` `@fg` `@camera` `@transition` 可以在逐句视图查看，但只能整行修改；卡片视图显示中文名和摘要，没有独立参数表单，修改参数需要切到「源码」。
+- `@voice` `@cg` `@fg` `@camera` `@transition` 在逐句视图和卡片视图都能改；卡片视图有独立参数表单（配音文件、CG 名、前景坐标/透明度、镜头子命令、转场子命令），保存会回写源码。`@voice` 仍必须紧跟在一条台词之后。
 
 ## 已知问题
 
 - 图片导入会整张解码一次；音频/视频/字体只认容器头，不等于「一定能播」——手机端还会让 `Audio` / `<video>` 再解一次，桌面没有随包解码器，坏在编码层的文件要到播放时才暴露。
 - 素材仍是复制进工程，不采用外部引用：离线成品要自包含，工程离开原路径也不能散架。点卡片从底部滑出详情，会写明「已复制进工程，删原文件不影响作品」；详情没有关闭叉，点上方空白或按住顶部把手向下拖过 35% 关闭。
 - 素材卡能进详情，看大小、图片尺寸或音视频时长、加入时间与来源，还能写一句备注；备注只存在本机素材库，不写进成品，留空保存就是删掉。升级前导入的老素材当时没记这些，尺寸/时间显示「未记录」，大小按存储估算。
-- 成品中玩家只能顺序阅读，不能查看脚本原文，也不能临时修改台词后继续。
+- 小游戏文件夹内联会递归展开 CSS `@import`，CSS 里的 `url()` 按该 CSS 自己的目录解析；`srcset` 和 `type="module"` 的相对 import 仍不处理，遇到时保存提示里会写明「几处没内联」，复杂工程要自己压成单文件或走外链。
 - 场景编辑页在窄横屏下右侧表单会被压窄，按钮和文字会挤；1024 以上更稳定。
 - 编辑器试玩会把当前剧本编成成品 HTML 再跑；同一份剧本、素材、设置和方向连着再点，复用上一份，不重编；改了字或换素材才重编。素材多时第一次仍要等，单文件超过 40 MB 会提示。
 - 桌面播放器不解码 mp4 真视频：`.myonl` 能存能导出，桌面只按静态背景兜底；要看动态画面用网页版或 APK。
@@ -260,12 +260,12 @@ python -m pytest -q -m slow
 
 `@bg` / `@choice` / `@jump` 规则仍有两份实现：Python 和 JS。这仍是维护风险，但不再是只靠 32 条手写 op 名单守着：`check_directive_parity.py` 管指令名单，`pack_diff.py` 管真实工程的 IR 全字段，`dual_kernel_fuzz.py` 管随机组合剧本的解析 IR、Runtime/VM 事件轨迹和结束状态。任何一端改规则，这三层会直接报出第一处分叉。
 
-保留两套后端的原因是：Python 后端有 2076 条测试覆盖，JS 后端目前有 100 份随机组合对拍 + 关键语义回归，测试密度仍不等价。要合并成一套，需要先建立同等密度的 JS 测试。
+保留两套后端的原因是：Python 后端有 2082 条测试覆盖，JS 后端目前有 100 份随机组合对拍 + 关键语义回归，测试密度仍不等价。要合并成一套，需要先建立同等密度的 JS 测试。
 
 体积与内存（2026-11-30 实测）：
 
 - `android/template.apk`：约 2.1 MiB，WebView 壳，`lib/` 下没有 `.so`
-- `dist/web/editor-single.html`：1,655,156 字节（1.58 MiB，内联 46 个脚本 / 9 个样式；同目录还有 `myonl-expr.js` / `myonl-core.js` / `myonl-layout.js` / `myonl-player.js` 四个运行时脚本，构建时同步）
+- `dist/web/editor-single.html`：1,664,322 字节（1.58 MiB，内联 47 个脚本 / 9 个样式；同目录还有 `myonl-expr.js` / `myonl-core.js` / `myonl-layout.js` / `myonl-player.js` 四个运行时脚本，构建时同步）
 - 打包器带内存预算门禁；位图缓存上限 160 MB
 
 ## 源码开发
@@ -365,3 +365,4 @@ python -c "from engine.webpack import build_single; build_single(r'games\我的�
 代码使用 MIT，见 [LICENSE](LICENSE)。第三方组件和素材的授权见[许可与素材](#许可与素材)，逐条声明在 [NOTICE](NOTICE)。
 
 除电脑端手动检查更新外，运行时不依赖在线服务。
+

@@ -10,6 +10,7 @@ P352 把 editor.css / mobile.css 拆成 @import 组件后，打包器只内联�
 from __future__ import annotations
 
 import importlib.util
+import re
 from pathlib import Path
 
 import pytest
@@ -43,7 +44,7 @@ def test_single_file_carries_real_css(tmp_path: Path) -> None:
     info = mod.build(out)
     html = out.read_text(encoding="utf-8")
     assert info["bytes"] > 1_500_000, "单文件只有 %d 字节，样式多半没进来" % info["bytes"]
-    assert "@import" not in html, "单文件里还留着 @import，离线打开会 404"
+    assert not re.search(r"@import\s+(?:url\s*\(\s*)?['\"]", html), "单文件里还留着 @import，离线打开会 404"
     assert "--blue:" in html, "主题变量没进单文件"
     assert "html.m-shell" in html, "移动端壳层规则没进单文件"
     assert ".m-tabbar" in html, "手机底栏规则没进单文件"

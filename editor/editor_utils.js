@@ -75,6 +75,11 @@
       case "bg": return "背景 → " + (ins.image || "");
       case "music": return "音乐 → " + (ins.track || "");
       case "sfx": return "音效 → " + (ins.sound || "");
+      case "voice": return "→ " + (ins.sound || "");
+      case "cg": return "→ " + (ins.name || "");
+      case "fg": return "→ " + (ins.name || "") + (ins.alpha != null && ins.alpha !== 1 ? " / 透明度 " + ins.alpha : "");
+      case "camera": return (ins.kind || "") + " " + ((ins.args || []).join(" "));
+      case "transition": return (ins.kind || "") + " " + ((ins.args || []).join(" "));
       case "show": return "立绘 " + (ins.char || "") + " / " + (ins.expr || "");
       case "hide": return "隐藏 " + (ins.char || "");
       case "character": return (ins.name || "") + " " + (ins.color || "");

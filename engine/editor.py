@@ -543,7 +543,7 @@ class _EditorHandler(AssetApiMixin, ReleaseApiMixin, PreviewApiMixin, AssetShare
         ("GET", "/editor_characters.js"): "_serve_characters_js",
         ("GET", "/editor_main.js"): "_serve_main_js",
         # P352：卡片视图从主脚本拆出的独立文件
-        ("GET", "/editor_card_view.js"): "_serve_js", ("GET", "/editor_inspector.js"): "_serve_js", ("GET", "/editor_editor_state.js"): "_serve_js",
+        ("GET", "/editor_card_view.js"): "_serve_js", ("GET", "/editor_card_ops.js"): "_serve_js", ("GET", "/editor_inspector.js"): "_serve_js", ("GET", "/editor_editor_state.js"): "_serve_js",
         # P309/P310：素材面板扩展（封面角标 / 换封面 / 其他作品借素材）单独文件
         ("GET", "/editor_assets_ext.js"): "_serve_js",
         ("GET", "/editor_utils.js"): "_serve_utils_js",

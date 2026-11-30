@@ -75,7 +75,10 @@
       if (total > TOTAL_MAX) { toast("小游戏文件夹合计超过 2 MB，成品不内联；先精简或改外链", true); return; }
       if (!window.MYONLMG) { toast("内联模块没加载，刷新一下页面", true); return; }
       window.MYONLMG.inline(fl).then(function (html) {
-        saveMg(D, "小游戏", html, fl.length + " 个文件已内联", TOTAL_MAX);
+        var tip = fl.length + " 个文件已内联";
+        var warns = window.MYONLMG.lastWarnings || [];
+        if (warns.length) tip += "；" + warns.length + " 处没内联（" + warns[0] + "）";
+        saveMg(D, "小游戏", html, tip, TOTAL_MAX);
       }).catch(function (e) { toast("文件夹没内联成：" + (e.message || e), true); });
     });
     inp.click();

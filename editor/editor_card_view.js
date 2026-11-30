@@ -8,19 +8,20 @@
       setSourceValue, updateLineNumbers, scheduleCheck, switchTab,
       setStatus, setPreviewBar, highlightError, setLastError,
     } = ctx;
+    const ops = window.MyonlEditorCardOps ? window.MyonlEditorCardOps({ fieldRow, mkInput, mkSelect }) : null;
 
-  let cardModel = [];
-  let expandedPath = null;   // 当前展开卡片的路径串（如 "[0,1]"），重渲染后保持展开
-  let cardErrorMsg = "";
+  let cardModel = []; let expandedPath = null; let cardErrorMsg = "";
 
   const BADGE = {
     say: ["对话", "say"], bg: ["背景", "bg"], music: ["音乐", "music"], sfx: ["音效", "sfx"],
+    voice: ["配音", "voice"], cg: ["CG", "cg"], fg: ["前景", "fg"], camera: ["镜头", "camera"], transition: ["转场", "transition"],
     show: ["立绘", "show"], hide: ["隐藏", "hide"], character: ["角色", "character"],
     label: ["标签", "label"], jump: ["跳转", "jump"], set: ["变量", "set"],
     if: ["条件", "if"], choice: ["选项", "choice"], end: ["结束", "end"],
   };
   const ADD_TYPES = [
     ["say", "对话"], ["bg", "背景"], ["music", "音乐"], ["sfx", "音效"],
+    ["voice", "配音"], ["cg", "CG"], ["fg", "前景"], ["camera", "镜头"], ["transition", "转场"],
     ["show", "立绘"], ["hide", "隐藏"], ["character", "角色"], ["label", "标签"],
     ["jump", "跳转"], ["set", "变量"], ["if", "条件"], ["choice", "选项"], ["end", "结束"],
   ];
@@ -198,6 +199,8 @@
   function defaultInstr(op) {
     const labels = collectLabels();
     const tgt = labels[0] || "start";
+    const extra = ops && ops.defaultInstr(op);
+    if (extra) return extra;
     switch (op) {
       case "say": return {op: "say", char: null, text: "新对话"};
       case "bg": return {op: "bg", image: "classroom"};
@@ -311,18 +314,15 @@
         const renderOpts = () => {
           box.innerHTML = "";
           (ins.options || []).forEach((o, oi) => {
-            const row = document.createElement("div");
-            row.className = "option-row";
+            const row = document.createElement("div"); row.className = "option-row";
             const t = document.createElement("input");
             t.className = "opt-text"; t.value = o.text || ""; t.placeholder = "选项文本";
             t.dataset.o = oi; t.dataset.k = "text";
-            const cond = document.createElement("input");
-            cond.className = "opt-cond";
+            const cond = document.createElement("input"); cond.className = "opt-cond";
             cond.value = o.cond ? `${o.cond.var} ${o.cond.op} ${o.cond.value}` : "";
             cond.placeholder = "条件（可选）：好感 >= 2";
             cond.dataset.o = oi; cond.dataset.k = "cond";
-            const tg = document.createElement("select");
-            tg.className = "opt-target";
+            const tg = document.createElement("select"); tg.className = "opt-target";
             tg.dataset.o = oi; tg.dataset.k = "target";
             const tgOpts = labels.length ? labels.map(l => [l, l]) : [["", "（无标签）"]];
             if (o.target && !labels.includes(o.target)) tgOpts.unshift([o.target, o.target + "（不存在）"]);
@@ -366,6 +366,7 @@
         break;
       }
       default:
+        if (ops) ops.build(ins.op, ins, form);
         break;
     }
 
@@ -414,7 +415,7 @@
           if (form.readOptions) ins.options = form.readOptions();
           break;
         }
-        default: break;
+        default: if (ops) ops.apply(ins.op, ins, g, num); break;
       }
       await applyModel(card);
     });
@@ -426,8 +427,7 @@
     close.title = "Collapse · 收起卡片详情";
     close.addEventListener("click", (e) => {
       e.stopPropagation();
-      expandedPath = null;
-      renderCards();
+      expandedPath = null; renderCards();
     });
     actions.appendChild(close);
     form.appendChild(actions);
