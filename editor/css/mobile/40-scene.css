@@ -1,0 +1,378 @@
+/* ============================================================
+   P112：窄屏把「场景 → 角色 → 台词」提到最前。
+   手机上进一幕，第一眼该看到自己写的那几句词，
+   而不是背景/音乐/视频三个下拉——那属于配菜，排在后面。
+   只用 order 重排，桌面端顺序一点不动。
+   ============================================================ */
+@media (max-width: 860px), (max-height: 520px), (pointer: coarse) and (hover: none) and (max-width: 1400px) {
+  #sceneForm { display: flex; flex-direction: column; }
+  #sceneForm > * { flex: 0 0 auto; min-width: 0; }
+  #sceneForm > .sf-scene       { order: 0; }
+  #sceneForm > .sf-sec-say     { order: 3; }
+  #sceneForm > #sfSays         { order: 4; }
+  #sceneForm > .sf-stage-wrap  { order: 5; }
+  #sceneForm > .sf-sec-layer   { order: 6; }
+  #sceneForm > #sfLayers       { order: 7; }
+  #sceneForm > .sf-row         { order: 8; }
+  #sceneForm > .sf-sec-opt     { order: 9; }
+  #sceneForm > #sfOpts         { order: 10; }
+  #sceneForm > .sf-actions     { order: 20; }
+}
+
+/* ============================================================
+   P112：场景页别把底部五个 tab 盖死。
+   手机上从「剧本」切到「素材/外观/预览/导出」必须退两步才点得到，
+   等于把分层的意义抵消了。让出 tabbar 那一条即可。
+   ============================================================ */
+@media (max-width: 860px), (max-height: 520px), (pointer: coarse) and (hover: none) and (max-width: 1400px) {
+  #scenePage { bottom: calc(52px + env(safe-area-inset-bottom)) !important; }
+  #scenePage .cp-body { height: auto !important; min-height: 0; }
+}
+@media (max-width: 860px), (max-height: 520px), (pointer: coarse) and (hover: none) and (max-width: 1400px) {
+  #scenePage { bottom: calc(52px + env(safe-area-inset-bottom)) !important; height: auto !important; max-height: none !important; }
+  #scenePage .cp-body, #scenePage .scene-body { height: auto !important; min-height: 0; overflow: auto; }
+}
+/* 底部 tab 压在场景页之上：场景页 z 是 340，把 tabbar 提到 420，
+   这样切「素材/外观/预览/导出」永远点得到，不用先关场景页。 */
+@media (max-width: 860px), (max-height: 520px), (pointer: coarse) and (hover: none) and (max-width: 1400px) {
+  .m-tabbar { z-index: 420 !important; }
+}
+/* 「导出」这一层浮在场景页之上：点导出就是要把成品拿走，
+   被场景页压住等于点了没反应。关掉导出页回到原处，不丢编辑状态。 */
+@media (max-width: 860px), (max-height: 520px), (pointer: coarse) and (hover: none) and (max-width: 1400px) {
+  .center-page.open.mode-export { z-index: 440 !important; }
+}
+/* ============================================================
+   P113：横屏场景页改两栏 —— 左改参数、右看画面。
+   横屏时 390 高塞不下单列竖排，台词框拉得又宽又空，预览被挤到看不见。
+   竖屏不动（竖屏是"台词在上、预览在下"，已经顺）。
+
+   P190 补一个前提：这段只在「详情」里生效（m-detail）。
+   原来不管在哪一态都把 #sceneForm 打开，结果横屏进场景页是「列表 29px + 表单」，
+   列表被压成一条缝，四幕只能看见第一行。横屏也该先看列表、点一幕再进详情。
+   ============================================================ */
+@media (max-height: 520px), (min-width: 900px) and (pointer: coarse) and (max-width: 1400px), (min-width: 700px) and (min-height: 700px) and (pointer: coarse) {
+  #scenePage.m-detail #sceneForm {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(200px, 38%) !important;
+    grid-auto-rows: min-content;
+    column-gap: 14px;
+    align-content: start;
+    align-items: start;
+  }
+  #scenePage #sceneForm > * { grid-column: 1; min-width: 0; }
+  /* 预览钉在右列，滚左边的时候画面一直看得见 */
+  #scenePage #sceneForm > .sf-stage-wrap {
+    grid-column: 2;
+    grid-row: 1 / span 40;
+    position: sticky;
+    top: 72px;
+    align-self: start;
+    margin-top: 0 !important;
+  }
+  #scenePage #sceneForm > .sf-actions { grid-column: 1 / -1; }
+  /* 横屏地窄，台词框不用再拉满 */
+  #scenePage .scene-form { padding-right: 10px; }
+}
+
+/* ============================================================
+   P116：首页重做 —— 从「一张卡 + 六成空白」变成有层的一屏。
+
+   改版前的实情（实测 412×915）：
+     标题 70 / hero 214 / 一张卡 / 虚线新建 / 然后 60% 全空 / 底部一行灰字。
+   底部五个 tab 明明存在（52px、z420），却永远看不见：首页层 z500 把它整个盖住。
+   也就是说首页既没内容，又替编辑器背着一排看不见的 tab。
+
+   这一版三件事：
+     1. 首页就是首页，不再含糊地盖着 tab（body.m-home-open 时直接藏掉）；
+     2. 内容按「继续上次 / 开始新的 / 还能做什么」分三段，不是一堆按钮平铺；
+     3. 大封面吃掉剩余高度 —— 一个作品时不空，多作品时它自动让位给列表。
+   ============================================================ */
+body.m-home-open .m-tabbar { display: none !important; }
+
+/* P174：动作区沉底（.m-home-side 的 margin-top:auto）之后，它正好落在底部导航下面一截，
+   所以这里的内边距必须留够导航的高度 + 呼吸位。原来是 12px，改成 72px。 */
+.m-home { padding: calc(14px + env(safe-area-inset-top)) 16px calc(76px + env(safe-area-inset-bottom)) !important; }
+.m-home-head { align-items: flex-start !important; margin-bottom: 12px !important; }
+.m-home-set {
+  height: 32px; padding: 0 13px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--surface0); background: var(--mantle);
+  color: var(--subtext1); font-family: inherit; font-size: 12.5px;
+  -webkit-tap-highlight-color: transparent;
+}
+.m-home-set:active { opacity: .72; }
+
+/* 列表段：作品卡按内容排，不留空白带 */
+/* P176：原来是 flex:0 0 auto —— 列表按内容高度，剩下的空间全留在它和动作区之间。
+   改成 1 1 auto，唯一的作品卡才有地方长高（多作品时照旧滚动）。 */
+.m-home-list {
+  flex: 1 1 auto !important; min-height: 0; display: flex;
+  flex-direction: column; gap: 14px; overflow-y: auto;
+}
+/* P215：这条 specificity 比上面第 2087 行高，真正生效的是它。原来 flex:1 1 0
+   让每张卡去分列表剩余高度 —— 缩略图固定 88px，多出来的全是空白：
+   实测 390×844 卡高 145、430×932 卡高 167、800×1280 平板卡高 254。
+   紧邻下面那段注释本来就写着「长高的前提没了，撑满反而空出大半屏」，这条没跟着改。 */
+.m-home-list .m-home-card { flex: 0 0 auto; }
+/* 作品少时不撑满：P179 之前是唯一作品长高吃掉空白，现在统一成横向小卡，
+   长高的前提没了，撑满反而空出大半屏。0 0 auto 让列表收到内容高度。 */
+body.m-few-projects .m-home-list { flex: 1 1 auto !important; }
+/* 作品少时「开始新的」不要被 margin-top:auto 顶到屏幕尽头，
+   一张小卡下面隔着一整屏空白才看到它，中间那块是纯浪费。 */
+body.m-few-projects .m-home-side { margin-top: 0 !important; }
+
+/* 封面这件事得分开算：
+   有真封面（工程里有背景图）时，大卡铺满 = 好看的启动页；
+   空工程没有图，铺满就是一整屏渐变 = 像没加载完。
+   所以默认是紧凑卡，拿到缩略图才升级成大卡（JS 给 .cover-on）。 */
+.m-home-list .m-home-hero {
+  flex: 0 0 auto !important; height: 172px !important; aspect-ratio: auto !important;
+  min-height: 0 !important;
+}
+.m-home-list .m-home-hero.cover-on {
+  flex: 1 1 auto !important; height: auto !important; min-height: 208px !important;
+}
+/* P176：唯一作品时让卡片自己长高吃掉下方空白（渐变底，拉高不变形） */
+.m-home-list > .m-home-hero:only-child { flex: 1 1 auto !important; height: auto !important; min-height: 260px !important; }
+/* P193d：旧空态卡 .m-home-empty 的样式删了 —— DOM 早已换成 .m-empty（mobile/home.css），
+   而 body 上空态类同名，这条会把虚线框/居中/内边距套到整页上（横屏空态实测复现）。 */
+
+/* P174：只有一个作品时，动作区紧贴作品卡，剩下的全堆在底部，整片黑。
+   让动作区沉到导航上方（margin-top:auto），中间那块空就从"内容没写完"
+   变成"内容与操作之间的呼吸"。这是照 iOS 贴底动作区的习惯来的。 */
+.m-home-side { display: flex; flex-direction: column; flex: 0 0 auto; margin-top: auto; }
+.m-home-sec {
+  font-size: 12.5px; color: var(--subtext0); margin: 14px 2px 8px; letter-spacing: .4px;
+}
+/* 只两格：设置不属于"开始新的"——它在页头右上角已经有一个入口，
+   同一功能摆两处，人会先猜"这两个设置是不是不一样"。 */
+.m-quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.m-quick-item {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
+  gap: 7px; min-height: 74px; padding: 11px 13px; cursor: pointer;
+  border-radius: 8px; border: 1px solid var(--surface0); background: var(--mantle);
+  color: var(--text); font-family: inherit; text-align: left;
+  -webkit-tap-highlight-color: transparent;
+}
+.m-quick-item b { font-size: 17px; line-height: 1; color: var(--blue-ink); font-weight: 600; }
+.m-quick-item span { font-size: 12.5px; color: var(--subtext1); }
+.m-quick-item:active { opacity: .72; }
+.m-quick-item:active b { color: var(--blue-ink); }
+
+.m-home-note {
+  margin-top: 16px; padding: 12px 14px; border-radius: 8px;
+  background: var(--mantle); border: 1px solid var(--surface0);
+}
+.m-home-note-t { font-size: 12.5px; font-weight: 600; color: var(--subtext1); margin-bottom: 5px; }
+.m-home-note-b { font-size: 12px; line-height: 1.65; color: var(--subtext0); }
+
+/* 书架为空时不摆说明卡：它和「三步上手」说的都是"先建作品"，
+   第一次打开的人面前同时摆七块可读的东西，反而不知道该点哪个。 */
+body.m-home-blank .m-home-note { display: none !important; }
+
+/* 首页模式下别让编辑器的新手引导浮层（#obCard / #obMask / #obRing）露出来：
+   那三块是"作品内部"的三步引导，摆在书架底下等于在问一个还没建作品的人
+   "你看到底部五个 tab 了吗" —— 他连作品都还没进。 */
+body.m-home-open .ob-mask,
+body.m-home-open .ob-ring,
+body.m-home-open .ob-card { display: none !important; }
+
+/* 素材面板基础 z 只有 80，而场景详情页（.center-page.m-detail）在它上面 ——
+   手机端点「素材」时面板确实展开了（DOM 里 mobile-asset-open 也在），
+   但被详情页整层盖住，看上去就是「点了什么也没发生」。抬到 460。 */
+.main.mobile-asset-open .asset-pane { z-index: 460 !important; }
+
+/* 首页层降到 380：它是"外壳"，不该压过任何弹层。
+   改版前它是 500，比设置抽屉(520)/二级页(400) 都高，于是设置点开后被整层盖住 —— 看着像没反应。
+   tabbar(420) 高于它没关系：首页在的时候 tabbar 本来就是 display:none。 */
+.m-home { z-index: 380 !important; }
+/* 设置抽屉复用 .m-sheet 的骨架，但它归位/遮罩全靠 .on；
+   这里再加一条兜底，免得哪天类名被改动后又静默藏到视口外。 */
+.m-set-sheet {
+  position: fixed !important; z-index: 620 !important;
+  left: 0 !important; right: 0 !important; bottom: 0 !important;
+  top: auto !important; height: auto !important;
+  max-height: 76vh !important;
+  transform: none !important;
+}
+/* 抽屉只占下半屏：上面那截要留着看见首页 —— 全屏盖死会让人以为"进了另一个页面"，
+   不知道自己在哪、也不知道怎么回去。 */
+.m-set-sheet .m-sheet-body { max-height: 76vh !important; overflow-y: auto; z-index: 2; }
+/* 遮罩和抽屉都 auto 层级时谁在上面靠 DOM 顺序，实测按钮点到的是遮罩 ——
+   设置里每个选项都点不动，只有"点外面关闭"能用。这里明确分层。 */
+.m-set-sheet .m-sheet-mask { z-index: 1; }
+/* 遮罩别压成一片死黑：抽屉只占下半屏，上面要能看见首页，才像"盖了一层"而不是"进了另一页" */
+.m-set-sheet .m-sheet-mask { display: block !important; background: rgba(0, 0, 0, .28); }
+.m-set-sheet .m-sheet-body { background: var(--mantle); }
+/* 主题色：32px 圆点，选中描一圈。Material 3 的 48dp 触摸目标在窄屏放四个会挤，
+   这里用 32 视觉 + gap 14，实际可点区域已经够拇指。 */
+.m-swatches { display: inline-flex; gap: 14px; align-items: center; }
+.m-swatches button {
+  width: 32px; height: 32px; border-radius: 8px; border: 2px solid transparent;
+  padding: 0; cursor: pointer; outline: none;
+  box-shadow: none;
+}
+.m-swatches button.on { border-color: var(--text); }
+/* 设置里的分节标题与只读值：软件详情用，跟可点的行区分开 */
+.m-set-sec {
+  margin: 18px 0 6px; font-size: 11px; letter-spacing: 1px;
+  color: var(--subtext0); text-transform: uppercase;
+}
+.m-set-val { font-size: 12px; color: var(--subtext1); }
+.m-home-set:focus { background: var(--mantle); color: var(--subtext1); outline: none; }
+.m-home-set:focus-visible { outline: 1px solid var(--blue); }
+
+/* 正文总字数：贴在场景页工具条上，不占按钮位 */
+.cp-chars { font-size: 12px; color: var(--subtext0); white-space: nowrap; padding-left: 8px; }
+/* P174：横屏矮屏（800×360 这类）高度本来就不够，再让动作区沉底就整块被导航吃掉。
+   矮屏恢复从上往下排，宁可滚动也不要盖。 */
+@media (max-height: 480px) {
+  .m-home-side { margin-top: 0; }
+  .m-home { padding-bottom: calc(66px + env(safe-area-inset-bottom)) !important; }
+  /* P176：矮屏不让卡片长高 —— 800×360 上会穿到导航底下 */
+  .m-home-list { flex: 0 0 auto !important; }
+  .m-home-list > .m-home-hero:only-child {
+    flex: 0 0 auto !important; height: 118px !important; min-height: 0 !important;
+  }
+}
+
+/* P176：「三步上手」整块删了（DOM 在 editor_home.js，规则原先在这）。
+   编辑器菜单里已经有「帮助 → 新手引导」，同一套教程摆两处只是多占高度。
+   连带 .m-step* 那几条一起删干净，不留没人用的样式。 */
+
+/* 横屏只有三四百像素高：设置行按桌面间距排会让抽屉吃掉 7 成屏，
+   行距收到一半，一屏内刚好放完，手也不用滚。
+   （这段必须在 .m-set-row 基础定义之后 —— 写在前面会被后写的基础样式盖掉，实测过。） */
+@media (max-height: 520px) {
+  .m-set-sheet { max-height: 88vh !important; }
+  .m-set-sheet .m-sheet-body { max-height: 88vh !important; }
+  .m-sheet-title { font-size: 15px; }
+  .m-set-row { padding: 7px 0 !important; }
+  .m-set-note { padding-top: 8px !important; font-size: 11px; }
+}
+
+/* 横屏（844×390）：一屏太矮，竖向堆五段只会全挤成条。改两列 —— 左边作品，右边入口。 */
+@media (max-height: 520px) {
+  .m-home {
+    display: grid !important; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr); align-content: start; gap: 10px 14px;
+    padding: calc(10px + env(safe-area-inset-top)) 14px 10px !important;
+  }
+  .m-home-head { grid-column: 1 / -1; grid-row: 1; margin-bottom: 0 !important; }
+  .m-home-list { grid-column: 1; grid-row: 2; overflow-y: auto; }
+  .m-home-side { grid-column: 2; grid-row: 2; overflow-y: auto; }
+  /* 横屏行高本来就只有 300 出头。原来固定 108 高，卡里只填中间一条；
+     拉满 300 又变成一条竖长条封面 —— 142 高 + 96 宽缩略是两边都能接受的折中。 */
+  .m-home-list .m-home-hero {
+    flex: 0 0 auto !important; height: 142px !important; min-height: 0 !important;
+    max-height: none !important; aspect-ratio: auto !important;
+  }
+  .m-hero-cover {
+    position: static !important; flex: 0 0 96px !important;
+    width: 96px !important; height: 100% !important; border-radius: 8px;
+  }
+  .m-home-list .m-home-card { min-height: 58px !important; }
+  /* 横屏右边这一列本来就只够放「开始新的 + 三步上手」；纯文字说明卡挤在里面
+     只会被设置抽屉从半行处切开，看起来像坏了。横屏收起它，三步上手能点，留着。 */
+  .m-home-note { display: none !important; }
+  .m-home-sec { margin: 0 2px 6px !important; }
+  .m-quick-item { min-height: 56px; padding: 8px 10px; gap: 4px; }
+  .m-quick-item b { font-size: 15px; }
+  .m-quick-item span { font-size: 11.5px; }
+  .m-home-note { margin-top: 10px; padding: 9px 11px; }
+  .m-home-note-t { font-size: 11.5px; margin-bottom: 3px; }
+  .m-home-note-b { font-size: 11px; line-height: 1.45; }
+  /* 横屏左列已经吃满，右列再塞三步会滚动；横屏时不放，返回按钮那套足够。
+     标题也在这个容器里，所以整组一起收掉，不会留一个孤零零的「三步上手」。 */
+  .m-home-steps { display: none; }
+  .m-home-set { background: var(--mantle) !important; color: var(--subtext1) !important; }
+}
+
+/* ===== 横屏矮屏（手机横过来，800×360 这类）=====
+   实测：新手引导卡占到 55% 高度，场景预览框撑满整屏高，两者叠在一起
+   就成了"满眼都是框"。这里压成可滚动的小卡，并把预览框限高。 */
+@media (max-height: 520px) {
+  .ob-card {
+    width: min(340px, 40vw);
+    max-height: 44vh;
+    overflow-y: auto;
+    /* 横屏别居中压住表单：靠右停，左边留给正在写的内容 */
+    left: auto; right: 10px; transform: none;
+    bottom: 8px;
+    padding: 10px 14px;
+  }
+  .scene-page .sf-stage {
+    height: 168px;
+    padding-bottom: 0;
+    aspect-ratio: auto;
+  }
+  .scene-page .sf-stage-empty {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+}
+
+/* 竖屏：引导卡改成底部抽屉。原来居中浮在页面中间，正好压住预览框，
+   每次新装都挡一次"刚写的东西长什么样"。 */
+@media (pointer: coarse) and (hover: none) and (max-width: 1400px) {
+  .ob-card {
+    left: 0; right: 0; bottom: 0;
+    transform: none; width: auto;
+    border-radius: 14px 14px 0 0;
+    max-height: 38vh; overflow-y: auto;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  }
+  /* 底部导航占了 56px，右下角的 toast 挪到它上面，别横着压住「新建/导入/设置」。
+     实测 360×800 上一条开机提示正好盖住后面三项。 */
+  .toast-wrap { bottom: calc(56px + env(safe-area-inset-bottom) + 12px); left: 12px; right: 12px; align-items: stretch; }
+}
+
+/* 横屏：左栏已经占了宽度，提示条再横跨整宽就压住正文和底部 tab，
+   收回右下角小条。放在最后，覆盖上面那条触屏规则的 left/right。 */
+@media (orientation: landscape) and (max-height: 520px) {
+  .toast-wrap { left: auto; right: 16px; bottom: calc(56px + 16px); align-items: flex-end; }
+}
+.sf-fold>summary{list-style:none;cursor:pointer} .sf-fold>summary::-webkit-details-marker{display:none}
+
+/* P271 触控命中区：视觉尺寸不动，只把「按不到」的小钮命中区扩到 44（用户：不要看起来好用起来不好）。
+   实测横屏 844×390：预览角上的 × 只有 30×30、顶栏 ▶ 36×44、⋯ 38×44、＋加一句 67×38、真实渲染 91×26。
+   宽条纹（逐句编辑/源码 408×34）按「宽度 ≥300 视为大目标」豁免，高度不再动（否则又吃掉 10px 编辑区）。 */
+/* 只管静态定位的那批；× 与「真实渲染预览」本身是绝对定位，硬改成 relative 会挪位置 */
+html.m-shell :is(#mTopPreview, .menubar .scn-more, #sfAddSay, #sfAddChar, #sfAddOpt, .m-codehelp, #assetImportBtn, #assetCamBtn, #assetUrlBtn, #assetRefresh, #assetCollapse, #cpClose, #cpSplit, .uid-preset) { position: relative; }
+html.m-shell :is(#mStageBtn, #mTopPreview, .menubar .scn-more, #sfAddSay, #sfAddChar, #sfAddOpt, .sf-real-btn, .m-codehelp, #assetImportBtn, #assetCamBtn, #assetUrlBtn, #assetRefresh, #assetCollapse, #cpClose, #cpSplit, .uid-preset)::after {
+  content: ""; position: absolute; left: 50%; top: 50%; translate: -50% -50%;
+  width: max(44px, 100%); height: max(44px, 100%);
+}
+html.m-shell .m-tab::before { content: ""; position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: max(44px, 100%); height: max(44px, 100%); }
+#sfJump { min-height: 44px; }
+
+@media (orientation: landscape) and (max-height: 520px) { .p202-box { top: 12px; transform: none; } }
+@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {
+@media (hover:hover) and (pointer:fine){.editor-toolbar .tb-btn:hover { background: var(--surface1); border-color: var(--surface2); }}
+@media (hover:hover) and (pointer:fine){.editor-toolbar .tb-btn.primary:hover { background: var(--lavender); border-color: var(--lavender); }}
+@media (hover:hover) and (pointer:fine){.right-tab:hover { color: var(--text); }}
+@media (hover:hover) and (pointer:fine){.set-tab:hover { background: var(--surface0); color: var(--text); }}
+}}
+
+/* ===== P293：设置页 / UI 设计页的「空安全带」=====
+   这两页是 .center-page（不是 scene-page / export），手机壳里上面先留了 28px 内边距再放页头，
+   结果顶部出现一条空底色 + 一条带渐变的页头，两条缝；页头也不吃安全区。改成页头自己吃安全带。 */
+html.m-shell .center-page:not(.scene-page):not(.mode-export) { padding-top: 0 !important; }
+html.m-shell .center-page:not(.scene-page):not(.mode-export) > .cp-head {
+  padding-top: calc(6px + var(--safe-top)); padding-bottom: 6px;
+}
+
+/* ===== P299：滚动不加"串场"，列表说到顶就到顶 =====
+   QQ 里一个列表滚到头，手指继续拖，动的是列表自己的橡皮筋，不会把整页跟着推走。
+   默认是 chain —— 内层滚到头会把拖动传给外层，看上去整屏在飘。
+   -webkit-overflow-scrolling: touch 让 iOS 的滚动手感更接近原生（衰减不是瞬停）。 */
+.m-home-list, .m-home-detail, .m-home-side, .m-subbody, .cp-body, .scene-form,
+.m-sheet-body, .asset-pane, .m-vars-body { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+
+/* ===== P299：底部浮层（.m-set-sheet 这套骨架，教程等）开的时候滑上来，不是"凭空出现" =====
+   .m-set-sheet 的 transform 被 !important 钉成 none（防它藏到视口外），
+   所以进场只能走 keyframes；遮罩跟着一起淡，不然先黑一下再看到抽屉。 */
+@keyframes mSetSheetIn { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes mSetMaskIn { from { opacity: 0; } to { opacity: 1; } }
+.m-set-sheet.on { animation: mSetSheetIn .28s cubic-bezier(.2, .9, .25, 1); }
+.m-set-sheet.on .m-sheet-mask { animation: mSetMaskIn .18s ease; }

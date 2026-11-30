@@ -12,17 +12,19 @@
 """
 from pathlib import Path
 
+from tests._editor_css import editor_css_text
+
 import pytest
 
 pytestmark = [pytest.mark.unit]
 
 ROOT = Path(__file__).resolve().parent.parent
-CSS = ROOT / "editor" / "editor.css"
+CSS = editor_css_text()
 AUDIT = ROOT / "tools" / "ui_probe" / "layout_audit.py"
 
 
 def test_narrow_desktop_stacks_scene_body():
-    css = CSS.read_text(encoding="utf-8")
+    css = CSS
     # 规则存在、且只在桌面壳生效（平板/手机走 html.m-shell，不许被这条覆盖）
     assert "@media (max-width: 1100px)" in css
     assert "html:not(.m-shell) .scene-body { flex-direction: column; }" in css

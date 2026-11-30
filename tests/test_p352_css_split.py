@@ -1,0 +1,94 @@
+# -*- coding: utf-8 -*-
+"""P352：CSS 入口 / 组件拆分守卫。
+
+拆文件的目的不是「看起来小了」，而是：
+1. `editor.css` / `mobile.css` 只做入口，规则不再堆在入口里；
+2. 组件顺序与拆分前一致，层叠结果不变；
+3. 预算把每个组件单独记账，拆不许拿来涨总行数；
+4. 旧测试统一走 `editor_css_text()`，不再硬读入口文件。
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from tests._editor_css import editor_css_text
+
+pytestmark = [pytest.mark.unit]
+
+ROOT = Path(__file__).resolve().parents[1]
+EDITOR = ROOT / "editor"
+CSS = EDITOR / "css"
+
+DESKTOP = [
+    "00-tokens.css",
+    "10-workbench.css",
+    "20-panels.css",
+    "30-shell.css",
+    "40-pro.css",
+    "50-scene.css",
+]
+MOBILE = [
+    "mobile/00-shell.css",
+    "mobile/10-editor.css",
+    "mobile/20-home.css",
+    "mobile/30-export.css",
+    "mobile/40-scene.css",
+]
+
+
+def _lines(p: Path) -> int:
+    return len(p.read_text(encoding="utf-8").splitlines())
+
+
+def test_入口只留_import_且顺序固定():
+    entry = (EDITOR / "editor.css").read_text(encoding="utf-8")
+    assert [ln for ln in entry.splitlines() if ln.startswith("@import")] == [
+        f'@import url("/css/{name}?v=p352");' for name in DESKTOP
+    ]
+    assert ":root" not in entry and ".main {" not in entry
+
+    mobile = (EDITOR / "mobile.css").read_text(encoding="utf-8")
+    assert [ln for ln in mobile.splitlines() if ln.startswith("@import")] == [
+        f'@import url("/css/{name}?v=p352");' for name in MOBILE
+    ]
+    assert ".m-home" not in mobile
+
+
+def test_组件文件齐全且没有被二次_import():
+    for name in DESKTOP + MOBILE:
+        p = CSS / name
+        assert p.is_file(), f"缺组件 {name}"
+        assert "@import" not in p.read_text(encoding="utf-8"), f"{name} 不应再套 import"
+
+
+def test_拆分前后总行数不变():
+    """只搬不改：1824 + 1715 = 3539；组件行数之和必须仍是这个数。"""
+    assert sum(_lines(CSS / n) for n in DESKTOP) == 1824
+    assert sum(_lines(CSS / n) for n in MOBILE) == 1715
+
+
+def test_旧读取口径仍能拿到全部规则():
+    css = editor_css_text()
+    # 每个组件至少一个标志选择器，证明聚合入口没有漏展开。
+    for token in (
+        ":root",
+        ".main {",
+        ".modal-label",
+        ".menubar {",
+        ".act-btn svg",
+        ".scene-page .cp-head",
+        ".ui-design-preview .preview-img-wrap",
+        ".m-home-sub",
+        ".center-page.mode-export",
+        ".m-hero-meta",
+    ):
+        assert token in css, f"聚合样式缺 {token}"
+
+
+def test_组件顺序保持原文件的层叠先后():
+    css = editor_css_text()
+    assert css.index(":root") < css.index(".main {") < css.index(".modal-label")
+    assert css.index(".menubar {") < css.index(".act-btn svg") < css.index(".scene-page .cp-head")
+    assert css.index(".ui-design-preview .preview-img-wrap") < css.index(".m-home-sub")

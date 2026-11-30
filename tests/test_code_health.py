@@ -16,6 +16,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._editor_css import editor_css_text
+
 pytestmark = [pytest.mark.unit]
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -244,7 +246,7 @@ def test_编辑器问题面板与微反馈结构齐全():
     """问题面板 + 保存/预览脉冲是 E-1 的正反馈骨架，删/改文件名时立即可见。"""
     html = (ROOT / "editor" / "index.html").read_text(encoding="utf-8")
     html += "\n" + (ROOT / "editor" / "editor_main.js").read_text(encoding="utf-8")
-    css = (ROOT / "editor" / "editor.css").read_text(encoding="utf-8")
+    css = editor_css_text()
     for token in ("breadcrumb", "updateBreadcrumb", "bc-item", "problemsPanel", "problemsList", "problem-row", "renderProblems", "jumpToLine"):
         assert token in html, f"index.html 缺 {token}"
     assert "preview-bar.pulse" in css
@@ -305,7 +307,7 @@ def test_素材晾衣绳结构():
     """素材晾衣绳（交互想法参考 Tendedero，MIT）：悬停滑出 + 点击插入指令。"""
     html = (ROOT / "editor" / "index.html").read_text(encoding="utf-8")
     html += "\n" + (ROOT / "editor" / "editor_main.js").read_text(encoding="utf-8")
-    css = (ROOT / "editor" / "editor.css").read_text(encoding="utf-8")
+    css = editor_css_text()
     for token in ("clothesline", "clItems", "clTrigger", "clTabs", "cl-pin", "pushPreviewHistory",
                  "refreshClothesline", "insertDirective(c.ins)", "drop-ready"):
         assert token in html, f"index.html 缺 {token}"

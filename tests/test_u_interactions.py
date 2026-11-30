@@ -17,6 +17,7 @@ import pytest
 from engine import data, ui
 from engine.parser import dump_text, parse_text
 from engine.runtime import Runtime
+from tests._editor_css import editor_css_text
 
 pytestmark = [pytest.mark.unit]
 
@@ -228,7 +229,7 @@ def test_素材库有角色分类():
     """角色分类页与图片/音频并列：可搜索、可拖拽生成指令、可点开角色库。"""
     html = open(os.path.join(ROOT, "editor", "index.html"), encoding="utf-8").read()
     js = open(os.path.join(ROOT, "editor", "editor_main.js"), encoding="utf-8").read()
-    css = open(os.path.join(ROOT, "editor", "editor.css"), encoding="utf-8").read()
+    css = editor_css_text()
     assert 'data-cat="characters"' in html, "index.html 缺角色分类页签"
     for token in ("renderCharacterAssets", "characterAvatar", "ensureCharacters",
                   'category: "characters"', 'category === "characters"',
@@ -355,7 +356,7 @@ def test_角色引用路由与前端入口():
     for token in ("charVoice", "charAddLayer", "layerRow", "loadUsage",
                   "/api/characters/usage", "处引用"):
         assert token in js, f"editor_characters.js 缺 {token}"
-    css = open(os.path.join(ROOT, "editor", "editor.css"), encoding="utf-8").read()
+    css = editor_css_text()
     assert ".char-layer-row" in css
 
 
@@ -364,7 +365,7 @@ def test_角色引用路由与前端入口():
 def test_ui设计区预览放大与间距():
     html = open(os.path.join(ROOT, "editor", "index.html"), encoding="utf-8").read()
     js = open(os.path.join(ROOT, "editor", "editor_uidesign.js"), encoding="utf-8").read()
-    css = open(os.path.join(ROOT, "editor", "editor.css"), encoding="utf-8").read()
+    css = editor_css_text()
     for token in ('id="uidZoom"', 'id="uidZoomMask"', 'id="uidZoomImg"'):
         assert token in html, f"index.html 缺 {token}"
     for token in ("openZoom", "closeZoom", "lastPreviewUrl", "uidZoomMask"):
@@ -380,7 +381,7 @@ def test_ui设计区预览放大与间距():
 def test_入门任务面板结构():
     html = open(os.path.join(ROOT, "editor", "index.html"), encoding="utf-8").read()
     js = open(os.path.join(ROOT, "editor", "editor_shell.js"), encoding="utf-8").read()
-    css = open(os.path.join(ROOT, "editor", "editor.css"), encoding="utf-8").read()
+    css = editor_css_text()
     for token in ("fpTaskHead", "fpTaskChev", "fpTaskCount", 'id="fpTask"'):
         assert token in html, f"index.html 缺 {token}"
     for token in ("gal_tasks_done", "gal_tasks_collapsed", "__taskDone",
@@ -476,7 +477,7 @@ def test_设置页高级组在720p不溢出(ren):
 
 def test_场景右键菜单复制粘贴一幕与查看属性():
     js = open(os.path.join(ROOT, "editor", "editor_scene.js"), encoding="utf-8").read()
-    css = open(os.path.join(ROOT, "editor", "editor.css"), encoding="utf-8").read()
+    css = editor_css_text()
     for token in ("contextmenu", "scene-ctx", "复制这一幕", "粘贴到这一幕下面",
                   "查看这一幕的属性", "gal_scene_clip", "copySceneAt", "pasteSceneAfter",
                   "不能整段复制", "ctxEl = el"):
@@ -489,7 +490,7 @@ def test_场景右键菜单复制粘贴一幕与查看属性():
 
 def test_场景图层顺序面板可拖拽改z():
     js = open(os.path.join(ROOT, "editor", "editor_scene.js"), encoding="utf-8").read()
-    css = open(os.path.join(ROOT, "editor", "editor.css"), encoding="utf-8").read()
+    css = editor_css_text()
     for token in ("图层顺序", "sf-layers", "layerPanelHtml", "reorderLayers",
                   "wireLayers", "draggable", "drag-over", "sf-layer-z"):
         assert token in js, f"editor_scene.js 缺 {token}"

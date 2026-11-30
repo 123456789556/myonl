@@ -10,7 +10,6 @@ pytestmark = [pytest.mark.unit]
 
 ROOT = Path(__file__).resolve().parents[1]
 MOBILE_CSS = ROOT / "editor" / "mobile" / "ui-layout.css"
-EDITOR_CSS = ROOT / "editor" / "editor.css"
 
 
 def read(p):
@@ -28,10 +27,11 @@ def test_tap_highlight_global_off():
     assert "html.m-shell, html.m-shell * { -webkit-tap-highlight-color: transparent; }" in read(MOBILE_CSS)
 
 
-@pytest.mark.parametrize("path", [MOBILE_CSS, EDITOR_CSS])
-def test_no_active_rule_fills_surface0(path):
+@pytest.mark.parametrize("label", ["mobile", "editor"])
+def test_no_active_rule_fills_surface0(label):
     """`:active` 只许改透明度/缩放，不许把底色改成 surface0 —— 点一下整块变色就是它。"""
-    bad = re.findall(r":active[^{]*\{[^}]*background[^;}]*var\(--surface0\)", read(path))
+    css = read(MOBILE_CSS) if label == "mobile" else editor_css_text()
+    bad = re.findall(r":active[^{]*\{[^}]*background[^;}]*var\(--surface0\)", css)
     assert bad == []
 
 

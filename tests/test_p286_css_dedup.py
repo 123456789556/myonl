@@ -112,10 +112,13 @@ def test_file_lines_within_p173_budget() -> None:
 
     checked = {
         "editor/editor.css": EDITOR_CSS,
+        "editor/mobile.css": ROOT / "editor" / "mobile.css",
         "editor/ui-fix.css": UI_FIX_CSS,
         "editor/strip.css": STRIP_CSS,
         "editor/perf.css": PERF_CSS,
     }
+    for p in (ROOT / "editor" / "css").rglob("*.css"):
+        checked["editor/" + p.relative_to(ROOT / "editor").as_posix()] = p
     for rel, p in checked.items():
         n = len(read(p).splitlines())
         assert n <= FILE_BUDGET[rel], f"{rel} {n} 行 > p173 预算 {FILE_BUDGET[rel]}"

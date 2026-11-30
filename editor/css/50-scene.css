@@ -1,0 +1,270 @@
+/* ===== 场景视图（可视化编辑，LetsGal 式「场景列表 + 属性面板」） ===== */
+/* 场景页头部：窗口窄时按钮别被挤成竖排单字 */
+.scene-page .cp-head { height: auto; min-height: 40px; padding: 6px 12px; flex-wrap: wrap; row-gap: 4px; }
+.scene-page .scene-tools { display: flex; align-items: center; gap: 8px; }
+.scene-page .scene-tools .set-search { flex: 1; min-width: 0; }
+.scene-page .cp-title { white-space: nowrap; flex-shrink: 0; }
+.scene-page .cp-hint { display: none; }
+.scene-page .cp-head .cp-btn { white-space: nowrap; flex-shrink: 0; }
+.scene-page #sceneFilter { max-width: 92px; }
+.scene-page .scene-tools { flex-shrink: 0; padding: 8px 12px 6px; border-bottom: 1px solid var(--surface0); }
+.scene-page .scene-tools .set-search { margin: 0; }
+.scene-page .scene-body { display: flex; flex: 1; min-height: 0; }
+.scene-list { width: 236px; flex-shrink: 0; overflow: auto; padding: 8px; background: #1a1a1a; border-right: 1px solid var(--surface0); }
+.scene-item { padding: 8px 10px; border-radius: var(--r-md); cursor: pointer; margin-bottom: 2px; border-left: 2px solid transparent; }
+@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.scene-item:hover { background: var(--surface0); }}}}
+.scene-item.active { background: rgba(77,170,252,.14); border-left-color: var(--blue-ink); }
+/* 场景视图列表虚拟滚动：行高必须与 editor_scene.js 的 ROW_H 一致 */
+.scene-page .scene-rows { position: relative; }
+.scene-page .scene-item { position: absolute; left: 0; right: 0; height: 54px; box-sizing: border-box; margin-bottom: 0; overflow: hidden; }
+.scene-page .sc-name, .scene-page .sc-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* V3：章节分组头（高 40px，与 editor_scene.js 的 CH_H 一致；整行都能点，手指不用去戳小箭头） */
+.scene-page .scene-chapter {
+  position: absolute; left: 0; right: 0; height: 40px; box-sizing: border-box;
+  display: flex; align-items: center; gap: 8px; padding: 0 8px;
+  font-size: 12.5px; color: var(--subtext0); cursor: pointer; user-select: none;
+  border-radius: var(--r-md);
+}
+@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.scene-page .scene-chapter:hover { background: var(--surface0); color: var(--text); }}}}
+.scene-page .sc-chev { width: 10px; flex-shrink: 0; opacity: .8; }
+.scene-page .sc-ch-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.scene-page .sc-ch-count { opacity: .6; font-size: 10.5px; }
+.sc-name { font-size: 12.5px; color: var(--text); }
+.sc-meta { font-size: 11px; color: var(--surface2); margin-top: 2px; }
+.scene-form { flex: 1; overflow: auto; padding: 16px 20px; }
+.scene-form select, .scene-form input[type="text"], .scene-form input:not([type]) { max-width: 440px; }
+
+/* P292：窄桌面（≤1100）把「场景列表 + 表单」改成上下两段。
+   实测 1024×768 横排只剩 236 列表 + 45 表单 —— 表单被挤成一条缝，里面的输入框只有 5px 宽，读不了。
+   上下排之后表单拿满整栏宽（281），列表限高 38% 自己滚。只作用桌面壳（html.m-shell 是平板/手机，不动）。 */
+@media (max-width: 1100px) {
+  html:not(.m-shell) .scene-body { flex-direction: column; }
+  html:not(.m-shell) .scene-body .scene-list { width: auto; max-height: 38%; border-right: none; border-bottom: 1px solid var(--surface0); }
+}
+
+/* P293：窄桌面预览栏收窄。1280 时右预览 520 比编辑区 482 还宽，编辑区里「角色 ID」输入框只剩 35px、
+   设置页要并排就只能挤成一列；把预览压到 360，编辑区回到 642（跟 1440 一样宽），预览仍够看。
+   1280 以下才生效，1440/1680 的比例不动；用户自己拖过的宽度取较小值，不覆盖更窄的设置。 */
+@media (max-width: 1320px) {
+  html:not(.m-shell) .right-pane { width: min(360px, var(--right-w, 520px)); }
+  /* 素材面板原来是死宽 300 贴右缘：预览栏 520 时它盖住大半、留一条不碍事；收窄到 360 后
+     只剩 60px 缝，缝里露出半截被裁的预览文案，看着像渲染坏了。让它跟预览栏同宽，整块盖住。 */
+  html:not(.m-shell) .asset-pane { width: min(360px, var(--right-w, 520px)); }
+}
+.sf-scene { font-size: 13px; margin-bottom: 14px; }
+.sf-label { display: inline-block; min-width: 64px; color: var(--surface2); font-size: 12px; margin-right: 10px; }
+
+/* ===== P3 窄窗口工具条：放不下就换行，按钮不压成竖排 ===== */
+.editor-toolbar { flex-wrap: wrap; row-gap: 4px; height: auto; min-height: 36px; padding: 5px 10px; }
+.editor-toolbar .tb-btn { flex: 0 0 auto; white-space: nowrap; }
+
+
+.sf-row { display: flex; align-items: center; margin-bottom: 12px; }
+.sf-row select, .sf-row input { flex: 1; }
+.sf-sec { display: flex; align-items: center; gap: 8px; margin: 18px 0 8px; font-size: 12px; color: var(--subtext0); }
+/* 图层顺序面板：背景 < 立绘(z) < 前景 < UI；拖拽立绘行改 z */
+.sf-layers { display: flex; flex-direction: column; gap: 4px; margin: 0 0 14px; max-width: 520px; }
+.sf-layer { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px; border: 1px solid var(--surface0); border-radius: var(--r-md); background: var(--mantle); font-size: 12px; color: var(--text); }
+.sf-layer.draggable { cursor: grab; }
+.sf-layer.draggable:active { cursor: grabbing; }
+.sf-layer.dragging { opacity: .45; }
+.sf-layer.drag-over { border-color: var(--blue-ink); background: rgba(137,180,250,.12); }
+.sf-layer.fixed { opacity: .72; }
+.sf-layer-handle { color: var(--overlay0); font-size: 13px; width: 12px; text-align: center; }
+.sf-layer-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sf-layer-z { color: var(--subtext0); font-size: 11px; }
+.sf-layer .icon-btn { width: 20px; height: 20px; padding: 0; font-size: 12px; line-height: 1; }
+.sf-layer-tag { font-size: 10.5px; color: var(--surface2); border: 1px solid var(--surface1); border-radius: var(--r-pill); padding: 0 6px; }
+.sf-hint { color: var(--surface2); font-size: 11px; font-weight: normal; margin-left: 6px; }
+.sf-cast, .sf-say, .sf-opt { display: flex; gap: 8px; margin-bottom: 8px; align-items: flex-start; }
+.sf-cast select { flex: 0 0 170px; }
+.sf-cast .sf-expr { flex: 0 0 100px; }
+.sf-say select { flex: 0 0 140px; }
+.sf-say .sf-text { flex: 1; min-height: 46px; resize: vertical; background: var(--input-bg); border: 1px solid var(--surface0); border-radius: var(--r-md); color: var(--text); padding: 6px 9px; font-size: 12.5px; line-height: 1.6; font-family: inherit; }
+.sf-opt input { flex: 1; }
+.sf-actions { margin-top: 16px; }
+.scene-empty { color: var(--surface2); padding: 20px; font-size: 13px; }
+:root[data-theme="light"] .scene-list { background: var(--deep-bg); }
+:root[data-theme="light"] .scene-item.active { background: rgba(36,86,176,.10); }
+
+/* ===== 右键菜单（场景列表 / 源码区）：复制粘贴一幕、查看属性 ===== */
+.scene-ctx {
+  position: fixed; z-index: 1200; min-width: 176px; padding: 5px;
+  display: flex; flex-direction: column; gap: 1px;
+  background: var(--mantle); border: 1px solid var(--surface1);
+  border-radius: var(--r-md); box-shadow: none;
+}
+.scene-ctx button {
+  display: block; width: 100%; text-align: left; background: transparent; color: var(--text);
+  font-size: 13px; font-weight: normal; padding: 6px 10px; border-radius: var(--r-sm);
+}
+@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.scene-ctx button:hover:not(:disabled) { background: var(--surface0); }}}}
+.scene-ctx button:disabled { color: var(--overlay0); cursor: default; }
+.scene-ctx button.danger { color: var(--red); }
+.scene-ctx-sep { height: 1px; margin: 4px 6px; background: var(--surface1); }
+:root[data-theme="light"] .scene-ctx { background: var(--base); border-color: var(--surface0); }
+
+/* ===== 场景视图：舞台预览 + 可拖动角色 ===== */
+.sf-stage-wrap { margin: 4px 0 12px; }
+.sf-stage {
+  position: relative; width: 100%; max-width: 640px; aspect-ratio: 16 / 9;
+  background: var(--deep-bg); border: 1px solid var(--surface0); border-radius: var(--r-lg);
+  overflow: hidden; user-select: none; touch-action: none;
+}
+.sf-stage-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.sf-stage-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--surface2); font-size: 12px; }
+/* P175：背景名在、文件不在 —— 跟"还没选背景"必须长得不一样 */
+.sf-stage-missing {
+  flex-direction: column; gap: 3px; text-align: center; padding: 0 20px;
+  color: var(--subtext0); font-size: 11.5px;
+}
+.sf-stage-missing b { font-size: 12.5px; font-weight: 600; color: var(--text); }
+.sf-sprite {
+  position: absolute; transform: translateX(-50%); cursor: grab;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 6px 12px; border-radius: var(--r-md); font-size: 12px; color: var(--text);
+  background: rgba(20, 20, 20, .72); border: 1px solid rgba(255,255,255,.22);
+  max-width: 40%; text-align: center;
+}
+.sf-sprite b { font-size: 12.5px; font-weight: 700; }
+.sf-sprite span { font-size: 11px; color: var(--subtext0); }
+.sf-sprite.dragging { cursor: grabbing; border-color: var(--blue-ink); box-shadow: 0 0 0 2px rgba(77,170,252,.35); }
+.sf-stage-hint { font-size: 11px; color: var(--surface2); margin-top: 5px; }
+.sf-tipbox { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 7px; }
+.sf-tip { background: var(--surface0); color: var(--subtext0); border: none; border-radius: 4px; padding: 5px 11px; font-size: 11.5px; cursor: pointer; font-family: inherit; }
+.sf-pos { flex: 0 0 78px; }
+
+.sf-stage-inherit { position: absolute; left: 8px; bottom: 8px; font-size: 10.5px; color: var(--subtext0); background: rgba(0,0,0,.55); padding: 2px 7px; border-radius: var(--r-pill); }
+:root[data-theme="light"] .sf-stage-inherit { background: rgba(246,242,233,.86); }
+
+/* ===== 角色库 ===== */
+.char-page .scene-list { width: 280px; }
+.char-page .scene-item { display: flex; align-items: center; gap: 8px; }
+.char-ava { width: 26px; height: 26px; object-fit: cover; border-radius: var(--r-md); background: var(--surface0); flex-shrink: 0; }
+.char-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; border: 1px solid var(--surface2); }
+.char-page .sc-meta { margin-left: auto; }
+.char-av-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.char-av-row .char-av-expr { flex: 0 0 120px; }
+.char-av-row .char-av-img { flex: 1; }
+.char-av-thumb { width: 32px; height: 32px; object-fit: cover; border-radius: var(--r-sm); background: var(--surface0); }
+/* V4：分层立绘（部位 → 素材），与表情行同款布局 */
+.char-layer-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.char-layer-row .char-layer-part { flex: 0 0 120px; }
+.char-layer-row .char-layer-img { flex: 1; }
+
+/* E4：入门任务进度（可折叠、自动勾选、不弹窗） */
+.fp-task-head { display: flex; align-items: center; gap: 6px; padding: 6px 10px; font-size: 11.5px; color: var(--subtext0); cursor: pointer; user-select: none; border-top: 1px solid var(--surface0); }
+@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.fp-task-head:hover { color: var(--text); }}}}
+.fp-task-count { margin-left: auto; opacity: .7; font-size: 10.5px; }
+.fp-task { padding: 2px 10px 8px; font-size: 11.5px; color: var(--subtext0); overflow: auto; }
+.fp-task.hidden { display: none; }
+.fp-task-item { display: flex; gap: 6px; padding: 2px 0; }
+.fp-task-item.done { color: var(--green); }
+.fp-task-mark { width: 12px; text-align: center; }
+
+/* ===== 输入框统一（修复裸 input 的默认白框，2026-11-01） ===== */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]) {
+  height: 28px; padding: 0 10px; border-radius: var(--r-md);
+  background: var(--input-bg); border: 1px solid var(--surface0); color: var(--text);
+  font-size: 12.5px; font-family: inherit; min-width: 0;
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):focus {
+  outline: none; border-color: var(--blue-ink); box-shadow: 0 0 0 1px rgba(77, 170, 252, .35);
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"])::placeholder { color: var(--surface2); }
+input[type="color"] {
+  width: 40px; height: 26px; padding: 2px; background: transparent;
+  border: 1px solid var(--surface0); border-radius: var(--r-md); cursor: pointer;
+}
+/* 角色库：＋ 新角色 卡片 */
+.char-add-tile {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  margin: 8px 2px 2px; padding: 9px 10px;
+  border: 1px dashed var(--surface1); border-radius: var(--r-md);
+  color: var(--subtext0); font-size: 12.5px; cursor: pointer;
+  transition: border-color 120ms ease, color 120ms ease, background 120ms ease;
+}
+@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.char-add-tile:hover { border-color: var(--blue-ink); color: var(--text); background: rgba(77,170,252,.08); }}}}
+
+/* ===== 场景视图：视频/纯画面 ===== */
+.sc-badge { display: inline-block; margin-left: 6px; font-size: 10px; color: var(--subtext0); border: 1px solid var(--surface1); border-radius: var(--r-pill); padding: 0 6px; vertical-align: 1px; }
+.sc-badge.video { color: var(--blue-ink); border-color: var(--blue-ink); }
+/* 分支点 / 跳转目标：让一列卡片能看出故事形状，而不是一堆同名条目 */
+.sc-badge.branch { color: var(--blue-ink); border-color: var(--blue-ink); background: rgba(14,99,156,.12); }
+.sc-badge.edge { color: var(--subtext0); border-color: var(--surface1); }
+.sf-stage-video { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.35); }
+.sf-video-play { height: 34px; padding: 0 16px; border-radius: var(--r-pill); background: var(--blue); color: #0b0b0b; border: none; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.sf-stage-video-el { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+
+/* 场景视图：缩放/层级控件 + 筛选下拉 */
+.sf-scale, .sf-z { flex: 0 0 64px; }
+#sceneFilter { height: 26px; padding: 0 6px; font-size: 12px; }
+
+/* 场景：真实渲染按钮 / 角色素材卡 */
+.sf-real-btn { position: absolute; top: 8px; right: 8px; z-index: 5; height: 26px; padding: 0 10px; border-radius: var(--r-pill); border: 1px solid var(--surface1); background: rgba(20,20,20,.75); color: var(--text); font-size: 11.5px; cursor: pointer; }
+@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.sf-real-btn:hover { border-color: var(--blue-ink); }}}}
+.sf-real-btn:disabled { opacity: .6; cursor: default; }
+.char-asset-card { cursor: pointer; }
+.char-asset-meta { font-size: 10.5px; color: var(--subtext0); }
+.char-asset-bar { display: flex; gap: 6px; margin-top: 8px; width: 100%; }
+
+.sf-real-shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; z-index: 2; }
+
+.sf-real-btn { z-index: 9; pointer-events: auto; }
+
+/* ===== P4 窄窗口纵向堆叠：编辑区 / 预览各留最小可用高度，避免被压成一条缝 ===== */
+@media (max-width: 900px) {
+  /* 活动栏改横向：否则纵向堆叠时它会按内容高度占掉近半屏，把文件区和编辑区一起往下挤 */
+  .activity-bar {
+    flex-direction: row;
+    width: auto;
+    height: 46px;
+    padding: 3px 6px;
+    gap: 4px;
+    border-right: none;
+    border-bottom: 1px solid var(--surface0);
+  }
+  .act-btn { width: 36px; height: 36px; }
+  .left-pane { flex: 0 0 auto; min-height: 380px; max-height: 70vh; }
+  .right-pane { flex: 0 0 auto; min-height: 300px; max-width: none; }
+  /* 窄窗口顶栏收紧：隐藏品牌与快捷键提示，搜索框可缩，避免整页横向滚动 */
+  .menubar .mb-brand, .menubar .mb-search .mb-kbd { display: none; }
+  .menubar .mb-search { min-width: 120px; flex: 1 1 120px; margin-left: 8px; }
+}
+
+/* P53：对话框皮肤——预览画布上的拖拽热区 + 预设库（深色底、蓝色主色） */
+.uid-stage { position: relative; width: 100%; display: none; }
+.uid-stage.on { display: block; }
+.uid-stage img { width: 100%; height: auto; display: block; cursor: zoom-in; border-radius: var(--r-md); }
+.uid-drag-body { position: absolute; display: none; cursor: move; border-radius: 4px; outline: 1px dashed rgba(137, 180, 250, 0.55); }
+.uid-stage.on .uid-drag-body { display: block; }
+@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.uid-drag-body:hover { outline-color: var(--blue-ink); background: rgba(137, 180, 250, 0.10); }}}}
+.uid-drag-body.dragging, .uid-drag-edge.dragging { outline: 1px solid var(--blue); background: rgba(137, 180, 250, 0.16); }
+.uid-drag-edge { position: absolute; left: 0; right: 0; height: 12px; display: none; cursor: ns-resize; }
+.uid-stage.on .uid-drag-edge { display: block; }
+.uid-drag-edge::before { content: ""; position: absolute; left: 50%; top: 3px; width: 46px; height: 4px; transform: translateX(-50%); border-radius: 2px; background: var(--blue); opacity: 0.85; }
+.uid-drag-edge-v { position: absolute; width: 12px; display: none; cursor: ew-resize; }
+.uid-stage.on .uid-drag-edge-v { display: block; }
+.uid-drag-edge-v::before { content: ""; position: absolute; left: 3px; top: 50%; width: 4px; height: 46px; transform: translateY(-50%); border-radius: 2px; background: var(--blue); opacity: 0.85; }
+.uid-drag-edge-v.dragging { outline: 1px solid var(--blue); background: rgba(137, 180, 250, 0.16); }
+.uid-presets { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: 8px 0 10px; }
+.uid-preset { padding: 5px 10px; border-radius: var(--r-sm); border: 1px solid var(--surface0); background: var(--mantle); color: var(--text); font-size: 12px; cursor: pointer; }
+@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.uid-preset:hover { border-color: var(--blue-ink); color: var(--blue-ink); }}}}
+.uid-preset.active { border-color: var(--blue-ink); background: rgba(137, 180, 250, 0.14); color: var(--blue-ink); }
+
+/* ---- P57：UI 设计区放大成「画布 + 属性」两栏（要能像 PPT 那样拖，就不能给 360px） ---- */
+#uiDesignModal .modal { width: min(1180px, calc(100vw - 40px)); }
+.ui-design-body { flex-wrap: wrap; }
+.ui-design-preview { flex: 1 1 340px; min-width: 340px; order: -1; }  /* 画布永远排最上：窄容器里一打开就看见 */
+.ui-design-preview .preview-img-wrap { min-height: 300px; }
+@media (max-width: 1100px) {
+  .ui-design-preview { min-width: 0; }
+ .ui-design-preview .preview-img-wrap { min-height: 220px; }
+}
+
+
+/* ===== P293：桌面端「已保存 23:51」窄条压字 =====
+   这条是 position:fixed 挂在屏幕底部中间的，桌面状态栏左下角本来就写着「✓ 已保存」，
+   于是它只是重复一遍，却正好压在台词卡/舞台说明上（实测 1024 与 1280 都压到字）。
+   桌面端只在它真能点的时候才露：草稿/存失败/别处有未恢复草稿。 */
+html:not(.m-shell) #mDraftBar[data-state="saved"]:not([data-orphan]) { display: none !important; }

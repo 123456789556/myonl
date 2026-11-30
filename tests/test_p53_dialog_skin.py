@@ -21,6 +21,7 @@ from engine import dialog_skin as S  # noqa: E402
 from engine import editor as E  # noqa: E402
 from engine.config import DEFAULTS, Config  # noqa: E402
 from engine.renderer import Renderer  # noqa: E402
+from tests._editor_css import editor_css_text  # noqa: E402
 
 pytestmark = [pytest.mark.unit]
 
@@ -393,7 +394,7 @@ def test_ui_design_get_返回皮肤键(tmp_path):
 def test_前端皮肤分页与预设库接线():
     html = open(os.path.join(_ROOT, "editor", "index.html"), encoding="utf-8").read()
     js = open(os.path.join(_ROOT, "editor", "editor_uidesign.js"), encoding="utf-8").read()
-    css = open(os.path.join(_ROOT, "editor", "editor.css"), encoding="utf-8").read()
+    css = editor_css_text()
     # 入口 HTML 只留挂载点（皮肤控件与画布结构由 JS 注入，守住入口行数门禁）
     for token in ('id="uidPanelSkin"', 'id="uidExport"', 'id="uidPreviewHint"'):
         assert token in html, f"index.html 缺 {token}"

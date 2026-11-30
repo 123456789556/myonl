@@ -311,6 +311,7 @@ def test_frontend_a1_a2_hooks():
     root = os.path.dirname(os.path.dirname(os.path.abspath(editor_mod.__file__)))
     html = open(os.path.join(root, "editor", "index.html"), encoding="utf-8").read()
     html += "\n" + open(os.path.join(root, "editor", "editor_main.js"), encoding="utf-8").read()
+    html += "\n" + open(os.path.join(root, "editor", "editor_inspector.js"), encoding="utf-8").read()
     pro = open(os.path.join(root, "editor", "editor_pro.js"), encoding="utf-8").read()
     # A1：检查器候选联想（datalist + 素材库缓存）
     assert "candidateField" in html and "datalist" in html and "charIdList" in html
@@ -1171,8 +1172,28 @@ def test_editor_css_抽离冒烟(server):
     assert status == 200
     assert "text/css" in resp.getheader("Content-Type")
     css = raw.decode("utf-8")
-    assert ":root" in css and "--blue:" in css  # 颜色变量化
-    assert "--r-md:" in css and "--sp-3:" in css  # 圆角/间距变量化
+    # P352：根样式拆到组件层，入口只留 @import；变量在 00-tokens.css。
+    assert '@import url("/css/00-tokens.css?v=p352")' in css
+    status, resp, raw = _get(port, "/css/00-tokens.css")
+    assert status == 200
+    assert "text/css" in resp.getheader("Content-Type")
+    tokens = raw.decode("utf-8")
+    assert ":root" in tokens and "--blue:" in tokens  # 颜色变量化
+    assert "--r-md:" in tokens and "--sp-3:" in tokens  # 圆角/间距变量化
+
+    # P352：卡片视图独立脚本必须能单独取到
+    status, resp, raw = _get(port, "/editor_card_view.js")
+    assert status == 200
+    assert "javascript" in resp.getheader("Content-Type")
+    assert "MyonlEditorCardView" in raw.decode("utf-8")
+
+    # P352：检查器 / 编辑器状态拆出的脚本同样要能单独取到
+    for path, marker in (("/editor_inspector.js", "MyonlEditorInspector"),
+                         ("/editor_editor_state.js", "MyonlEditorState")):
+        status, resp, raw = _get(port, path)
+        assert status == 200
+        assert "javascript" in resp.getheader("Content-Type")
+        assert marker in raw.decode("utf-8")
 
 
 # Trae 化批 3：T1 动作条三态 / T3 欢迎卡 / T4 预览锚点 / T5 查找替换 / T6 当前行 / T7 右栏标签 / T8 状态栏

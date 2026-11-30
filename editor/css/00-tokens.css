@@ -1,0 +1,105 @@
+/* MYONL 编辑器样式（迭代-01 任务5：自 index.html 内联 <style> 抽离）
+   变量分层：色板（Catppuccin Mocha）/ 圆角 / 间距刻度集中在 :root，换肤只改此处。
+   注意：游戏内 UI 的三套主题是 config.json 的 theme/colors（P46），与本文件编辑器外观相互独立。 */
+
+:root {
+  /* ---- 安全区（挖孔/状态栏/手势条）----
+     viewport-fit=cover 已开，env() 才不是 0。包成变量是为了能手测：
+     把 --safe-top 临时改成 40px 就能在桌面上看到「顶部安全带里什么都没放」。
+     浏览器里没有挖孔时这三个值都是 0，不会平白多留白。 */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  /* ---- 色板：两套，只两套（P261）----
+     深色 = 终端感：近黑中性底、硬边、薄描边；浅色 = 纸感（见文件末尾 light 块）。
+     两套的 --blue 都是 #0e639c（P296：不再用亮蓝 #4f8cff），文字色另给 --blue-ink 一档：
+     #0e639c 当填充没问题（白字 6.40:1），但当字用落在深底 #10141a 只有 2.89:1、落在纸底 #f5ecd9 是 5.45:1；
+     原来这里有 Catppuccin、#1f1f1f、var(--blue-ink) 三套互相覆盖 —— 那才是「两套审美打架」的源头。 */
+  --base: #10141a;      /* 主背景 */
+  --mantle: #0a0d12;    /* 面板背景 */
+  --crust: #06080b;     /* 最深背景（菜单栏/状态栏/卡片底） */
+  --surface0: #232a33;  /* 边框/分隔/次按钮 */
+  --surface1: #313a45;  /* 悬停/滚动条/输入框边 */
+  --surface2: #5c6572;  /* 弱提示文字 */
+  --overlay0: #7c8592;  /* 占位/图标灰 */
+  --subtext0: #9da5b0;  /* 徽标兜底 */
+  --subtext1: #c7ced7;  /* 次级文字 */
+  --text: #e9edf2;      /* 正文 */
+  --blue: #0e639c;      /* 主强调填充（按钮底/进度/选中底）；白字 6.40:1 */
+  --blue-ink: #3794d8;  /* 深色底上当前景字（5.62:1）；别拿 --blue 当字用，2.89 看不清 */
+  --lavender: #4da3e6;  /* 悬停/焦点描边（6.77:1） */
+  --green: #3ed07d;     /* 成功 */
+  --red: #ff6b6b;       /* 错误/危险 */
+  --yellow: #e3c66b;    /* 警告/脏标记 */
+  --peach: #d9a05b;
+  --mauve: #b79bff;
+  --pink: #ef9fc0;
+  --teal: #3fb8ab;
+  --sky: #6cb6ff;
+
+  /* ---- 圆角 ---- */
+  --r-xs: 2px;
+  --r-sm: 3px;
+  --r-md: 4px;
+  --r-lg: 4px;
+  --r-xl: 4px;
+  --r-pill: 4px;   /* P261：胶囊取消。真圆（勾选点、头像）各自写 50% */
+
+  /* ---- 间距刻度（gap 与单值 padding/margin 用；复合布局值保持字面量） ---- */
+  --sp-1: 4px;
+  --sp-2: 6px;
+  --sp-3: 8px;
+  --sp-4: 12px;
+  --sp-5: 16px;
+  --sp-6: 24px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; font-family: "Microsoft YaHei", "微软雅黑", sans-serif; background: var(--base); color: var(--text); }
+body { display: flex; flex-direction: column; overflow: hidden; }
+
+/* P44-D：现代简约细滚动条（Steam 风格）——6px 轨道透明、圆角滑块、悬停提亮 */
+* { scrollbar-width: thin; scrollbar-color: var(--surface1) transparent; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--surface1); border-radius: var(--r-pill);
+  border: 1px solid transparent; background-clip: content-box;
+}
+@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){::-webkit-scrollbar-thumb:hover { background: var(--overlay0); }}}}
+::-webkit-scrollbar-corner { background: transparent; }
+
+/* 顶栏 */
+.topbar {
+  height: 48px; background: var(--mantle); border-bottom: 1px solid var(--surface0);
+  display: flex; align-items: center; padding: 0 16px; gap: var(--sp-4); flex-shrink: 0;
+}
+/* 标签页栏（VSCode/Trae 式：贴在编辑区顶部，标签从活动栏/侧边栏右侧开始） */
+.editor-tabs { display: flex; align-items: center; background: var(--mantle); padding: 0 4px; height: 32px; border-bottom: 1px solid var(--crust); flex-shrink: 0; overflow-x: auto; }
+.editor-tab { display: inline-flex; align-items: center; gap: var(--sp-2); background: var(--mantle); color: var(--subtext1); font-size: 13px; padding: 0 14px; height: 32px; border-right: 1px solid var(--crust); border-top: 2px solid transparent; cursor: pointer; user-select: none; white-space: nowrap; }
+@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.editor-tab:hover { background: var(--surface0); }}}}
+.editor-tab.active { background: var(--base); border-top: 2px solid var(--blue); color: var(--text); }
+/* P211：这里原来写死 #ffffff（照着深色主题写的），浅色主题下 --base 是 #ffffff →
+   白底白字，当前文件的标签名整个看不见（实测 fg/bg 都是 255,255,255）。改成跟主题走。 */
+.editor-tab.active .tab-name { color: var(--text); font-weight: 600; }
+.editor-tab.tab-empty { color: var(--surface2); font-style: italic; cursor: default; }
+@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.editor-tab.tab-empty:hover { background: var(--mantle); }}}}
+.editor-tab .tab-name { color: var(--text); }
+.editor-tab .tab-dirty { width: 6px; height: 6px; border-radius: 50%; background: transparent; display: inline-block; }
+.editor-tab.dirty .tab-dirty { background: var(--sky); }
+.editor-tab .tab-close { color: var(--subtext1); font-size: 11px; padding: 0 2px; border-radius: var(--r-xs); }
+@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.editor-tab .tab-close:hover { background: var(--surface1); color: var(--red); }}}}
+.editor-tab.tab-plus { color: var(--subtext1); background: transparent; border-top: 1px solid transparent; }
+@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.editor-tab.tab-plus:hover { background: var(--surface0); color: var(--text); }}}}
+.spacer { flex: 1; }
+/* P42：语法状态移入底部状态栏（VS Code 式），配色沿用 ok/err */
+.statusbar .status { font-size: 12px; }
+.statusbar .status.ok { color: var(--green); }
+.statusbar .status.err { color: var(--red); }
+button {
+  background: var(--blue); color: var(--base); border: none; padding: 7px 16px;
+  border-radius: var(--r-md); cursor: pointer; font-size: 13px; font-weight: bold;
+}
+@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){button:hover { background: var(--lavender); }}}}
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+

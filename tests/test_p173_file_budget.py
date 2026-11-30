@@ -38,7 +38,10 @@ ROOT = Path(__file__).resolve().parents[1]
 # 不许做的：为了让自己这次的提交变绿，把上限一把抬高几十行。那这条测试就白设了。
 FILE_BUDGET: dict[str, int] = {
     "editor/files_store.js": 449,   # P330 多剧本数据层 + 手机「剧本文件」页：新建/切换/重命名/删除、@include 接入/取消接入与展开、整部作品展开并带来源行号。P331 rootTextMap +25 行，449 行。
-    "editor/editor_main.js": 3464,   # P184b 素材列表改用缩略图 +2
+    "editor/editor_main.js": 2350,   # P352：卡片视图 + 检查器/补全 + 撤销/面包屑/行号拆出，3464→2350；主脚本只留装配与其余编辑器逻辑
+    "editor/editor_card_view.js": 522,  # P352：卡片视图工厂，新文件；依赖由 editor_main.js 显式传入，卡片状态仍留在工厂内
+    "editor/editor_inspector.js": 498,  # P352：属性检查器 + 自动补全；只碰源码行与表单字段
+    "editor/editor_editor_state.js": 195,  # P352：撤销栈 + 面包屑 + 行号
 
     "editor/editor_pro.js": 2184,    # P331 +14：桌面整部作品检查/预览读根剧本，并在整部预览时不跟随章节光标行
     "editor/editor_uidesign.js": 1520,
@@ -58,8 +61,19 @@ FILE_BUDGET: dict[str, int] = {
     "editor/mobile/ui_polish.js": 548,   # P188 主链路收口 + P189 结构两层（模式槽/预览浮条/空态合成/外观入口）+ P190 场景页时序兜底（场景列表重扫 + 空态恢复 + 空舞台占位 + 重扫不弹 toast）；P194 移进 mobile/，路径随搬迁改
     "editor/ui-fix.css": 345,   # P348 手机弹窗键盘避让 +4；P279 素材区块改一行一项、角色主行/副行收口，结构改造未涨行（341→341）；P277 空轨道收掉 + 分界线 +7（330→337）；   # P276 空态预览整块砍掉 -8（占位块/灰字/比例三行一起删，336→328）；     # P274 底板条样式 +9（.sf-base / .sf-base-cell / 44 高 select，327→336）；P186 手机外壳 + P188 主链路样式 + P189 结构两层（浮条/场景 order/外观预览置顶）+ P190 空舞台占位（宽度显式给，否则 padding 撑高的舞台会塌成 0），新文件；P268 空舞台改成跟真舞台同比例（+3 行：height:0/min-height:0/padding-bottom 一行落点 + 两行注释）
     "editor/perf.css": 21,        # P273 演出面板样式（新文件，不收进 3471 的 editor.css）
-    "editor/editor.css": 1824,   # P293 再 +22：页头（.cp-head）不许把说明压成竖排、预览栏 ≤1320 收窄到 360、素材面板同宽、后续流程条改换行、桌面端「已保存」窄条只在乎它能点的时候才露（它原来浮在台词卡上压字）；P292 窄桌面（≤1100）场景列表与表单改上下排，救回被挤成 45px 的表单（+8，1794→1802）；P286 按职责切成两段：本文件只留 变量/基础/桌面壳与面板；移动端与 h5 适配整段搬到 editor/mobile.css（两文件合计 3512，与原 3475 的 editor.css 预算同一口径，拆不许拿来涨总量）
-    "editor/mobile.css": 1715,   # P299 +19：素材浮层遮罩改透明度过渡（关的时候不再硬切）+ 底部浮层进场 keyframes + 滚动容器 overscroll-behavior:contain 一列（1693→1708）；P293 +8：手机壳里设置页 / UI 设计页顶部的「空安全带」并进页头（原来是一条空底色 + 一条页头两道缝）；P286 从 editor.css 切出来的移动端 / h5 / 横屏适配段（含 P290 hover 守卫与 P290 删掉的 1 个重复 }）；涨它就等于涨整份根样式
+    "editor/editor.css": 8,   # P352：根样式拆成 6 个组件（css/00-tokens…50-scene），入口只剩 1 行说明 + 6 行 @import；规则总数不变
+    "editor/mobile.css": 7,   # P352：移动端根样式拆成 5 个组件（css/mobile/00-shell…40-scene），入口只剩 1 行说明 + 5 行 @import
+    "editor/css/00-tokens.css": 105,
+    "editor/css/10-workbench.css": 234,
+    "editor/css/20-panels.css": 298,
+    "editor/css/30-shell.css": 335,
+    "editor/css/40-pro.css": 582,
+    "editor/css/50-scene.css": 270,
+    "editor/css/mobile/00-shell.css": 318,
+    "editor/css/mobile/10-editor.css": 278,
+    "editor/css/mobile/20-home.css": 406,
+    "editor/css/mobile/30-export.css": 335,
+    "editor/css/mobile/40-scene.css": 378,
     "engine/editor.py": 1858,    # P351：预览/检查/补全与工程生命周期按路由拆到 editor_preview_api.py / project_api.py，2282→1858；P349：素材 API 切到 editor_asset_api.py、发行出口切到 editor_release_api.py，3148→2282；P330 +1：/files_store.js 路由。P324 小游戏「测试这一条」：/minigame/ 前缀路由 + _serve_minigame_file（+1，3143→3144）；P298 GET/POST /api/minigames 两条路由 + _get_minigames/_set_minigames（只碰 minigames 键，+30，3097→3127）；P288 _probe_dir_writable 运行时真写探测 + /api/config 增 storage_mode/writable/fallback_reason（+30，3067→3097）；P290 把复制/改名/选目录三个处理体抬到 engine/project_api.py（3078 实测，cap 未涨）；P285 加 /editor_scene_stage.js 路由与 _serve_scene_stage_js（+4，3063→3067）；P199a 加 /editor_lint.js /editor_find.js /i18n.js 三条路由与 serve 方法（+15，3043→3058）
     "engine/editor_asset_api.py": 398,  # P349 素材清单/读取/导入/网址抓取，新文件
     "engine/editor_release_api.py": 560,  # P349 可迁移包/单文件/APK/打包任务，新文件

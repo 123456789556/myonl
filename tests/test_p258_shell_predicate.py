@@ -34,7 +34,11 @@ STRIP_CHARS = set(" \t\r\n\"'+\\")
 
 # 冻结计数：= 记账当天的实际处数。只许降，涨了要先想清楚为什么。
 EXPECT = {
-    "editor/mobile.css": 27,   # P286 拆文件：这 27 处随移动端段一起从 editor.css 搬来，总数不变
+    "editor/css/mobile/00-shell.css": 2,
+    "editor/css/mobile/10-editor.css": 11,
+    "editor/css/mobile/20-home.css": 4,
+    "editor/css/mobile/30-export.css": 5,
+    "editor/css/mobile/40-scene.css": 5,
     "editor/editor_main.js": 3,
     "editor/editor_shell.js": 1,
     "editor/index.html": 1,
@@ -49,7 +53,11 @@ EXPECT_TOTAL = 39
 # 允许「提到 860 但不是整串」的文件白名单（都是有意只取半条的局部判断）。
 # 有新文件出现在这里 = 有人又手打了一份断点，先问清楚再决定是合并还是登记。
 LOOSE_OK = {
-    "editor/mobile.css",   # P286 拆文件后，原来 editor.css 里那批局部判断跟着搬到这里
+    "editor/css/mobile/00-shell.css",   # P352：P286 那批局部判断随移动端段拆到 5 个组件
+    "editor/css/mobile/10-editor.css",
+    "editor/css/mobile/20-home.css",
+    "editor/css/mobile/30-export.css",
+    "editor/css/mobile/40-scene.css",
     "editor/editor_main.js",
     "editor/editor_find.js",
     "editor/editor_shell.js",

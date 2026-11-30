@@ -9,12 +9,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from tests._editor_css import editor_css_text
+
 import pytest
 
 pytestmark = [pytest.mark.unit]
 
 ROOT = Path(__file__).resolve().parents[1]
-CSS = (ROOT / "editor" / "mobile.css").read_text(encoding="utf-8")
+CSS = editor_css_text()
 
 
 def _block(selector: str) -> str:

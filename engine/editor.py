@@ -542,6 +542,8 @@ class _EditorHandler(AssetApiMixin, ReleaseApiMixin, PreviewApiMixin, AssetShare
         ("GET", "/ui-fix.css"): "_serve_editor_css", ("GET", "/mobile.css"): "_serve_editor_css", ("GET", "/mobile/home.css"): "_serve_editor_css", ("GET", "/mobile/ui-layout.css"): "_serve_editor_css", ("GET", "/perf.css"): "_serve_editor_css", ("GET", "/ui_layout.js"): "_serve_js",  # P346 补 perf.css 路由（演出参数表单样式此前 404）
         ("GET", "/editor_characters.js"): "_serve_characters_js",
         ("GET", "/editor_main.js"): "_serve_main_js",
+        # P352：卡片视图从主脚本拆出的独立文件
+        ("GET", "/editor_card_view.js"): "_serve_js", ("GET", "/editor_inspector.js"): "_serve_js", ("GET", "/editor_editor_state.js"): "_serve_js",
         # P309/P310：素材面板扩展（封面角标 / 换封面 / 其他作品借素材）单独文件
         ("GET", "/editor_assets_ext.js"): "_serve_js",
         ("GET", "/editor_utils.js"): "_serve_utils_js",
@@ -711,6 +713,10 @@ class _EditorHandler(AssetApiMixin, ReleaseApiMixin, PreviewApiMixin, AssetShare
 
     def do_GET(self) -> None:
         parsed = urlparse(self.path)
+        # P352：根样式拆成组件后，浏览器按 @import 取 /css/…；只放行 css 目录，避免变成任意文件出口。
+        if parsed.path.startswith("/css/"):
+            self._serve_editor_css(parsed)
+            return
         if parsed.path.startswith("/api/asset/"):
             self._get_asset(parsed.path)
             return
@@ -810,8 +816,10 @@ class _EditorHandler(AssetApiMixin, ReleaseApiMixin, PreviewApiMixin, AssetShare
         self._serve_editor_file("index.html", "text/html; charset=utf-8")
     def _serve_editor_css(self, parsed=None) -> None:
         name = parsed.path.lstrip("/") if parsed is not None and parsed.path else "editor.css"
-        self._serve_editor_file(name if name.endswith(".css") else "editor.css",
-                                "text/css; charset=utf-8")
+        if name.endswith(".css") and ".." not in name:
+            self._serve_editor_file(name, "text/css; charset=utf-8")
+            return
+        self._send_json(404, {"error": "不存在的样式"})
 
     def _serve_js(self, parsed=None) -> None:
         self._serve_editor_file(parsed.path.lstrip("/") if parsed else "editor_strip.js", "application/javascript; charset=utf-8")  # None 时不碰 .path

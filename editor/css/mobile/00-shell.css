@@ -1,0 +1,318 @@
+/* ---- P58：窄屏（手机竖屏）下把 UI 设计页铺满整屏，画布才有地方放 ----
+   编辑区三栏在 390px 宽下每栏只剩 ~100px，预览列被压成一条缝，
+   手柄再大也没法抓。这里让「中心页面」在窄屏直接全屏覆盖。 */
+.ui-design-preview .preview-img-wrap { flex-direction: column; align-items: stretch; justify-content: flex-start; }
+.uid-stage-scroll { flex: 1 1 auto; width: 100%; }
+@media (max-width: 860px), (max-height: 520px), (pointer: coarse) and (hover: none) and (max-width: 1400px) {
+  .center-page { position: fixed !important; left: 0; right: 0; top: 0 !important; bottom: 0;
+    width: 100vw; height: 100dvh; z-index: 70; border-radius: 0; }
+  .center-page .cp-body { height: calc(100dvh - 44px - var(--safe-top)); overflow: auto; }
+  #uiDesignModal .modal, .center-page .modal { width: 100vw !important; max-width: 100vw !important;
+    height: 100%; max-height: none; border-radius: 0; }
+  .ui-design-body { display: block; }
+  .ui-design-form { width: 100%; }
+  .ui-design-preview { width: 100%; margin: 0 0 10px; }
+  .uid-stage-scroll { max-height: 46dvh; }
+ .uid-zoom-hint { display: none; }
+  .uid-zoom-btn { height: 34px; min-width: 40px; font-size: 14px; }
+}
+
+/* ---- P59：手机主界面（侧栏 / 预览变抽屉，编辑区铺满） ----
+   三栏在 390px 宽下每栏只剩 100px，写不了剧本。窄屏只留编辑区，
+   侧栏从左滑出、预览从下滑出，点遮罩或 Esc 关掉。 */
+.mobile-mask { display: none; }
+
+@media (max-width: 860px), (max-height: 520px), (pointer: coarse) and (hover: none) and (max-width: 1400px) {
+  /* 手机上编辑器不该有横向滚动：任何藏到屏外的面板都会把 layout 宽度撑大，
+     连带 fixed 的遮罩/抽屉一起错位（实测 390 被撑到 651）。 */
+  html, body { overflow-x: hidden; max-width: 100vw; }
+  .splitter { display: none !important; }
+  /* 素材晾衣绳是 hover 触发的悬停面板，触屏上会误展开并压住编辑区；手机改用 🗂 抽屉 */
+  .clothesline, .cl-trigger { display: none !important; }
+  /* 底部悬浮按钮会盖住最后几行，编辑区留出让位高度（按钮 52 + 状态栏 30 + 间距） */
+  .left-pane { padding-bottom: 96px; }
+  /* 状态栏紧贴编辑区（第几行/有没有错属于正文上下文），五个 tab 才是导航，压屏幕最底 */
+  .statusbar { position: fixed; left: 0; right: 0; bottom: calc(52px + env(safe-area-inset-bottom)); z-index: 83; height: 30px;
+    font-size: 11px; overflow-x: auto; white-space: nowrap; }
+
+  /* ---- 顶部工具条 / 菜单栏：手机上只留图标，文字交给菜单 ---- */
+  .editor-toolbar { gap: 4px; padding: 5px 6px; overflow-x: auto; flex-wrap: nowrap;
+    scrollbar-width: none; }
+  .editor-toolbar::-webkit-scrollbar { display: none; }
+  .editor-toolbar .tb-txt { display: none; }
+  .editor-toolbar .tb-spacer { display: none; }
+  .editor-toolbar .tb-btn { height: 32px; padding: 0 9px; flex: 0 0 auto; }
+  .menubar .mb-acts { display: none; }
+  .menubar .mb-search { width: 34px; min-width: 34px; flex: 0 0 34px; padding: 0 8px; overflow: hidden; }
+  .menubar .mb-search input { width: 0; opacity: 0; pointer-events: none; }
+  .menubar .mb-search.open { width: min(72vw, 300px); min-width: 0; flex: 1 1 auto; }
+  .menubar .mb-search.open input { width: 100%; opacity: 1; pointer-events: auto; }
+  .menubar .mb-search .mb-kbd { display: none; }
+
+  /* 底部 Dock 面板：手机上别占满半屏 */
+  .dock { height: 38dvh !important; max-height: 38dvh; }
+
+  /* ---- 手机键盘快捷条：@ / @choice: / 缩进这些高频输入不能靠手打 ---- */
+  .m-keybar { display: none; }
+  /* 键盘快捷条出现时，浮动按钮让位（状态栏还在，快捷条压在它上面） */
+  .m-keybar.show {
+    display: flex; position: fixed; left: 0; right: 0; bottom: 30px; z-index: 86;
+    gap: 6px; padding: 6px 8px; overflow-x: auto; white-space: nowrap;
+    background: #151a24; border-top: 1px solid #2a3345;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .m-keybar::-webkit-scrollbar { display: none; }
+  .m-kb {
+    flex: 0 0 auto; height: 36px; min-width: 38px; padding: 0 10px; border-radius: 8px;
+    background: #222a38; color: #cfe0ff; border: 1px solid #2f3a4d;
+    font-size: 13px; font-family: "Consolas", "Courier New", monospace; cursor: pointer;
+  }
+  .m-kb:active { filter: brightness(.9); }
+  .m-kb.act { background: #0e639c; border-color: #0e639c; color: #fff;
+    font-family: inherit; }
+  /* 键盘弹起来时，浮动按钮和状态栏让位，别跟快捷条叠 */
+  body.m-kb-open .statusbar { display: none; }
+  .left-pane { width: 100%; min-width: 0; border-right: none; flex: 1 1 auto; min-height: 0; max-height: none; }
+  .right-pane {
+    position: fixed; left: 0; right: 0; bottom: 0; width: 100vw; max-width: 100vw;
+    height: 62dvh; z-index: 78; border-left: none; border-top: 1px solid var(--surface0);
+    transform: translateY(118%); transition: transform .18s ease;
+    box-shadow: none;
+  }
+  .main.mobile-preview-open .right-pane { transform: none; }
+  .file-pane {
+    position: fixed; left: 46px; top: 0; bottom: 0; width: min(80vw, 330px) !important;
+    max-width: 330px; max-height: none !important; z-index: 80; transform: translateX(-110%);
+    transition: transform .18s ease; border-right: 1px solid var(--surface0);
+    box-shadow: none;
+  }
+  .main.mobile-tree-open .file-pane { transform: none; }
+  /* 素材面板原本靠绝对定位+transform 藏在屏外，会横向撑宽整个页面（实测把 390 撑到 651，
+     所有 fixed 元素跟着错位）。窄屏改成从右侧滑出的抽屉，平时 display:none 不参与布局。 */
+  .asset-pane { display: none !important; }
+  .main.mobile-asset-open .asset-pane {
+    display: flex !important; position: fixed; right: 0; top: 0; bottom: 0;
+    left: auto; width: min(84vw, 340px); max-width: 340px; z-index: 80;
+    transform: none; box-shadow: none;
+    border-left: 1px solid var(--surface0);
+  }
+  .mobile-mask {
+    display: block; position: fixed; inset: 0; background: rgba(0,0,0,.42);
+    z-index: 76; opacity: 0; pointer-events: none; transition: opacity .18s ease;
+  }
+  .mobile-mask.on { opacity: 1; pointer-events: auto; }
+  /* P83：.mobile-dock（emoji 浮圆按钮）已删——底部五个纯文字 tab 早就替代了它 */
+  /* 手机上没有 hover，编辑器顶部工具条横向可滚，别折行 */
+  .top-bar { overflow-x: auto; flex-wrap: nowrap; }
+  .top-bar .top-btn { flex: 0 0 auto; }
+  .editor-tabs { height: 36px; }
+  .status-bar { font-size: 11px; }
+
+  /* ============ P65：手机端分层 ============
+     真机实测：菜单栏 + 两排图标 + 标签页 + 面包屑 + 格式条吃掉 1/3 屏幕才轮到正文，
+     这是把桌面 IDE 硬塞进 390 宽，怎么调都是废物。改成「默认只留一行，要用的才展开」：
+     - 顶栏只留「文件」一个菜单 + 文件名 + ⋯（其余菜单和工具条都收起来）
+     - 底部一条 tab：剧本 / 素材 / 外观 / 预览 / 导出（纯文字，不放 emoji 图标）
+     - 原来右侧 4 个浮圆按钮退役（跟 tab 重复，还挡字） */
+  .editor-toolbar, #richToolbar { display: none !important; }
+  .main.m-tools-open .editor-toolbar { display: flex !important; }
+  .main.m-tools-open #richToolbar { display: flex !important; }
+  /* 最左活动栏（📁🗂️⚙️?）在手机上会把顶栏挤成一排图标：它的功能已由底部 tab 覆盖 */
+  .activity-bar { display: none !important; }
+  /* 手机上顶部只剩「文件」一个菜单：编辑/视图/运行/帮助的功能都在 ⋯ 工具条和 tab 里 */
+  .menubar .menu-item:not([data-menu="file"]) { display: none !important; }
+  .menubar { padding: 0 6px; gap: 2px; }
+  /* 搜索框 / 品牌字 / 面包屑在手机上只占高度，不给信息（工程路径手机上也改不了） */
+  .menubar .mb-search, .menubar .mb-brand, .breadcrumb { display: none !important; }
+  /* 新手引导卡片别压到底部 tab 上（tab 52 + 状态栏 30 + 间距） */
+  .ob-card { bottom: calc(104px + env(safe-area-inset-bottom)) !important;
+    max-height: 46dvh; overflow: auto; }
+
+  .m-tabbar {
+    display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 84;
+    background: var(--mantle); border-top: 1px solid var(--surface0);
+    padding-bottom: env(safe-area-inset-bottom);
+    height: calc(52px + env(safe-area-inset-bottom));
+  }
+  .m-tab {
+    flex: 1; display: flex; align-items: center; justify-content: center; height: 100%;
+    background: none; border: none; color: var(--subtext0); font-size: 14px;
+    font-family: inherit; padding: 0; cursor: pointer; position: relative;
+    transition: color .15s ease;
+  }
+  .m-tab.active { color: var(--blue-ink); font-weight: 600; }
+  /* tab 栏和键盘快捷条占位：让正文能滚到最后一行 */
+  .left-pane { padding-bottom: 84px; }
+  .m-keybar.show { bottom: calc(82px + env(safe-area-inset-bottom)); }
+}
+/* ==================== P65：手机端第一层「工作台」 ====================
+   打开就是工程卡片，点一张才进编辑器。豆包手机版那套逻辑：
+   大标题 + 卡片列表 + 底部小字，一屏能看到自己有什么，不用先学 IDE。 */
+/* 首页排版：间距收进 8px 刻度（4 / 8 / 12 / 16 / 24 / 32）。
+   原来是 18 / 16 / 14 / 10 / 6 混着写，看起来"说不上哪儿乱"，就是这个原因。
+   Material 3 的 8dp 网格、Apple HIG 的 8pt 取值都指向同一套数字。 */
+.m-home {
+  position: fixed; inset: 0; z-index: 500; background: var(--base); color: var(--text);
+  padding: calc(24px + env(safe-area-inset-top)) 16px 16px; overflow-y: auto;
+  display: flex; flex-direction: column;
+}
+.m-home-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+.m-home-title { font-size: 24px; font-weight: 500; letter-spacing: .2px; }
+.m-home-gear {
+  width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--surface0);
+  background: var(--mantle); color: var(--subtext1); display: flex; align-items: center;
+  justify-content: center; padding: 0; cursor: pointer;
+}
+.m-home-gear:active { opacity: .72; }
+.m-home-list { flex: 1 1 auto; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+/* P304 下拉刷新提示：一行小字，不铺底、不描边。只在拉的时候浮出来，平时完全不吃位置。 */
+.m-pull-hint {
+  position: absolute; left: 0; right: 0; top: 0; height: 22px; line-height: 22px;
+  text-align: center; font-size: 12px; color: var(--subtext0);
+  opacity: 0; pointer-events: none; transform: translateY(-26px);
+  transition: opacity .16s ease; will-change: transform;
+}
+.m-home-card {
+  display: flex; flex-direction: column; gap: 8px; line-height: 1.45; width: 100%; text-align: left;
+  background: var(--mantle); border: 1px solid var(--surface0); border-radius: 8px;
+  padding: 18px; margin-bottom: 0; color: var(--text); position: relative;
+  font-family: inherit; cursor: pointer;
+}
+.m-home-card:active { transform: scale(.995); }
+.m-card-name { display: block; font-size: 16px; font-weight: 500; line-height: 1.4; }
+.m-card-meta { display: block; font-size: 12px; color: var(--subtext0); line-height: 1.5; }
+.m-card-go { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); color: var(--overlay0); font-size: 18px; }
+/* P297：新建那一格是"空位"，不是主动作 —— 描边走中性灰，蓝只留给每屏真正的那个动作 */
+.m-home-new { border-style: dashed; border-color: var(--surface1); }
+.m-home-new .m-card-name { color: var(--blue-ink); }
+.m-home-new .m-card-meta { color: var(--subtext0); }
+.m-home-card.busy { opacity: .55; }
+.m-home-foot { text-align: center; font-size: 11px; color: var(--overlay0); padding: 12px 0 8px; }
+.m-home-err { padding: 8px 0; color: var(--red); font-size: 13px; }
+.m-home-toast {
+  position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%);
+  background: rgba(0,0,0,.82); color: #fff; font-size: 13px; padding: 8px 14px;
+  border-radius: 8px; z-index: 600;
+}
+
+/* 底部导航：四个都是真动作（作品/新建/导入/设置），不留点了没反应的哑按钮。
+   放在拇指够得到的高度，正文给它让出 64px，否则最后一行永远被压住。 */
+.m-home-nav {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 505;
+  display: flex; align-items: stretch;
+  height: calc(58px + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--mantle);
+  border-top: 1px solid var(--surface0);
+  backdrop-filter: blur(12px);
+}
+.m-nav-item {
+  flex: 1; border: 0; background: transparent; color: var(--subtext0);
+  font-family: inherit; font-size: 12px; font-weight: 500; letter-spacing: .3px;
+  display: flex; flex-direction: column; gap: 3px; align-items: center; justify-content: center;
+  position: relative; cursor: pointer;
+  /* P215：上面第 1377 行有条桌面时代的全局 `button { height: 28px; padding: 0 14px }`。
+     它给每个按钮钉了死高，于是底栏这条 align-items:stretch 白写 —— 容器 58px，
+     四个格子实测只有 28px 高，上下各 15px 是点不到的空白。总纲第 4 节的 ≥44px
+     从来没真的成立过（六档尺寸实测 28px）。这里把死高解开，让它撑满整条。 */
+  height: auto; min-height: 44px; padding: 0;
+}
+.m-nav-item.on { color: var(--blue-ink); font-weight: 600; }
+.m-nav-item.on::after {
+  content: ""; position: absolute; left: 50%; bottom: 7px; transform: translateX(-50%);
+  width: 18px; height: 2px; border-radius: 1px; background: var(--blue);
+}
+.m-nav-item:active { background: transparent; opacity: .68; }
+.m-home { padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
+
+/* 横屏：导航仍留在底部。
+   曾经把它转成左侧竖条省高度，实测 64px 的竖条还是压住了「我的作品」标题，
+   而且用户的要求本来就是「屏幕下方有几个可点的」——横过来也别把导航搬走。
+   360 高的屏留 56 给导航，正文还剩 304，够用。 */
+
+/* 设置：底部弹层（手机习惯），不做全屏弹窗 */
+.m-sheet { position: fixed; inset: 0; z-index: 520; }
+.m-sheet-mask { position: absolute; inset: 0; background: rgba(0,0,0,.45); }
+.m-sheet-body {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  background: var(--mantle); border-radius: 14px 14px 0 0;
+  padding: 8px 16px calc(16px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--surface0);
+  box-shadow: none;
+  max-height: 70dvh; overflow-y: auto;
+}
+.m-sheet-grab { width: 36px; height: 4px; border-radius: 2px; background: var(--surface1); margin: 0 auto 12px; }
+.m-sheet-title {
+  font-size: 17px; font-weight: 600; margin-bottom: 8px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+/* 抽屉只有这一个出口：右上「完成」。原来底部那行「作品列表 / 返回」语义不清，删了。 */
+.m-set-done {
+  height: 30px !important; padding: 0 14px !important;
+  background: transparent !important; color: var(--blue-ink) !important;
+  border: 1px solid var(--blue) !important; border-radius: 8px !important;
+  font-size: 13px !important;
+}
+.m-set-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 17px 0; border-bottom: 1px solid var(--surface0); font-size: 14.5px;
+  min-height: 52px;
+}
+.m-seg { display: inline-flex; border: 1px solid var(--surface0); border-radius: 8px; overflow: hidden; }
+/* 触摸目标至少 40 高：原来 6px 上下留白只有 30，手指按不准 */
+.m-seg button {
+  border: none; background: none; color: var(--subtext1); font-size: 13px;
+  padding: 10px 16px; font-family: inherit; cursor: pointer;
+}
+.m-seg button.on { background: var(--blue); color: #fff; }
+.m-set-btn {
+  border: 1px solid var(--surface0); background: var(--base); color: var(--text);
+  border-radius: 8px; padding: 10px 16px; font-size: 13px; font-family: inherit; cursor: pointer;
+}
+.m-set-note { font-size: 12.5px; color: var(--overlay0); line-height: 1.7; padding: 12px 0 0; text-align: center; }
+
+/* 编辑器的全局 button 规则把高度钉成 28px / 蓝底（给工具条用的），
+   工作台的卡片是 button，必须把高度和配色抢回来，否则被压扁成一坨。
+   P215：这里原来写 flex: 1 1 0，等于让每张卡去分列表的剩余高度 —— 屏幕越高卡越胖。
+   实测 390×844 卡高 145px、800×1280 平板卡高 254px，而缩略图固定 88px，
+   多出来的全是空白。home.css 第 43 行的注释本来就写着「有作品时列表不该被 flex 拉满整屏」，
+   是这条把意图顶翻了。改成按内容取高，一屏能多看几个作品。 */
+.m-home-card { height: auto; min-height: 92px; flex: 0 0 auto; background: var(--mantle) !important; color: var(--text); }
+.m-home-gear { height: 40px; background: var(--mantle); color: var(--subtext1); }
+.m-seg button { height: auto; border-radius: 0; }
+.m-set-btn { height: auto; background: var(--base); color: var(--text); }
+
+/* 横屏（844×390 这种）：卡片排两列，一列一张会宽得像横条 */
+@media (min-width: 700px) and (max-height: 520px) {
+  .m-home-title { font-size: 19px; }
+  .m-home-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    align-content: start; }
+  .m-home-card { margin-bottom: 0; }
+  .m-home-foot { padding-top: 12px; }
+}
+
+/* 卡片改成「左缩略图 + 右文字」：纯文字列表看不出这是游戏，加图才像 App */
+.m-home-card { flex-direction: row; align-items: center; gap: 12px; padding: 10px 14px; }
+.m-card-thumb {
+  flex: 0 0 auto; width: 46px; height: 46px; border-radius: 8px;
+  background: var(--surface0) center/cover no-repeat;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--overlay0); font-size: 18px; font-weight: 500;
+  border: 1px solid var(--surface0); overflow: hidden;
+}
+.m-card-thumb.has { border-color: transparent; }
+.m-card-thumb-new { color: var(--subtext1); border: 1px dashed var(--surface1); background: none; }
+.m-card-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.m-card-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m-card-go { position: static; flex: 0 0 auto; margin-left: 4px; }
+
+/* 横屏（844×390）时引导卡别压在正文正中：靠右贴边，左边留着看剧本 */
+@media (min-width: 700px) and (max-height: 520px) {
+  .ob-card {
+    left: auto; right: 14px; bottom: calc(72px + env(safe-area-inset-bottom));
+    transform: none; width: min(400px, 62vw); max-height: 62dvh; overflow-y: auto;
+  }
+  .m-tabbar { height: calc(46px + env(safe-area-inset-bottom)); }
+  .m-tab { font-size: 13px; }
+}
+
