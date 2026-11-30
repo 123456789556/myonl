@@ -47,7 +47,7 @@ datas += [(os.path.join(ROOT, "engine", "templates"), "engine/templates")]
 # P54：手机版播放器（导出手机版要把它拷进产物目录；漏了发行包里就导出失败）
 datas += [
     (os.path.join(ROOT, "web", name), "web")
-    for name in ("myonl-core.js", "myonl-layout.js", "myonl-player.js")
+    for name in ("myonl-expr.js", "myonl-core.js", "myonl-layout.js", "myonl-player.js")
 ]
 datas += collect_data_files("pythonnet")
 datas += collect_data_files("clr_loader")

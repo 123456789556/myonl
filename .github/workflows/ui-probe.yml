@@ -64,7 +64,7 @@ jobs:
         run: |
           python tools/build_editor_single.py
           if ($LASTEXITCODE -ne 0) { throw "build_editor_single.py 失败（exit $LASTEXITCODE）" }
-          Copy-Item web\myonl-core.js, web\myonl-layout.js, web\myonl-player.js dist\web\ -Force
+          Copy-Item web\myonl-expr.js, web\myonl-core.js, web\myonl-layout.js, web\myonl-player.js dist\web\ -Force
           Get-ChildItem dist\web\*.html, dist\web\*.js | Select-Object Name, Length
 
       - name: 起静态服务（dist/web）

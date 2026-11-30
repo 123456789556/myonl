@@ -38,7 +38,8 @@ HOT_FILES: dict[str, int] = {
     "editor/mobile/home.css": 242,
     "editor/mobile/ui_layout.js": 708,   # P302 手机下拉刷新/顶栏一行高后实测 708（P276 记账值 650 已过时，+58）：交互修整，没有新页面；P276 竖横排合一枚「当前方向 ⇄」+7（636→643）；  # P275 撤顶栏缩放三颗 + 空白处点两下回全局 +7（629→636）；P267 竖横排 + 小总览 +45；P265 蓝图式流程图 + 页头并进顶栏 +270（新文件接线面大，故放这里）
     "editor/mobile/editor_dialog.js": 190,  # P348 +33：ARIA 名称、焦点归还、Esc 全局关闭、Tab 焦点环
-    "web/myonl-core.js": 847,   # P357 +208：手机 VM 补上 expr 求值器（变量/数字/字符串/四则/比较/and or not），@set 表达式、@if 表达式条件、选项 available 才不再和 Python 分叉。P335 +10：小游戏自己的存档（按名字存、done 收 save、存档/读档/重开都带上）。P325 +1：小游戏会话多存 args（名字后的参数原样交给 iframe）。P295 注册表允许只写一个入口串（string → {entry,title}，+4，578→582）；P294 变量回传白名单（+51，527→578）；P290 最小沙箱
+    "web/myonl-expr.js": 199,   # P358 新文件：从 core 拆出的安全表达式求值器。core 只留 VM，求值器可单独 node --check / 单独换。
+    "web/myonl-core.js": 670,   # P358 -177：expr 求值器整体搬到 myonl-expr.js，core 只剩 6 行 require/挂载。P357 +208：手机 VM 补上 expr 求值器（变量/数字/字符串/四则/比较/and or not），@set 表达式、@if 表达式条件、选项 available 才不再和 Python 分叉。P335 +10：小游戏自己的存档（按名字存、done 收 save、存档/读档/重开都带上）。P325 +1：小游戏会话多存 args（名字后的参数原样交给 iframe）。P295 注册表允许只写一个入口串（string → {entry,title}，+4，578→582）；P294 变量回传白名单（+51，527→578）；P290 最小沙箱
     "web/myonl-layout.js": 150,
     "editor/editor_characters.js": 409,
     "editor/editor_snapshots.js": 242,
@@ -49,7 +50,7 @@ HOT_FILES: dict[str, int] = {
 # 区总量：允许区内互相搬行，区总不许涨。
 AREA_CAP: dict[str, int] = {
     "editor/mobile": 6261,   # P358 +12：底栏模块等待 +9、44px 命中高 +3，修的是真实误触/无响应。P348 +44：弹窗 ARIA/焦点环/返回键接管/键盘避让/长列表跳过离屏绘制。P341 +17：素材备注详情/改写。P339 +7：导出页加「上次整库备份 + 卸载会清空」提示，单作品/整库备份透传 meta。P330 +78：多剧本文件导出/导入接线与导入后选中新作品（editor_export 1003）；P330b 文件页「取消接入」+9（ui-layout.css 693）。P323 视频抽帧当封面 +60（editor_home 1429）；P309 作品封面页 +113（editor_home）/+3（editor_trash）/+16（home.css 封面格子），同时把 P302 遗留的 100 行并入记账：5675→5764
-    "web": 5718,   # P357 +209：core +208 是 expr 求值器，player +1 是选项 available/forced 过滤；这是补双内核语义缺口的新能力，不是搬行。P336 +141：player 标题壳、浅色阅读全套、全局短提示。P335 +10：core 小游戏内存档（按名字存、done 收 save、存档/读档/重开都带上）；player 行数不变。P300/P301 +30：player 8（小游戏 init 一帧）+ core 21（minigameInitVars 白名单与挂到 vm）+ 1；前 P296 +6 全部是 player 那块 SYS 常量（配色统一，无新功能）；P295 player +95 / core +4；P294 core +51 / player +18；P291 +8
+    "web": 5740,   # P358 +22：core 拆出 expr（-177）但新文件 +199，净增 22 行只为把求值器从 664 行 VM 里分开。P357 +209：core +208 是 expr 求值器，player +1 是选项 available/forced 过滤；这是补双内核语义缺口的新能力，不是搬行。P336 +141：player 标题壳、浅色阅读全套、全局短提示。P335 +10：core 小游戏内存档（按名字存、done 收 save、存档/读档/重开都带上）；player 行数不变。P300/P301 +30：player 8（小游戏 init 一帧）+ core 21（minigameInitVars 白名单与挂到 vm）+ 1；前 P296 +6 全部是 player 那块 SYS 常量（配色统一，无新功能）；P295 player +95 / core +4；P294 core +51 / player +18；P291 +8
 }
 
 # 超过这个行数的 js/css 必须出现在某张预算表里，不许有「没人管的巨型文件」。

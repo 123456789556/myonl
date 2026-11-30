@@ -19,9 +19,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 EDITOR = ROOT / "editor"
 
-# 单文件 HTML 仍要 fetch 同级这三个运行时脚本（editor/gal_offline.js 的 playerSources）。
+# 单文件 HTML 仍要 fetch 同级这四个运行时脚本（editor/gal_offline.js 的 playerSources）。
 # 只写 HTML 不刷新它们，离线包就会拿上一次构建的旧内核解析/播放，改了等于没改。
-RUNTIME_SCRIPTS = ("myonl-core.js", "myonl-layout.js", "myonl-player.js")
+RUNTIME_SCRIPTS = ("myonl-expr.js", "myonl-core.js", "myonl-layout.js", "myonl-player.js")
 
 
 def _read(name: str) -> str:

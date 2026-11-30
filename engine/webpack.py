@@ -8,7 +8,7 @@
     <out>/index.html     入口（引用同目录的 *.js）
     <out>/pack.json      剧本 IR + 角色表 + 视觉配置 + 素材清单
     <out>/assets/*.png   视图用到的素材（只拷引用到的，不整目录搬）
-    <out>/myonl-core.js  web/ 里的内核与播放器
+    <out>/myonl-expr.js / myonl-core.js  web/ 里的求值器与内核，播放器是 myonl-player.js
     <out>/myonl-player.js
 
 用法：
@@ -121,7 +121,7 @@ def _web_src() -> str:
 
 
 WEB_SRC = _web_src()
-PLAYER_FILES = ("myonl-core.js", "myonl-layout.js", "myonl-player.js")
+PLAYER_FILES = ("myonl-expr.js", "myonl-core.js", "myonl-layout.js", "myonl-player.js")
 
 # 播放器用得上的 config 子集（整份丢过去会让 pack 变大，也没必要）
 # P70：ui（选项/快捷栏/菜单/设置页的几何与颜色）、dialogue（对话框皮肤）也要带上，
@@ -754,7 +754,7 @@ def _js_safe(text: str) -> str:
 def build_single(project_root: str, out_file: str, *, title: str = "") -> dict:
     """把整个游戏编成**一个 .html 文件**：图片转 base64 内嵌，播放器内联。
 
-    为什么单独做一个：网页包是一堆文件（index.html + pack.json + 3 个 js + assets/），
+    为什么单独做一个：网页包是一堆文件（index.html + pack.json + 4 个 js + assets/），
     手机上没法"点开就玩"，也发不了微信。单文件版可以用手机浏览器直接打开，
     也能当作品发给别人看——这是「做完能交出去」的唯一形态。
     """
@@ -1051,7 +1051,7 @@ def _render_html(title: str, orientation: str = "any") -> str:
 {_boot_html(title)}
 {_ORIENT_JS}
 <div id="stage"><canvas id="game"></canvas></div>
-<script src="myonl-core.js"></script>
+<script src="myonl-expr.js"></script><script src="myonl-core.js"></script>
 <script src="myonl-layout.js"></script>
 <script src="myonl-player.js"></script>
 </body>

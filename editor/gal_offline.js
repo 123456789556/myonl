@@ -1461,10 +1461,10 @@
 
   // 成品导出：手机上**自己**把剧本编成能双击就玩的单文件 HTML。
   // 解析走 engine/parser.js（和电脑端 Python 逐字段一致，tools/pack_diff.py 对拍），
-  // 拼装走 engine/pack.js。播放器那三个脚本在 APK 里跟 index.html 同级，
+  // 拼装走 engine/pack.js。播放器那四个脚本在 APK 里跟 index.html 同级，
   // 所以这里直接 fetch；桌面上 file:// 取不到会诚实报错，不假装成功。
   function playerSources() {
-    return Promise.all(["myonl-core.js", "myonl-layout.js", "myonl-player.js"].map(function (n) {
+    return Promise.all(["myonl-expr.js", "myonl-core.js", "myonl-layout.js", "myonl-player.js"].map(function (n) {
       return fetch(n, { cache: "no-store" }).then(function (r) {
         if (!r.ok) throw new Error(n);
         return r.text();

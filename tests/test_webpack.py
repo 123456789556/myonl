@@ -49,7 +49,7 @@ def test_编译器产出完整包(tmp_path):
     stat = W.build_web(DEMO, str(out))
     assert os.path.isfile(out / "index.html")
     assert os.path.isfile(out / "pack.json")
-    for name in ("myonl-core.js", "myonl-layout.js", "myonl-player.js"):
+    for name in ("myonl-expr.js", "myonl-core.js", "myonl-layout.js", "myonl-player.js"):
         assert os.path.isfile(out / name), f"播放器文件没拷过去：{name}"
     assert stat["instructions"] >= 10
     assert stat["images"] >= 1
@@ -63,7 +63,7 @@ def test_编译器产出完整包(tmp_path):
     for key, rel in pack["assets"].items():
         assert os.path.isfile(out / rel), f"清单里的素材不存在：{rel}"
     html = (out / "index.html").read_text(encoding="utf-8")
-    for token in ("myonl-core.js", "myonl-layout.js", "myonl-player.js", 'id="game"'):
+    for token in ("myonl-expr.js", "myonl-core.js", "myonl-layout.js", "myonl-player.js", 'id="game"'):
         assert token in html
     assert "user-scalable=no" in html          # 手机上别让它双指缩放画布
     # config 只挑播放器用得上的子集，且对话框皮肤键完整带过去
@@ -153,6 +153,7 @@ def test_布局冒烟_竖屏横屏都合格():
 
 @pytest.mark.skipif(not NODE, reason="本机没有 node")
 @pytest.mark.parametrize("path", [
+    os.path.join("web", "myonl-expr.js"),
     os.path.join("web", "myonl-core.js"),
     os.path.join("web", "myonl-layout.js"),
     os.path.join("web", "myonl-player.js"),
@@ -202,7 +203,7 @@ def test_播放器确实读厂房配置并且横竖屏都在():
 def test_发行包会带上手机端播放器():
     """发行版 editor.exe 里导出手机版要能跑：spec 必须打 web/ 三个 js，且 webpack 能定位到。"""
     spec = open(os.path.join(ROOT, "editor.spec"), encoding="utf-8").read()
-    for name in ("myonl-core.js", "myonl-layout.js", "myonl-player.js"):
+    for name in ("myonl-expr.js", "myonl-core.js", "myonl-layout.js", "myonl-player.js"):
         assert name in spec, f"editor.spec 打包清单缺 {name}"
         assert os.path.isfile(os.path.join(ROOT, "web", name))
     assert "engine.webpack" in spec, "hiddenimports 缺 engine.webpack（懒加载在 frozen 下会失败）"

@@ -50,14 +50,15 @@ def test_single_file_carries_real_css(tmp_path: Path) -> None:
 
 
 def test_single_file_syncs_runtime_scripts(tmp_path: Path) -> None:
-    """P357：HTML 同级的 core/layout/player 必须跟 web/ 源同步，不能留上一次构建的旧内核。"""
+    """P357：HTML 同级的 expr/core/layout/player 必须跟 web/ 源同步，不能留上一次构建的旧内核。"""
     mod = _build_mod()
     out = tmp_path / "editor-single.html"
     info = mod.build(out)
-    assert info["runtime"] == ["myonl-core.js", "myonl-layout.js", "myonl-player.js"]
+    assert info["runtime"] == ["myonl-expr.js", "myonl-core.js", "myonl-layout.js", "myonl-player.js"]
     for name in info["runtime"]:
         copied = tmp_path / name
         assert copied.is_file(), "单文件目录少了运行时脚本 %s" % name
         assert copied.read_bytes() == (ROOT / "web" / name).read_bytes(), \
             "%s 还是旧版，离线包会拿旧内核跑" % name
-    assert "function evalExpr" in (tmp_path / "myonl-core.js").read_text(encoding="utf-8")
+    assert "function evalExpr" in (tmp_path / "myonl-expr.js").read_text(encoding="utf-8")
+    assert "function evalExpr" not in (tmp_path / "myonl-core.js").read_text(encoding="utf-8")

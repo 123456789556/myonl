@@ -22,7 +22,7 @@ if (!r.ok) {
   process.exit(2);
 }
 
-const playerSrc = ["myonl-core.js", "myonl-layout.js", "myonl-player.js"].map(function (n) {
+const playerSrc = ["myonl-expr.js", "myonl-core.js", "myonl-layout.js", "myonl-player.js"].map(function (n) {
   return fs.readFileSync(path.join(ROOT, "web", n), "utf8");
 });
 const html = globalThis.MYONLPack.renderSingle(r.pack, playerSrc);
