@@ -115,9 +115,9 @@ class MediaMixin:
     def _voice_volume(self) -> float:
         return self._volume_of("voice_volume", 0.9)
 
-    def play_sfx(self, sound: str) -> None:
+    def play_sfx(self, sound: str | None) -> None:
         """播一次音效。由 demo 层收到 sfx 事件后调用。缺失 → 静音不崩。"""
-        if not self._audio_ok:
+        if not sound or not self._audio_ok:
             return
         try:
             path = data.resolve_audio(self.assets_root, sound)

@@ -60,17 +60,22 @@ class SceneMixin:
         if t >= 1.0:
             self._ending_fade_done = True
 
-    def play_cg(self, name: str) -> None:
+    def play_cg(self, name: str | None) -> None:
         """展示一张 CG 全屏图（images/{name}.png 优先，images/cg_{name}.png 兜底），
         点空格/点击关闭。缺失走占位。"""
+        if not name:
+            self._cg_showing = None
+            return
         self._cg_showing = str(name)
 
-    def play_camera(self, kind: str, args) -> None:
+    def play_camera(self, kind: str | None, args) -> None:
         """触发镜头动画（pan/zoom/shake/reset）。纯展示层，不进 GameState。
 
         P30-C-a：动画挂在 Timeline 的 camera 轨上，每帧由 _update_camera 取当前值应用；
         播完停在目标值（pan/zoom 保留偏移，reset 归零，shake 归零）。
         """
+        if not kind:
+            return
         args = list(args or [])
         now = self._now_ms()
         sx, sy, ss = self._cam_dx, self._cam_dy, self._cam_scale
@@ -108,7 +113,8 @@ class SceneMixin:
                                           1.0 + (ss - 1.0) * (1.0 - t)),
                                t0=now, meta=meta)
 
-    def play_fg(self, name, x=0, y=0, alpha=1.0) -> None:
+    def play_fg(self, name, x: int | None = 0, y: int | None = 0,
+                alpha: float | None = 1.0) -> None:
         """P30-C-b：设置前景/特效贴图（名称 无/none = 清除）。纯展示层，不进 GameState、不进存档。"""
         if name in (None, "", "无", "none"):
             self._fg = None
@@ -131,8 +137,10 @@ class SceneMixin:
             img.set_alpha(int(255 * max(0.0, alpha)))
         target.blit(img, (fg.get("x", 0), fg.get("y", 0)))
 
-    def play_transition(self, kind: str, args) -> None:
+    def play_transition(self, kind: str | None, args) -> None:
         """登记待用转场（dissolve/wipe/slide），作用于下一次背景切换。"""
+        if not kind:
+            return
         self._pending_transition = (kind, list(args or []))
 
     # ---- U12：章节 / 幕间演出卡（黑场 + 标题渐显渐隐）----

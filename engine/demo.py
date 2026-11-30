@@ -146,7 +146,7 @@ def run(script_path: str, assets_root=".", max_frames=None, auto=True,
             _t2 = time.perf_counter()  # 渲染完毕
             act = ren.handle_input()
             _t3 = time.perf_counter()  # 输入处理完毕（之后到帧末为业务分发）
-            action = act.get("action")
+            action = act.get("action") or "none"
             if action == "quit":
                 break
             if in_splash:
@@ -160,8 +160,11 @@ def run(script_path: str, assets_root=".", max_frames=None, auto=True,
                         _drive_splash(rt, ren, state)
             elif _is_ui_key(action) or action in ("click", "drag"):
                 # P31-b：鼠标点击/按住拖动与键盘走同一套 UI 逻辑（click 只多一步命中区域→语义）
-                business = (ui.click(act.get("hit"), pos=act.get("pos")) if action in ("click", "drag")
-                            else ui.handle(action))
+                hit = act.get("hit")
+                if action in ("click", "drag") and isinstance(hit, dict):
+                    business = ui.click(hit, pos=act.get("pos"))
+                else:
+                    business = ui.handle(action)
                 if business:
                     status = _apply_business(business, rt, ren, ui, script_path, settings_path)
                     if status == "quit":
@@ -395,6 +398,8 @@ def _apply_business(business: dict, rt: Runtime, ren: Renderer, ui: UI,
     if kind == "settings_change":
         settings = dict(ui.view().get("settings") or DEFAULT_SETTINGS)
         key = business.get("key")
+        if not isinstance(key, str):
+            return None
         settings[key] = next_value(key, settings.get(key))  # UI 提供「下一档」规则
         try:
             save_settings(settings, settings_path)  # 修改即写

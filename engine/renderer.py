@@ -211,7 +211,7 @@ class Renderer(TextMixin, SceneMixin, SpriteMixin, MediaMixin, DialogMixin,
         self._shake_dx = 0.0             # 临时震动偏移 x（shake 期间）
         self._shake_dy = 0.0             # 临时震动偏移 y
         # 转场：待生效 + 旧画面（播放进度挂在 Timeline 的 transition 轨上）
-        self._pending_transition = None  # (kind, args) 待用转场，下一次 bg 变化时触发
+        self._pending_transition: tuple[str, list] | None = None  # (kind, args) 待用转场，下一次 bg 变化时触发
         self._trans_old = None           # 转场前的旧画面 Surface（cross-fade 用）
         self._chapter = None             # U12：章节/幕间演出卡（黑场 + 标题渐显渐隐）
         # 语音唇形：记录当前配音的起始时刻与总时长

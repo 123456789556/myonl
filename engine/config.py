@@ -396,14 +396,20 @@ class Config:
     def pixel_scale(self) -> int:
         """像素块大小（逻辑画布下每格像素数）；非法回落 4。"""
         try:
-            return max(1, min(16, int(self.ui_global("pixel_scale", 4))))
+            value = self.ui_global("pixel_scale", 4)
+            if value is None:
+                return 4
+            return max(1, min(16, int(value)))
         except (TypeError, ValueError):
             return 4
 
     def corner_radius(self) -> int:
         """UI 默认圆角（偏圆矩形）；非法回落 10。"""
         try:
-            return max(0, min(80, int(self.ui_global("corner_radius", 10))))
+            value = self.ui_global("corner_radius", 10)
+            if value is None:
+                return 10
+            return max(0, min(80, int(value)))
         except (TypeError, ValueError):
             return 10
 

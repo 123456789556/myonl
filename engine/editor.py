@@ -792,7 +792,7 @@ class _EditorHandler(AssetShareMixin, ProjectApiMixin, WebExportMixin, BaseHTTPR
     realpath 前缀校验 + 白名单，保存前做语法校验（坏文件不落盘）。
     """
 
-    app = None  # EditorApp 实例（make_handler 绑定）
+    app: EditorApp  # 由 make_handler 绑到 Handler 子类；类本身不直接实例化
     _body_cache: bytes | None = None  # 本次请求已读正文，避免流被读两次
 
     # 路由注册表：(方法, 路径) → 方法名；/api/asset/ 前缀走 do_GET 里的前缀分发
@@ -2268,11 +2268,19 @@ class _EditorHandler(AssetShareMixin, ProjectApiMixin, WebExportMixin, BaseHTTPR
     def _import_asset(self, parsed=None) -> None:
         """导入素材：POST JSON {category, filename, data_b64, overwrite?}。"""
         data = self._read_json()
+        category = data.get("category")
+        filename = data.get("filename")
+        data_b64 = data.get("data_b64", data.get("data"))
+        if not isinstance(category, str) or not isinstance(filename, str) \
+                or not isinstance(data_b64, str):
+            self._send_json(400, {"ok": False,
+                                  "message": "category / filename / data_b64 必须是字符串"})
+            return
         result = _save_import(
             self.app.data_root,
-            data.get("category"),
-            data.get("filename"),
-            data.get("data_b64", data.get("data")),
+            category,
+            filename,
+            data_b64,
             bool(data.get("overwrite", False)),
         )
         if result.get("ok"):
@@ -2386,7 +2394,7 @@ class _EditorHandler(AssetShareMixin, ProjectApiMixin, WebExportMixin, BaseHTTPR
         qs = parse_qs(parsed.query) if parsed else {}
         folder = (qs.get("project") or [""])[0]
         target, err = self._pack_target(folder)
-        if err:
+        if err or target is None:
             self._send_json(400, {"ok": False, "message": err})
             return
         profile = packaging.load_profile(target)
@@ -2414,7 +2422,7 @@ class _EditorHandler(AssetShareMixin, ProjectApiMixin, WebExportMixin, BaseHTTPR
         data = self._read_json()
         folder = data.get("project")
         target, err = self._pack_target(folder)
-        if err:
+        if err or target is None:
             self._send_json(400, {"ok": False, "message": err})
             return
         profile = data.get("profile")
@@ -2435,7 +2443,7 @@ class _EditorHandler(AssetShareMixin, ProjectApiMixin, WebExportMixin, BaseHTTPR
         folder = (qs.get("project") or [""])[0]
         bump = (qs.get("bump") or ["patch"])[0]
         target, err = self._pack_target(folder)
-        if err:
+        if err or target is None:
             self._send_json(400, {"ok": False, "message": err})
             return
         try:
@@ -2448,7 +2456,7 @@ class _EditorHandler(AssetShareMixin, ProjectApiMixin, WebExportMixin, BaseHTTPR
     def _pack_build(self, parsed=None) -> None:
         data = self._read_json()
         target, err = self._pack_target(data.get("project"))
-        if err:
+        if err or target is None:
             self._send_json(400, {"ok": False, "message": err})
             return
         bump = data.get("bump") or None
@@ -2461,6 +2469,9 @@ class _EditorHandler(AssetShareMixin, ProjectApiMixin, WebExportMixin, BaseHTTPR
             return
         # 先把前端编辑后的档案落盘，再校验；缺项立即返回，不启动构建
         profile = packaging.load_profile(target)
+        if not profile:
+            self._send_json(400, {"ok": False, "message": "打包配置不存在或格式不合法"})
+            return
         incoming = data.get("profile")
         if isinstance(incoming, dict):
             for key in ("game_name", "version", "icon", "description", "release_notes"):
@@ -2468,7 +2479,8 @@ class _EditorHandler(AssetShareMixin, ProjectApiMixin, WebExportMixin, BaseHTTPR
                     profile[key] = incoming[key]
             pub_in = incoming.get("publisher")
             if isinstance(pub_in, dict):
-                pub = profile.get("publisher") if isinstance(profile.get("publisher"), dict) else {}
+                raw_pub = profile.get("publisher")
+                pub: dict = raw_pub if isinstance(raw_pub, dict) else {}
                 for key in ("name", "account_id", "channel", "contact"):
                     if key in pub_in:
                         pub[key] = pub_in[key]
@@ -2898,8 +2910,12 @@ class _EditorHandler(AssetShareMixin, ProjectApiMixin, WebExportMixin, BaseHTTPR
     def _handle_file_new(self, parsed=None) -> None:
         """新建章节：{name}；白名单 + 不覆盖 + 生成教学骨架。"""
         data = self._read_json()
+        name = data.get("name")
+        if not isinstance(name, str) or not name.strip():
+            self._send_json(400, {"ok": False, "message": "章节名不能为空"})
+            return
         try:
-            rel = _new_chapter(self.app.project_root, data.get("name"))
+            rel = _new_chapter(self.app.project_root, name)
         except ValueError as e:
             self._send_json(400, {"ok": False, "message": str(e)})
             return

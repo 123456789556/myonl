@@ -38,7 +38,9 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
 
     try:
-        sys.stdout.reconfigure(encoding="utf-8")
+        reconfigure = getattr(sys.stdout, "reconfigure", None)
+        if callable(reconfigure):
+            reconfigure(encoding="utf-8")
     except Exception:
         pass
 

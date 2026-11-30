@@ -209,7 +209,7 @@ python tools/pack_apk.py --game dist/single/你的作品.html
 
 ## 测试与门禁
 
-全量测试当前为 **1909 passed, 9 skipped，退出码 0**（2026-11-29 本机复跑）。界面另有 26 条机器探针，覆盖手机 390×844、横屏 844×390 和桌面 1440×900；CI 在修改 `editor/**`、`web/**` 时运行，失败会指出条目并保留截图。
+全量测试当前为 **1983 passed, 9 skipped，退出码 0**（2026-11-30 本机复跑）。界面另有 26 条机器探针，覆盖手机 390×844、横屏 844×390 和桌面 1440×900；CI 在修改 `editor/**`、`web/**` 时运行，失败会指出条目并保留截图。
 
 ```powershell
 python -m pytest -q -m "not slow"
@@ -217,7 +217,7 @@ python -m pytest -q
 python -m pytest -q -m slow
 ```
 
-- 测试分层：`unit` / `ui` / `integration` / `slow`；覆盖率门禁 80%（`tools/check_coverage.ps1`）
+- 测试分层：`unit` / `ui` / `integration` / `slow`；覆盖率门禁 80%（`tools/check_coverage.ps1`，2026-11-30 实测 80.85%）
 - 类型检查棘轮：`tools/check_types.ps1`，只拦截新增问题
 - 环境和提交约定见 [贡献指南](docs/贡献指南.md)，模块结构见 [架构说明](docs/架构说明.md)
 

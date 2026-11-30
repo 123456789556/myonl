@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import copy
+from collections.abc import Callable
 import json
 import os
 import sys
@@ -30,7 +31,7 @@ PERSISTENT_FILE = "persistent.json"  # P26 T4：全局解锁记录（跨存档/�
 # 存档版本迁移表（Schema migration）：
 #   MIGRATIONS[n] = 函数(存档 dict) -> dict，把 version=n 的存档升级为 version=n+1。
 #   未来加字段/改结构时在此注册迁移函数；函数只允许补字段/改格式，禁止删数据。
-MIGRATIONS: dict[int, object] = {}
+MIGRATIONS: dict[int, Callable[[dict], dict]] = {}
 
 
 def _migrate_v0_to_v1(data: dict) -> dict:

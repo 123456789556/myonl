@@ -118,7 +118,7 @@ class _Parser:
         # 多文件内联展开后的行：(行号, 缩进空格数, 去注释去首尾空白的内容, 源文件)
         self.lines: list[tuple[int, int, str, str]] = []
         self._base_dir = Path(base_dir) if base_dir is not None else Path.cwd()
-        self._include_stack = set(include_stack or ())  # 递归链上的真实路径（循环检测）
+        self._include_stack: set[Path] = set(include_stack or ())  # 递归链上的真实路径（循环检测）
         self._collect(text, source, self._base_dir)
         self.i = 0
         self.characters: set[str] = set()
@@ -847,7 +847,7 @@ class _Parser:
             text = t.strip()
         if not text:
             raise self.error(line, "选项文本不能为空")
-        opt = {"text": text, "target": target}
+        opt: dict = {"text": text, "target": target}
         if cond:
             opt["cond"] = cond
         return opt

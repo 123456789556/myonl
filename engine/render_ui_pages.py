@@ -283,7 +283,7 @@ class UiPagesMixin:
             self._screen.blit(txt, (x + width - txt.get_width(),
                                     center_y - txt.get_height() // 2))
         else:
-            txt = self._cached_font_surface(self._small_font, _format_setting(value, kind), True, dim)
+            txt = self._cached_font_surface(self._small_font, _format_setting(value, str(kind or "")), True, dim)
             self._screen.blit(txt, (x + width - txt.get_width(),
                                     center_y - txt.get_height() // 2))
 

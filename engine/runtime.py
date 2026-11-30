@@ -74,8 +74,6 @@ class Runtime:
     实例可复用：重复调用 load() 会重置为全新的 GameState。
     """
 
-    MAX_STEPS = MAX_STEPS
-
     def __init__(self):
         self._state: dict | None = None           # GameState（只含 JSON 数据）
         self._lists: dict[int, list[dict]] = {}   # 指令列表索引：列表ID -> list[dict]（0 号为顶层）
@@ -573,9 +571,10 @@ class Runtime:
         self._restore_anchor_stack(anchors)
         # 其余状态直接采用存档值（重新 load 的初始值被覆盖）。
         # 除 script/stack 外全量覆盖：插件往 state 加的自定义字段也随之还原。
+        state = self._require_state()
         for key, value in saved.items():
             if key not in ("script", "stack"):
-                self._state[key] = copy.deepcopy(value)
+                state[key] = copy.deepcopy(value)
         return self.snapshot()
 
     # ==================== 内部实现 ====================
@@ -593,11 +592,14 @@ class Runtime:
         previous = _COMMANDS
         _COMMANDS = registry  # 加载期间插件顶层 register_command 写进本次注册表
         try:
-            plugins_dir = Path(self._state["script"]).resolve().parent / "plugins"
+            state = self._require_state()
+            plugins_dir = Path(state["script"]).resolve().parent / "plugins"
             if plugins_dir.is_dir():
                 for path in sorted(plugins_dir.glob("*.py")):  # 文件名排序：加载顺序确定
                     try:
                         spec = importlib.util.spec_from_file_location(f"gal_plugin_{path.stem}", path)
+                        if spec is None or spec.loader is None:
+                            raise RuntimeError("无法为该插件创建导入规格")
                         module = importlib.util.module_from_spec(spec)
                         spec.loader.exec_module(module)
                     except Exception as e:
@@ -619,14 +621,14 @@ class Runtime:
 
     def _pop_exhausted(self) -> None:
         """弹出已走完的栈帧（下标越界即走完）。"""
-        st = self._state
+        st = self._require_state()
         while st["stack"] and st["stack"][-1][1] >= len(self._lists[st["stack"][-1][0]]):
             st["stack"].pop()
 
     def _peek(self) -> dict | None:
         """看当前待执行指令（不推进）；栈空返回 None。"""
         self._pop_exhausted()
-        st = self._state
+        st = self._require_state()
         if not st["stack"]:
             return None
         frame = st["stack"][-1]

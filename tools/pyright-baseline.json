@@ -1,23 +1,5 @@
-{
-  "_comment": "迭代-01 任务1.2 pyright 棘轮基线：tools/check_types.ps1 只拦截新增错误（file|rule 计数上升）。修复存量后同步下调本文件。生成于 2026-10-31；2026-10-31 修 ui.py set_settings 同名遮盖后下调至 637；2026-10-31 cli.py stdout/stderr 统一 UTF-8 后下调至 636；2026-10-31 T6 热重载给 TextMixin 补宿主属性声明后下调至 623。2026-11-01 修 M1.5 遗留后下调至 555。2026-11-01 C1/C2/C3 与 B1 落地：渲染四 Mixin（Dialog/UiPages/UiScreens/Media）补宿主注入属性 TYPE_CHECKING 声明（-388），并顺手收窄 editor.py UI 设计写回的 None（B2-UI），下调至 165。2026-11-03 修打包链路 None 解引用（publisher / importlib spec / description）后下调至 151；同日给 SpriteMixin 补宿主属性声明（-38）后下调至 113。2026-11-03 编辑器预览拆分后实测 112（editor.py|reportArgumentType 7→6），正式下调至 112。2026-11-19 坏 JSON 抛 _BadJsonBody 收窄 _read_json 返回后（editor.py|reportAttributeAccessIssue 67→66、renderer.py|reportArgumentType 2→0），实测 109，下调至 109。",
-  "_total": 109,
-  "counts": {
-    "cli.py|reportAttributeAccessIssue": 1,
-    "config.py|reportArgumentType": 4,
-    "demo.py|reportArgumentType": 11,
-    "editor.py|reportArgumentType": 6,
-    "editor.py|reportAttributeAccessIssue": 66,
-    "editor.py|reportCallIssue": 2,
-    "editor.py|reportOptionalSubscript": 1,
-    "new.py|reportAttributeAccessIssue": 1,
-    "parser.py|reportArgumentType": 2,
-    "render_ui_pages.py|reportArgumentType": 1,
-    "renderer.py|reportArgumentType": 0,
-    "renderer.py|reportGeneralTypeIssues": 1,
-    "runtime.py|reportArgumentType": 1,
-    "runtime.py|reportOptionalMemberAccess": 2,
-    "runtime.py|reportOptionalSubscript": 8,
-    "runtime.py|reportUnboundVariable": 1,
-    "save.py|reportCallIssue": 1
-  }
+﻿{
+  "_comment": "迭代-01 任务1.2 pyright 棘轮基线：tools/check_types.ps1 只拦截新增错误（file|rule 计数上升）。修复存量后同步下调本文件。生成于 2026-10-31；2026-10-31 修 ui.py set_settings 同名遮盖后下调至 637；2026-10-31 cli.py stdout/stderr 统一 UTF-8 后下调至 636；2026-10-31 T6 热重载给 TextMixin 补宿主属性声明后下调至 623。2026-11-01 修 M1.5 遗留后下调至 555。2026-11-01 C1/C2/C3 与 B1 落地：渲染四 Mixin（Dialog/UiPages/UiScreens/Media）补宿主注入属性 TYPE_CHECKING 声明（-388），并顺手收窄 editor.py UI 设计写回的 None（B2-UI），下调至 165。2026-11-03 修打包链路 None 解引用（publisher / importlib spec / description）后下调至 151；同日给 SpriteMixin 补宿主属性声明（-38）后下调至 113。2026-11-03 编辑器预览拆分后实测 112（editor.py|reportArgumentType 7→6），正式下调至 112。2026-11-19 坏 JSON 抛 _BadJsonBody 收窄 _read_json 返回后（editor.py|reportAttributeAccessIssue 67→66、renderer.py|reportArgumentType 2→0），实测 109，下调至 109。2026-11-30 P347 类型清零：_EditorHandler 的 app 由 None 改为 EditorApp 注解，WebExportMixin 补宿主属性声明；editor.py|reportAttributeAccessIssue 66→0、editor_webexport.py 28→0。随后收窄 editor 打包配置/素材导入入参、runtime 状态与插件导入、parser/include 栈、demo 事件、renderer 演出参数、save 迁移表等类型，总错误 139→0，基线归零。",
+  "_total": 0,
+  "counts": {}
 }

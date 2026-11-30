@@ -6,12 +6,24 @@
 from __future__ import annotations
 
 import os
+from typing import TYPE_CHECKING, Any, Callable
 from urllib.parse import quote, unquote
 
 from .editor_project import _safe_within
 
+if TYPE_CHECKING:
+    from .editor import EditorApp
+
 
 class WebExportMixin:
+    # 宿主契约：运行时由 _EditorHandler 提供，这里只给类型检查看。
+    app: EditorApp
+    _read_json: Callable[[], dict[str, Any]]
+    _send_json: Callable[[int, dict[str, Any]], None]
+    send_response: Callable[..., None]
+    send_header: Callable[[str, str], None]
+    end_headers: Callable[[], None]
+    wfile: Any
     def _export_web(self, parsed=None) -> None:
         """P54：把当前工程编译成「手机网页包」（竖屏/横屏都能跑）。
 
