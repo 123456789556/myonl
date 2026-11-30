@@ -16,6 +16,7 @@ STRIP = (ROOT / "editor" / "editor_scene_strip.css").read_text(encoding="utf-8")
 INDEX = (ROOT / "editor" / "index.html").read_text(encoding="utf-8")
 EDITOR = (ROOT / "engine" / "editor.py").read_text(encoding="utf-8")
 DIALOG = (ROOT / "editor" / "mobile" / "editor_dialog.js").read_text(encoding="utf-8")
+SHEET_JS = (ROOT / "editor" / "sheet.js").read_text(encoding="utf-8")
 
 pytestmark = [pytest.mark.unit]
 
@@ -47,7 +48,9 @@ def test_scene_marker_is_one_thin_line_with_symmetric_inset():
 
 def test_sheet_route_and_link_are_wired():
     assert '("GET", "/sheet.css"): "_serve_editor_css"' in EDITOR
+    assert '("GET", "/sheet.js"): "_serve_js"' in EDITOR
     assert '/sheet.css?v=p343' in INDEX
+    assert '/sheet.js?v=p345' in INDEX
     assert 'wrap.dataset.kind = cfg.kind || "confirm"' in DIALOG
 
 
@@ -55,3 +58,13 @@ def test_info_sheet_has_no_close_x_and_scrim_closes():
     assert "m-dlg-x" not in SHEET
     assert "m-dlg-x" not in DIALOG
     assert "if (e.target === wrap)" in DIALOG
+
+
+def test_info_sheet_can_drag_down_to_close():
+    assert '<div class="m-dlg-grip" aria-hidden="true"></div>' in DIALOG
+    assert "translateY(var(--drag-y, 0px))" in SHEET
+    assert "touch-action: none" in SHEET
+    assert 'closest(".m-dlg-grip")' in SHEET_JS
+    assert 'setProperty("--drag-y", drag.dy + "px")' in SHEET_JS
+    assert 'Math.max(72, Math.round(d.h * 0.35))' in SHEET_JS
+    assert "wrap.click()" in SHEET_JS

@@ -27,8 +27,20 @@ html.m-shell .m-dlg[data-kind="info"] .m-dlg-card::before {
   background: var(--surface1, #3a3d48);
 }
 html.m-shell .m-dlg[data-kind="info"].on .m-dlg-card {
-  transform: translateY(0);
+  transform: translateY(var(--drag-y, 0px));
 }
+html.m-shell .m-dlg[data-kind="info"] .m-dlg-grip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 44px;
+  z-index: 2;
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+.m-dlg-grip { display: none; }
 html.m-shell .m-dlg[data-kind="info"] .m-dlg-t {
   text-align: left;
   font-size: 15px;

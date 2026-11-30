@@ -58,7 +58,7 @@
       var okTxt = cfg.ok || (kind === "info" ? "知道了" : "确定");
       var cancelTxt = cfg.cancel || "取消";
       wrap.innerHTML =
-        '<div class="m-dlg-card' + (cfg.left ? " left" : "") + '" role="dialog" aria-modal="true">' +
+        '<div class="m-dlg-card' + (cfg.left ? " left" : "") + '" role="dialog" aria-modal="true">' + (kind === "info" ? '<div class="m-dlg-grip" aria-hidden="true"></div>' : "") +
           '<div class="m-dlg-t">' + esc(cfg.title || "") + '</div>' +
           (cfg.msg ? '<div class="m-dlg-m">' + (kind === "info" && document.documentElement.classList.contains("m-shell") ? esc(cfg.msg).split("\n").map(function (line) { var i = line.indexOf("："); return i < 0 ? '<div class="m-dlg-row"><span class="m-dlg-v m-dlg-full">' + line + '</span></div>' : '<div class="m-dlg-row"><span class="m-dlg-k">' + line.slice(0, i) + '</span><span class="m-dlg-v">' + line.slice(i + 1) + '</span></div>'; }).join("") : esc(cfg.msg).replace(/\n/g, "<br>")) + '</div>' : "") +
           (kind === "prompt"
