@@ -124,7 +124,6 @@ html.m-shell .m-home-hid { flex: 1 1 auto; min-width: 0; }
 .m-more-row:active { opacity: .72; }
 .m-more-danger { color: var(--red); border-color: rgba(224, 85, 85, .35); }
 .m-more-plain { background: transparent; border-color: transparent; color: var(--subtext0); }
-
 /* 垃圾箱 / 素材库：一行一项，名字过长省略但不断行 */
 .m-bin-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--surface0); }
 .m-bin-t { flex: 1 1 auto; min-width: 0; font-size: 14px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -155,7 +154,6 @@ html.m-shell .m-lib-body > .m-bin-empty { margin: auto 0; }
 .m-lib-x { position: absolute; right: 4px; top: 4px; width: 18px; height: 18px; border: 0; cursor: pointer;
   border-radius: 4px; background: rgba(0, 0, 0, .55); color: #fff; font-size: 12px; line-height: 1; }
 .m-lib-nm { font-size: 12.5px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
 /* 教程两版：读一遍是一篇连续文字，不要再摆六张卡片 */
 .m-tut-seg { margin: 2px 0 14px; }
 .m-tut-read { display: flex; flex-direction: column; gap: 9px; }
@@ -168,11 +166,9 @@ html.m-shell .m-lib-body > .m-bin-empty { margin: auto 0; }
   overflow-x: auto; white-space: nowrap;
 }
 .m-tut-make { padding-top: 4px; }
-
 /* 横屏首页：最后一张卡不许被底栏切一半（截图里那张「我的第一个游戏」只剩上半） */
 html.m-shell.m-wide .m-home { padding-bottom: calc(62px + env(safe-area-inset-bottom, 0px)) !important; }
 html.m-shell.m-wide .m-home-list { padding-bottom: 6px; }
-
 /* ===== P204 相册式二级页：整页 + 左上返回箭头 + 标题居中 + 右上动作 =====
    用户原话「很少有这种回去的箭头」「不喜欢把很多东西都放在最上面那行的中间」。
    所以二级页不再用底部抽屉，改成和手机相册「最近删除」同一套骨架。 */
@@ -252,7 +248,6 @@ html.m-shell .sf-del { min-width: 44px; height: 44px; }
 html.m-shell .m-home-nav { border-top: 0 !important; }
 /* P297：列表下面那行小字（「先写台词，画面后补」/ 教程链接）整条撤掉 ——
    首页底部只需要底栏，说明文字写在那儿没人看，还把列表挤上去。 */
-
 /* ===== P204 首页选择模式（长按进）：顶栏「取消 / 已选 N / 全选」+ 底部一条删除 ===== */
 html.m-shell .m-sel-top {
   position: fixed; left: 0; right: 0; top: 0; z-index: 520;
@@ -295,7 +290,6 @@ html.m-shell .m-home-card.m-card-sel::after {
   width: 24px; height: 24px; border-radius: 50%; background: var(--blue); color: #fff;
   font-size: 14px; display: flex; align-items: center; justify-content: center;
 }
-
 /* ===== P205 素材页 tab：图片 / 音频 / 视频（教程不占列，见下） ===== */
 .m-lib-tabs { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 14px 14px; max-width: 760px; width: 100%; margin: 0 auto; box-sizing: border-box; }
 .m-lib-tab {
@@ -358,7 +352,39 @@ html.m-shell .m-home-card.m-card-sel::after {
 .m-exp-b span { font-size: 11.5px; color: var(--subtext0); line-height: 1.4; }
 .m-exp-row em { font-style: normal; color: var(--overlay0); font-size: 15px; }
 .m-exp-row:active { opacity: .72; }
-
+/* P376：素材页头 8 个无字小图标换成「＋ 导入」+「⋯」，44px 命中区不再互相叠；
+   旧按钮仍留 DOM 给桌面，手机壳只藏不给点。素材卡在手机不挂 KB/分辨率。 */
+html.m-shell .asset-head > .icon-btn { display: none !important; }
+.m-asset-quick { display: none; }
+html.m-shell .asset-head { padding-right: 8px !important; }
+html.m-shell .m-asset-quick { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+html.m-shell .m-asset-import { height: 44px; padding: 0 12px; border: 1px solid var(--blue-ink); border-radius: 8px; background: var(--blue); color: #fff; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+html.m-shell .m-asset-more { width: 44px; height: 44px; padding: 0; border: 1px solid var(--surface1); border-radius: 8px; background: var(--surface0); color: var(--text); font: inherit; font-size: 18px; line-height: 1; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+html.m-shell .m-asset-import:active, html.m-shell .m-asset-more:active { opacity: .74; }
+html.m-shell .asset-card .asset-meta { display: none !important; }
+html.m-shell .m-act-mask { position: fixed; inset: 0; z-index: 500; background: rgba(0, 0, 0, .55); opacity: 0; pointer-events: none; transition: opacity .18s ease; }
+html.m-shell .m-act-mask.on { opacity: 1; pointer-events: auto; }
+html.m-shell .m-act-panel { position: fixed; left: 0; right: 0; bottom: 0; z-index: 501; max-height: min(76dvh, 560px); overflow-y: auto; padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); background: var(--mantle); border-radius: 10px 10px 0 0; transform: translateY(105%); transition: transform .22s cubic-bezier(.4, 0, 1, 1); }
+html.m-shell .m-act-panel.on { transform: none; transition: transform .28s cubic-bezier(.2, .9, .25, 1); }
+html.m-shell .m-act-title { padding: 0 4px 8px; font-size: 15px; font-weight: 600; }
+html.m-shell .m-act-group { padding: 10px 4px 2px; font-size: 12px; color: var(--overlay0); }
+html.m-shell .m-act-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 5px 4px; border: 0; border-bottom: 1px solid var(--surface0); background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html.m-shell .m-act-row:last-child { border-bottom: 0; }
+html.m-shell .m-act-row:active { opacity: .7; }
+html.m-shell .m-act-b { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+html.m-shell .m-act-b b { font-size: 14px; font-weight: 500; }
+html.m-shell .m-act-b span { font-size: 11.5px; color: var(--subtext0); line-height: 1.35; }
+html.m-shell .m-act-row em { font-style: normal; color: var(--overlay0); font-size: 15px; }
+html.m-shell .m-exp-row[data-act="pack"] { min-height: 64px; border-color: var(--blue-ink); background: var(--blue); color: #fff; }
+html.m-shell .m-exp-row[data-act="pack"] .m-exp-ic { background: rgba(255, 255, 255, .16); color: #fff; }
+html.m-shell .m-exp-row[data-act="pack"] .m-exp-b span { color: rgba(255, 255, 255, .78); }
+html.m-shell .m-exp-row[data-act="pack"] em { color: #fff; }
+html.m-shell .m-exp-row[data-act="webzip"], html.m-shell .m-exp-row[data-act="apk"] { min-height: 56px; border-color: var(--surface2); background: var(--mantle); }
+html.m-shell .m-exp-row:is([data-act="hist"], [data-act="imp"], [data-act="dir"], [data-act="zimp"], [data-act="mgfile"], [data-act="mgdir"], [data-act="mg"], [data-act="proj"], [data-act="zip"], [data-act="lib"]) { min-height: 44px; margin: 0; padding: 4px; border: 0; border-bottom: 1px solid var(--surface0); border-radius: 0; background: transparent; }
+html.m-shell .m-exp-row:is([data-act="hist"], [data-act="imp"], [data-act="dir"], [data-act="zimp"], [data-act="mgfile"], [data-act="mgdir"], [data-act="mg"], [data-act="proj"], [data-act="zip"], [data-act="lib"]) .m-exp-ic,
+html.m-shell .m-exp-row:is([data-act="hist"], [data-act="imp"], [data-act="dir"], [data-act="zimp"], [data-act="mgfile"], [data-act="mgdir"], [data-act="mg"], [data-act="proj"], [data-act="zip"], [data-act="lib"]) .m-exp-b span { display: none; }
+html.m-shell .m-exp-row:is([data-act="hist"], [data-act="imp"], [data-act="dir"], [data-act="zimp"], [data-act="mgfile"], [data-act="mgdir"], [data-act="mg"], [data-act="proj"], [data-act="zip"], [data-act="lib"]) .m-exp-b b { font-size: 13.5px; font-weight: 500; }
+html.m-shell .flow-next .fn-targets .tgt { color: var(--subtext1); }
 /* ===== P209 设置页「存储方式 / 数据位置」可点进去，子页左上 ‹ 回来 ===== */
 html.m-shell .m-set-row.m-set-link {
   width: 100%; box-sizing: border-box; background: transparent; color: var(--text);
@@ -375,7 +401,6 @@ html.m-shell .m-set-row.m-set-link em {
 .m-sub-h { margin: 18px 0 6px; font-size: 15px; font-weight: 600; color: var(--text); }
 .m-sub-h:first-child { margin-top: 2px; }
 .m-sub-p { font-size: 14px; line-height: 1.75; color: var(--subtext1); }
-
 /* ================= P216 二级页触控目标补齐 44px =================
    尺寸底板（13 档 × 6 页）实测：首页已经全过，但二级页还有一批点不准的：
      .m-bin-act「选择 / 完成」   76×40
@@ -387,7 +412,6 @@ html.m-shell .m-set-row.m-set-link em {
    色板圆点看着还是 32px，靠一个居中的 44×44 伪元素把可点范围撑开
    （伪元素属于按钮本体，参与命中测试）。圆点之间 gap 14px，
    44-32=12 两边各 6，撑完还剩 2px，不会互相盖住。
-
    为什么写在这里：editor.css 已 3379 = cap 3379 零余量，
    而这些规则的原定义就在 editor.css 里，只能用 html.m-shell 提特异性覆盖。 */
 html.m-shell .m-bin-act { height: 44px; }
@@ -399,7 +423,6 @@ html.m-shell .m-swatches button::after {
   content: ""; position: absolute; left: 50%; top: 50%;
   width: 44px; height: 44px; transform: translate(-50%, -50%);
 }
-
 /* P217：写法速查底下那颗「打开示范案例」。教程与示范案例绑定，
    看完写法立刻能跳到那份能玩能改的作品，不用再回首页自己找。 */
 html.m-shell .m-tut-open {
@@ -408,27 +431,23 @@ html.m-shell .m-tut-open {
   background: transparent; color: var(--accent, #0e639c);
   font-size: 15px; font-weight: 500;
 }
-
 /* P217：手机壳里状态栏那一格已经在说「✓ 已保存」，草稿窄条就别说第二遍。
    写成 CSS 而不是只在 JS 里判一次：m-shell 类可能比那次 paint 晚一步打上，
    窄条又是 fixed 常驻不重绘，只靠 JS 会把它永久留在屏上（实测过）。
    草稿 / 未保存 / 失败 / 别的作品压着草稿这几种状态栏不说，照旧出。 */
 html.m-shell #mDraftBar[data-state="saved"] { display: none !important; }
-
 /* P217c：垃圾箱选择态左上「取消」是两个字，箭头按钮 44px + 26px 字号会折成两行。
    只在选择态改排法，平时的「‹」仍是 26px 大箭头，不动它的样子。 */
 html.m-shell .m-bin-sel .m-bin-top .m-back {
   width: auto; min-width: 44px; padding: 0 6px;
   font-size: 15px; white-space: nowrap; justify-content: flex-start;
 }
-
 /* P218：空垃圾箱那句话原来被当成三列网格里的**一格**（1fr = 114px），
    390 宽的屏只用了 114，折成五行（实测 w=114 / h=128，行高 22.95）。
    空态不是卡片，它要占满整行。 */
 html.m-shell .m-bin-grid > .m-bin-empty {
   grid-column: 1 / -1; max-width: 300px; margin: 10px auto 0; line-height: 1.75;
 }
-
 /* ---- P219 变量与条件面板（手机端独有；桌面走逐句页属性检查器那套）----
    色全部取 :root 变量，浅色主题自动跟着变；内边距吃 --safe-bottom，手势条不压按钮。 */
 .m-varmask { position: fixed; inset: 0; z-index: 8800; background: rgba(8, 12, 20, .5);
@@ -458,7 +477,6 @@ html.m-shell .m-bin-grid > .m-bin-empty {
 .m-var-do { margin-top: 10px; width: 100%; height: 38px; border: 0; border-radius: 8px;
   background: var(--blue); color: #fff; font-size: 14px; cursor: pointer; }
 .m-var-known { margin-top: 12px; font-size: 12px; line-height: 1.6; color: var(--subtext1); }
-
 /* P219：属性面板末尾的「变量与条件」入口。一行，右对齐，不抢台词的注意力。 */
 html.m-shell .m-var-entry { display: flex; align-items: center; gap: 10px;
   margin: 10px 0 6px; padding: 10px 12px; border-radius: 8px;
@@ -466,7 +484,6 @@ html.m-shell .m-var-entry { display: flex; align-items: center; gap: 10px;
 html.m-shell .m-var-entry-t { flex: 1; font-size: 13px; color: var(--subtext1); }
 html.m-shell .m-var-entry-b { flex: 0 0 auto; height: 44px; padding: 0 12px; border: 0; border-radius: 8px;
   background: var(--blue); color: #fff; font-size: 13px; cursor: pointer; }
-
 /* ===== P220 顶部安全带（一处定义，三处引用；P260 40→28：顶栏整行上移 12px） =====
    probe_p220 量出三条：① 顶栏定死 50px 时安全区被当内边距吃掉，内容只剩 3px，标题落在挖孔里；
    ② 网页版吃不到 env()（注入 --safe-top:47px 后计算值仍是 0），max(env) 写法等于没写；
@@ -475,7 +492,6 @@ html.m-shell { --safe-pad-top: 28px; }
 html.m-shell.native-shell { --safe-pad-top: 0px; }
 /* 横屏时挖孔在侧边不在顶部，顶部那 40px 是白扔的 */
 @media (orientation: landscape) { html.m-shell { --safe-pad-top: 0px; } }
-
 /* 手机壳里「贴顶」的表面清单 —— 只有一个地方，新增贴顶层就往这里加一行，
    别再各自写一份硬编码内边距。清单里每一项都是 position:fixed/absolute 贴 top:0 的，
    给它们统一让出安全区。 */
@@ -484,19 +500,16 @@ html.m-shell .cp-head,
 html.m-shell .center-page,
 html.m-shell .asset-pane,
 html.m-shell .file-pane { padding-top: var(--safe-pad-top) !important; }
-
 html.m-shell .menubar {
   height: var(--m-topbar-h, calc(44px + var(--safe-pad-top))) !important;
 }
 /* 首页原本自带 24px 上留白，抬到 14px + 安全带 = 54（实测标题落在 top=54，正好出孔带） */
 html.m-shell .m-home { padding-top: calc(14px + var(--safe-pad-top)) !important; }
-
 /* 顶栏在 390 宽上塞了 6 个入口，实测第 6 个被切在屏幕外（源码模式截图可见）。
    先给一条兜底：允许横滑、不显示滚动条，宁可滑也不要把按钮切掉。
    真正收敛成几个入口属于产品取舍，等拍板。 */
 html.m-shell .menubar { overflow-x: auto; scrollbar-width: none; }
 html.m-shell .menubar::-webkit-scrollbar { display: none; }
-
 /* ===== P222 手机端场景列表 = 文件夹树 =====
    数据来源：剧本里的 @chapter（editor_scene.js 已经在生成 .scene-chapter 行）。
    这里只改观感，不许改高度 —— 列表是虚拟滚动，行高由 JS 定死（幕 54px / 章节 30px），
@@ -519,12 +532,10 @@ html.m-shell .scene-page .scene-item::before {
   background: var(--surface1); border-radius: 1px;
 }
 html.m-shell .scene-page .scene-item.active::before { background: var(--blue); }
-
 /* ===== P222b 场景页别再叠在顶栏上 =====
    .center-page 本是 fixed top:0，跟 90px 顶栏重叠；场景页从顶栏下开始，它那份 40px 安全带就不要了。 */
 html.m-shell .center-page.scene-page { top: var(--m-topbar-h, calc(44px + var(--safe-pad-top))) !important; padding-top: 0 !important; }
 html.m-shell .scene-page .cp-head { padding-top: 6px !important; }
-
 /* ===== P249 手机上「✕ 关闭」不再是关闭，统一成「‹」 ====
    语义就是退回上一层：字号归零藏掉中文，::before 画箭头；DOM 文案留给读屏与 i18n。 */
 html.m-shell #sceneClose, html.m-shell #cpClose, html.m-shell #charClose {
@@ -538,15 +549,12 @@ html.m-shell #sceneClose::before, html.m-shell #cpClose::before, html.m-shell #c
     opacity: .7;
   }
 }
-
 /* ===== P249 改名弹窗别被键盘顶出屏 =====
    实测（用户截图）：点「换个名字」弹窗 + 键盘，标题栏「设置 / 完成」被挤到页面最上面一截。
    WebView 里软键盘只缩视觉视口，fixed 居中的弹窗不会自己上移；这里把弹窗对齐到视口上部，
    并给输入框留出可见位置，键盘再高也不压住正文。 */
 html.m-shell .m-dlg { align-items: flex-start !important; padding-top: 9vh !important; }
 html.m-shell .m-dlg-in { scroll-margin-top: 9vh; }
-
-
 /* ===== P249（2026-11-22 夜）：手机壳这四件 —— 关闭键箭头 / 首帧不露编辑器 / 点底栏不起灰块 / 头像不跟主题色 ===== */
 html.m-boot body { visibility: hidden; }
 html.m-shell #sceneClose, html.m-shell #cpClose, html.m-shell #charClose { order: -1; }
@@ -554,7 +562,6 @@ html.m-shell .m-nav-item:active { opacity: 1; background: transparent; }
 html.m-shell .m-nav-item.on::after { display: none; content: none; }
 html.m-shell .m-nav-item.on { box-shadow: inset 0 -2px 0 var(--blue); }
 html.m-shell .m-avatar { background: var(--blue); }
-
 /* ===== P250：场景页左上那一排别是"两个方块并排" =====
    实测截图（C-scene.png）：最左一颗灰底「‹」方块、紧挨着又一颗灰底「场景列表」方块，
    看着像两个按钮抢一个位置。返回键不该有底色——它只要是箭头就行，文字直接跟在后面。
@@ -577,7 +584,6 @@ html.m-shell .m-bin-act:active,
 html.m-shell .m-bin-act:focus {
   background: transparent !important;
 }
-
 /* ===== P251：素材页第四个 tab「笔记」 =====
    笔记跟图片/音乐/视频放同一页：都是做东西要用的料。列表照笔记 App 的样子——
    标题取正文第一行，下面一行是"多久以前 + 几个字"，整行可点，右侧一个「删」。 */
@@ -607,12 +613,10 @@ html.m-shell .m-note-ta {
   font: inherit; font-size: 15px; line-height: 1.75;
   color: var(--text); background: var(--base);
 }
-
 /* P255：右下角那颗「MY 加载中」徽标在手机上正好压在底栏「设置」格上 ——
    真机冷启动截图里就是「设置」上面浮着一块蓝字。手机只留顶部那条细进度条，
    电脑端保持原样（那边右下角是空的）。 */
 html.m-shell .splash-badge { display: none !important; }
-
 /* P257：卡片「⋯」改成贴着按钮弹的小浮层。
    上一版是底部抽屉：铺满整屏、四行按钮贴着屏幕边、还压一层灰罩 —— 用户一眼就否了
    （「不要出现灰色，这样很难看」「不占全屏」「不要靠着屏幕边缘」）。
@@ -646,7 +650,6 @@ html.m-shell .snap-panel {
   background: #0c111a !important;
   padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)) !important;
 }
-
 /* P284：平板竖屏（768×1024 这一类）—— 模式栏以前横跨整屏，左边压在流程图顶上，
    看着像一条浮在左栏上方的横条。这里把它交给右栏，左栏顶到顶栏下面自己长高，
    右栏内容仍从模式栏下沿开始（scene-body 上提 54、form 再下压 54，两者抵消）。 */
@@ -657,11 +660,9 @@ html.m-shell .snap-panel {
   /* 舞台在右栏，收起舞台那颗 × 也要 anchor 回舞台左上角（原来锚在整页，跑到左栏顶去了） */
   html.m-shell #scenePage #sceneForm > .sf-stage-wrap { position: relative; top: 0; }
 }
-
 /* P284：安卓 WebView 默认给每个能点的元素盖一层灰（tap-highlight），点一下整块变色闪一下。
    全站关掉它，按压反馈只由元素自己的 :active 给（透明度 / 轻微缩放，不铺底色）。 */
 html.m-shell, html.m-shell * { -webkit-tap-highlight-color: transparent; }
-
 /* ===== P297：移动端形状只有一套口径，别再让每块自己写数 =====
    卡片 8 / 缩略图 6 / 控件 8 / 底部抽屉 10（顶角）；圆形只留给头像与图标按钮。
    按压反馈也统一：一律内缩 .97 + 120ms，不再用 opacity ——
@@ -688,7 +689,6 @@ html.m-shell .m-note-row:active,
 html.m-shell .m-card-more:active,
 html.m-shell .m-profile-pen:active,
 html.m-shell .m-bin-b:active { opacity: 1 !important; transform: scale(.97); }
-
 /* P330：手机上的行按钮不要被全局 button:hover 铺成蓝底；手指点完停在那里会像色块跳转。 */
 html.m-shell .m-exp-row:hover,
 html.m-shell .m-exp-row:focus-visible {

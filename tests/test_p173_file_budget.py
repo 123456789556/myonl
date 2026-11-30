@@ -40,6 +40,7 @@ FILE_BUDGET: dict[str, int] = {
     "editor/files_store.js": 449,   # P330 多剧本数据层 + 手机「剧本文件」页：新建/切换/重命名/删除、@include 接入/取消接入与展开、整部作品展开并带来源行号。P331 rootTextMap +25 行，449 行。
     "editor/editor_main.js": 2350,   # P352：卡片视图 + 检查器/补全 + 撤销/面包屑/行号拆出，3464→2350；主脚本只留装配与其余编辑器逻辑
     "editor/editor_assets_ext.js": 448,  # P375 +65：手机上把逐卡「设为封面」收进大图动作区，新增大图封面按钮与打开态监听，383→448
+    "editor/editor_assets_mobile.js": 132,  # P376：手机素材页头快捷条 + 带字动作表 + 安卓返回键接管 + 非剧本页藏行号，新文件
     "editor/editor_card_view.js": 522,  # P352：卡片视图工厂，新文件；依赖由 editor_main.js 显式传入，卡片状态仍留在工厂内
     "editor/editor_card_ops.js": 122,  # P360：@voice/@cg/@fg/@camera/@transition 的表单与回写；从卡片视图拆出，避免 522 行预算被表单撑破
     "editor/editor_inspector.js": 498,  # P352：属性检查器 + 自动补全；只碰源码行与表单字段

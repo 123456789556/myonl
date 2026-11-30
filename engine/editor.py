@@ -545,7 +545,7 @@ class _EditorHandler(AssetApiMixin, ReleaseApiMixin, PreviewApiMixin, AssetShare
         # P352：卡片视图从主脚本拆出的独立文件
         ("GET", "/editor_card_view.js"): "_serve_js", ("GET", "/editor_card_ops.js"): "_serve_js", ("GET", "/editor_undo_store.js"): "_serve_js", ("GET", "/editor_inspector.js"): "_serve_js", ("GET", "/editor_editor_state.js"): "_serve_js",
         # P309/P310：素材面板扩展（封面角标 / 换封面 / 其他作品借素材）单独文件
-        ("GET", "/editor_assets_ext.js"): "_serve_js",
+        ("GET", "/editor_assets_ext.js"): "_serve_js", ("GET", "/editor_assets_mobile.js"): "_serve_js",  # P376：手机素材页头快捷条 + 更多操作表
         ("GET", "/editor_utils.js"): "_serve_utils_js",
         # 手机离线内核：没有 Python 时由它顶替全部 /api/*（自带探测，有后端就退出）
         ("GET", "/gal_offline.js"): "_serve_offline_js",
