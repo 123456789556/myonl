@@ -50,7 +50,7 @@
         throw synErr(n, '@video 不支持参数 "' + pname + '="：可用 file / fps=帧率 / loop=0|1 / mute');
       }
     }
-    return { op: "video", name: name, fps: fps, file: file, loop: loop, mute: mute, line: n };
+    return { op: "video", name: name, fps: fps, movie_file: file, loop: loop, mute: mute, line: n };
   }
 
   // Python 的 \w 在 re.UNICODE 下包含中文（"标签_结局"、"变量 信任"都靠它），

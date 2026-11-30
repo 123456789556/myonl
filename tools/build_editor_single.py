@@ -12,11 +12,16 @@
 from __future__ import annotations
 
 import re
+import shutil
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 EDITOR = ROOT / "editor"
+
+# 单文件 HTML 仍要 fetch 同级这三个运行时脚本（editor/gal_offline.js 的 playerSources）。
+# 只写 HTML 不刷新它们，离线包就会拿上一次构建的旧内核解析/播放，改了等于没改。
+RUNTIME_SCRIPTS = ("myonl-core.js", "myonl-layout.js", "myonl-player.js")
 
 
 def _read(name: str) -> str:
@@ -131,8 +136,14 @@ def build(out_file: Path) -> dict:
 
     out_file.parent.mkdir(parents=True, exist_ok=True)
     out_file.write_text(html, encoding="utf-8")
+    for name in RUNTIME_SCRIPTS:
+        src = ROOT / "web" / name
+        if not src.is_file():
+            raise SystemExit("单文件打包：找不到运行时脚本 web/%s" % name)
+        shutil.copyfile(src, out_file.parent / name)
     return {"path": str(out_file), "bytes": out_file.stat().st_size,
-            "scripts": n_js, "styles": n_css, "title": title}
+            "scripts": n_js, "styles": n_css, "title": title,
+            "runtime": list(RUNTIME_SCRIPTS)}
 
 
 def main(argv: list[str] | None = None) -> int:

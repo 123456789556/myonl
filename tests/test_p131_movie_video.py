@@ -56,10 +56,11 @@ def test_parser_js未支持名单是单一来源且不含_video():
     assert "UNSUPPORTED_DIRECTIVES.map" in PARSER_JS, "报错文案应引用常量拼，别把名单写死进中文句子"
 
 
-def test_parser_js视频IR带_file_loop_mute():
+def test_parser_js视频IR带_movie_file_loop_mute():
     assert "parseVideoArgs" in PARSER_JS
     assert 'op: "video"' in PARSER_JS
-    assert "file: file" in PARSER_JS
+    # P357：IR 字段名与 Python 对齐，真视频开关是 movie_file，不是公共的 file
+    assert "movie_file: file" in PARSER_JS
     assert "loop: loop" in PARSER_JS
     assert "mute: mute" in PARSER_JS
 

@@ -119,15 +119,18 @@ python -m engine.editor
 
 ```powershell
 python tools/check_directive_parity.py
+python tools/dual_kernel_fuzz.py --count 100 --seed 1
 ```
 
-当前 32 条样例分别交给两端解析器，比较 op 序列：
+当前 32 条手写样例分别交给两端解析器，只比较 op 序列（下面这张表）；
 
 | 结果 | 条数 | 说明 |
 |---|---|---|
 | 两端解析一致 | 31 | 手机写的剧本电脑能继续改，反过来也可以 |
 | 仅一端可用 | 0 | — |
 | 单文本里两端都报错 | 1（`@include`） | 文件级指令，需要在「剧本文件」页接入真实文件；成品打包时已展开 |
+
+op 名单只能证明「两端认识这条指令」。字段名、默认值、台词插值、`@set` 表达式、选项条件，以及真正跑起来的事件轨迹，由 `tools/dual_kernel_fuzz.py` 守：固定种子生成组合剧本，Python 解析器/Runtime 与 JS 解析器/VM 同跑，IR 逐字段、可见事件轨迹、结束状态三项对拍。`tests/test_p357_dual_kernel.py` 每次门禁跑 100 份。
 
 `@plug` 手机端可以写，也能演：播放器内置 `toast` / `shake` / `flash`，其他名字可用 `MYONLRegisterPlugin` 注册 JS 效果；没注册的名字提示一次后继续。桌面 Python 的 `plugins/*.py` 不会被带进成品。`@anim` 两端都能写、能执行。完整边界见 [手机端编游戏](docs/mobile/手机端编游戏.md)。
 
@@ -209,7 +212,7 @@ python tools/pack_apk.py --game dist/single/你的作品.html
 
 ## 测试与门禁
 
-全量测试当前为 **2057 passed, 9 skipped，退出码 0**（2026-11-30 本机复跑）。界面另有 26 条机器探针，覆盖手机 390×844、横屏 844×390 和桌面 1440×900；CI 在修改 `editor/**`、`web/**` 时运行，失败会指出条目并保留截图。真机矩阵工具是 `tools/android_matrix.py`，口径见 `docs/P353-真机矩阵-清单.md`；它只采证据，不把模拟器或 Chromium 视口当真机。
+全量测试当前为 **2060 passed, 9 skipped，退出码 0**（2026-11-30 本机复跑）。界面另有 26 条机器探针，覆盖手机 390×844、横屏 844×390 和桌面 1440×900；CI 在修改 `editor/**`、`web/**` 时运行，失败会指出条目并保留截图。真机矩阵工具是 `tools/android_matrix.py`，口径见 `docs/P353-真机矩阵-清单.md`；它只采证据，不把模拟器或 Chromium 视口当真机。
 
 ```powershell
 python -m pytest -q -m "not slow"
@@ -223,7 +226,7 @@ python -m pytest -q -m slow
 
 ## 手机端边界
 
-- 剧本由 `engine/parser.js` 解析，与电脑端 `engine/parser.py` 逐字段一致（`tools/pack_diff.py` 会对 `games/` 下工程做对拍）。成品由 `engine/pack.js` 拼成单文件 HTML。
+- 剧本由 `engine/parser.js` 解析，与电脑端 `engine/parser.py` 逐字段一致：`tools/pack_diff.py` 对 `games/` 下工程做全字段对拍，`tools/dual_kernel_fuzz.py` 再加随机组合剧本的 IR + 事件轨迹对拍。成品由 `engine/pack.js` 拼成单文件 HTML。
 - 图片原样保存，列表另存 240 边长缩略图；桌面单文件导出会把超过 300 KB 的大图缩到 1600 边内，手机 `pack.js` 不缩图（浏览器里没有 PIL），只给体积提示。音频原样保存。导入时先认真文件头/真解码，后缀对但内容坏的文件不落库；素材卡点开能看大小、尺寸或时长、加入时间。
 - 多文件：手机「剧本文件」页管理 `.gal` 文件，主剧本用 `@include` 接入；检查、预览、导出按展开后的全文处理。单文件文本里直接写 `@include` 会报错，因为它需要指向工程中的真实文件。
 - APK 中安装的是编辑器，打开后进入「我的作品」，可以新建、编辑、放素材、保存到本机、导出成品，也可以在手机上打成 APK。
@@ -254,14 +257,14 @@ python -m pytest -q -m slow
 | 打包 | 模板 APK + 浏览器内 v2 签名 | 同上，或 `pack.py` 输出目录 / exe |
 | 独有 | 手机壳、相册 / 相机导入 | 从网址抓素材、批量整理、exe |
 
-`@bg` / `@choice` / `@jump` 规则目前存在两份实现：Python 和 JS。电脑端修改规则后，手机端需要同步，否则预览和导出成品可能与电脑不一致。这是当前主要的维护风险。
+`@bg` / `@choice` / `@jump` 规则仍有两份实现：Python 和 JS。这仍是维护风险，但不再是只靠 32 条手写 op 名单守着：`check_directive_parity.py` 管指令名单，`pack_diff.py` 管真实工程的 IR 全字段，`dual_kernel_fuzz.py` 管随机组合剧本的解析 IR、Runtime/VM 事件轨迹和结束状态。任何一端改规则，这三层会直接报出第一处分叉。
 
-保留两套后端的原因是：Python 后端有 2057 条测试覆盖，JS 后端没有同等密度的测试。要合并成一套，需要先建立等价的 JS 测试。
+保留两套后端的原因是：Python 后端有 2060 条测试覆盖，JS 后端目前有 100 份随机组合对拍 + 关键语义回归，测试密度仍不等价。要合并成一套，需要先建立同等密度的 JS 测试。
 
-体积与内存（2026-11-29 实测）：
+体积与内存（2026-11-30 实测）：
 
 - `android/template.apk`：约 2.1 MiB，WebView 壳，`lib/` 下没有 `.so`
-- `dist/web/editor-single.html`：1,654,099 字节（1.58 MiB，内联 46 个脚本 / 9 个样式）
+- `dist/web/editor-single.html`：1,654,105 字节（1.58 MiB，内联 46 个脚本 / 9 个样式；同目录还有 `myonl-core.js` / `myonl-layout.js` / `myonl-player.js`，构建时同步）
 - 打包器带内存预算门禁；位图缓存上限 160 MB
 
 ## 源码开发

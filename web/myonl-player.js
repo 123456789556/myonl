@@ -730,7 +730,8 @@
                        args: (ev.args || []).slice()};
         break;
       case "choice":
-        state.choice = ev.options || [];
+        state.choice = ev.forced ? null
+          : (ev.options || []).filter((o) => o.available !== false);
         break;
       case "minigame": {
         // P290：最小运行时 + 最小沙箱。会话状态机在 core，DOM 挂载在本层。
@@ -790,7 +791,7 @@
       const ev = vm.next();
       applyEvent(ev);
       if (!ev) break;
-      if (ev.type === "say" || ev.type === "choice" ||
+      if (ev.type === "say" || (ev.type === "choice" && !ev.forced) ||
           ev.type === "wait" || ev.type === "end" ||
           ev.type === "chapter" || ev.type === "minigame") break;   // 章节卡/小游戏卡是独立演出，别让台词抢在它前面出来
     }

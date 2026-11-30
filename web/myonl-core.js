@@ -39,16 +39,19 @@
     return String(v);
   }
 
-  /* 台词插值：{名字} → 变量值；{{ }} 转义成字面花括号。 */
+  /* 台词插值：${名字} 是规范写法，{名字} 是旧写法（与 Python runtime._interpolate 同口径）。
+     未定义变量：${...} 换空串，{...} 原样保留，方便作者发现写错；富文本标记名不当变量吃。 */
+  const RICH_TAG_NAMES = new Set(["b", "i", "color", "size"]);
   function interpolate(text, vars) {
     if (!text || text.indexOf("{") < 0) return text || "";
-    return String(text).replace(/\{([^{}]+)\}/g, function (whole, name) {
-      const key = String(name).trim();
+    return String(text).replace(/\$\{([^{}]+)\}|\{([^{}]+)\}/g, function (whole, dollarName, legacyName) {
+      const isDollar = dollarName !== undefined;
+      const key = String(isDollar ? dollarName : legacyName).trim();
       if (key === "") return "";
       if (Object.prototype.hasOwnProperty.call(vars, key)) {
         return formatValue(vars[key]);
       }
-      return whole;          // 未定义变量原样保留，方便作者发现写错
+      return isDollar ? "" : whole;
     });
   }
 
@@ -213,6 +216,7 @@
 
   function compare(cond, vars) {
     if (!cond || typeof cond !== "object") return false;
+    if (cond.expr !== undefined) return !!evalExpr(cond.expr, vars);
     const left = Object.prototype.hasOwnProperty.call(vars, cond.var) ? vars[cond.var] : 0;
     const right = cond.value;
     switch (cond.op) {
@@ -224,6 +228,190 @@
       case "<=": return Number(left) <= Number(right);
       default: return !!left;
     }
+  }
+
+  /* 安全表达式求值器：与 engine/expr.py 同一子集 —— 变量、数字/字符串、+ - * /、
+     括号、比较、and/or/not。绝不用 eval，也不碰属性/下标/函数调用。
+     字符串只允许 + 拼接与比较；字符串和数字混算抛中文错误。未定义变量按 0。 */
+  function exprTokens(src) {
+    const toks = [];
+    let i = 0;
+    const isNameStart = (c) => /[A-Za-z_\u4e00-\u9fff\u3400-\u4dbf]/.test(c);
+    const isDigit = (c) => /[0-9]/.test(c);
+    while (i < src.length) {
+      const c = src.charAt(i);
+      if (/\s/.test(c)) { i++; continue; }
+      if (c === '"' || c === "'") {
+        const quote = c, start = ++i;
+        while (i < src.length && src.charAt(i) !== quote) i++;
+        if (i >= src.length) throw new Error("字符串没有闭合");
+        toks.push({t: "str", v: src.slice(start, i)});
+        i++;
+        continue;
+      }
+      if (isDigit(c) || (c === "." && isDigit(src.charAt(i + 1)))) {
+        const m = /^[0-9]+(?:\.[0-9]+)?/.exec(src.slice(i));
+        toks.push({t: "num", v: Number(m[0])});
+        i += m[0].length;
+        continue;
+      }
+      if (isNameStart(c)) {
+        const start = i;
+        while (i < src.length && (/[0-9A-Za-z_\u4e00-\u9fff\u3400-\u4dbf]/.test(src.charAt(i)))) i++;
+        toks.push({t: "name", v: src.slice(start, i)});
+        continue;
+      }
+      const two = src.slice(i, i + 2);
+      if (two === "==" || two === "!=" || two === ">=" || two === "<=") {
+        toks.push({t: "op", v: two});
+        i += 2;
+        continue;
+      }
+      if ("+-*/()<>".indexOf(c) >= 0) {
+        toks.push({t: "op", v: c});
+        i++;
+        continue;
+      }
+      throw new Error('表达式里有不认识的字符 "' + c + '"');
+    }
+    return toks;
+  }
+
+  function evalExpr(src, vars) {
+    if (typeof src !== "string" || !src.trim()) throw new Error("表达式为空");
+    const toks = exprTokens(src);
+    let pos = 0;
+
+    function peek() { return toks[pos]; }
+    function eat(v) {
+      const tok = toks[pos];
+      if (!tok || tok.v !== v) throw new Error('表达式缺少 "' + v + '"');
+      pos++;
+      return tok;
+    }
+    function isName(v) { const tok = peek(); return tok && tok.t === "name" && tok.v === v; }
+
+    function parseOr() {
+      let left = parseAnd();
+      while (isName("or")) {
+        pos++;
+        const right = parseAnd();
+        left = !!left || !!right;
+      }
+      return left;
+    }
+    function parseAnd() {
+      let left = parseNot();
+      while (isName("and")) {
+        pos++;
+        const right = parseNot();
+        left = !!left && !!right;
+      }
+      return left;
+    }
+    function parseNot() {
+      if (isName("not")) { pos++; return !parseNot(); }
+      return parseCompare();
+    }
+    function cmp(op, a, b) {
+      const aStr = typeof a === "string", bStr = typeof b === "string";
+      if (op === "==" || op === "!=") {
+        const eq = (aStr && bStr) ? a === b : (!aStr && !bStr ? a === b : false);
+        return op === "==" ? eq : !eq;
+      }
+      if (aStr !== bStr) throw new Error("字符串和数字不能比大小（== / != 可以混用）");
+      if (!aStr && (typeof a !== "number" || typeof b !== "number")) throw new Error("比较的两边必须是数字或字符串");
+      switch (op) {
+        case ">": return a > b;
+        case ">=": return a >= b;
+        case "<": return a < b;
+        case "<=": return a <= b;
+      }
+      throw new Error("不支持的比较运算 " + op);
+    }
+    function parseCompare() {
+      let left = parseAdd();
+      while (true) {
+        const tok = peek();
+        if (!tok || tok.t !== "op" || ["==", "!=", ">", ">=", "<", "<="].indexOf(tok.v) < 0) break;
+        const op = tok.v;
+        pos++;
+        const right = parseAdd();
+        if (!cmp(op, left, right)) return false;
+        left = right;
+      }
+      return left;
+    }
+    function parseAdd() {
+      let left = parseMul();
+      while (true) {
+        const tok = peek();
+        if (!tok || tok.t !== "op" || (tok.v !== "+" && tok.v !== "-")) break;
+        const op = tok.v;
+        pos++;
+        const right = parseMul();
+        if (op === "+") {
+          if (typeof left === "string" || typeof right === "string") {
+            if (!(typeof left === "string" && typeof right === "string")) {
+              throw new Error("字符串只支持 + 拼接，且两边都必须是字符串（不能与数字混合运算）");
+            }
+            left = left + right;
+          } else left = left + right;
+        } else {
+          if (typeof left !== "number" || typeof right !== "number") throw new Error("减号两边必须是数字");
+          left = left - right;
+        }
+      }
+      return left;
+    }
+    function parseMul() {
+      let left = parseUnary();
+      while (true) {
+        const tok = peek();
+        if (!tok || tok.t !== "op" || (tok.v !== "*" && tok.v !== "/")) break;
+        const op = tok.v;
+        pos++;
+        const right = parseUnary();
+        if (typeof left !== "number" || typeof right !== "number") throw new Error("乘除两边必须是数字");
+        if (op === "/") {
+          if (right === 0) throw new Error("除数不能为 0");
+          left = left / right;
+        } else left = left * right;
+      }
+      return left;
+    }
+    function parseUnary() {
+      const tok = peek();
+      if (tok && tok.t === "op" && (tok.v === "-" || tok.v === "+")) {
+        pos++;
+        const v = parseUnary();
+        if (typeof v !== "number") throw new Error("正负号只能用于数字");
+        return tok.v === "-" ? -v : v;
+      }
+      if (isName("not")) { pos++; return !parseUnary(); }
+      return parsePrimary();
+    }
+    function parsePrimary() {
+      const tok = peek();
+      if (!tok) throw new Error("表达式不完整");
+      if (tok.t === "num" || tok.t === "str") { pos++; return tok.v; }
+      if (tok.t === "name") {
+        if (tok.v === "and" || tok.v === "or" || tok.v === "not") throw new Error("逻辑词位置不对");
+        pos++;
+        return Object.prototype.hasOwnProperty.call(vars, tok.v) ? vars[tok.v] : 0;
+      }
+      if (tok.t === "op" && tok.v === "(") {
+        pos++;
+        const v = parseOr();
+        eat(")");
+        return v;
+      }
+      throw new Error('表达式里有不认识的符号 "' + tok.v + '"');
+    }
+
+    const value = parseOr();
+    if (pos < toks.length) throw new Error("表达式多出了内容");
+    return value;
   }
 
   /* 指令数组 → 执行器。index 指向"当前还没执行的那条"。 */
@@ -281,15 +469,13 @@
 
     function execSet(ins) {
       const name = ins.var;
-      const raw = ins.value;
+      const raw = ins.expr !== undefined ? evalExpr(ins.expr, state.vars) : ins.value;
       const cur = Object.prototype.hasOwnProperty.call(state.vars, name) ? state.vars[name] : 0;
       const num = Number(raw);
       const isNum = typeof raw === "number" || (!isNaN(num) && String(raw).trim() !== "");
       switch (ins.operator || "=") {
         case "=": state.vars[name] = raw; break;
-        case "+=":
-          state.vars[name] = isNum ? Number(cur || 0) + num : String(cur) + String(raw);
-          break;
+        case "+=": state.vars[name] = isNum ? Number(cur || 0) + num : String(cur) + String(raw); break;
         case "-=": state.vars[name] = Number(cur || 0) - num; break;
         case "*=": state.vars[name] = Number(cur || 0) * num; break;
         case "/=": state.vars[name] = num === 0 ? 0 : Number(cur || 0) / num; break;
@@ -318,12 +504,14 @@
         switch (op) {
           case "character": break;                     // 角色登记在 load 时已建表
           case "label": break;
-          case "set": execSet(ins); break;
+          case "set":
+            try { execSet(ins); } catch (e) { record("变量表达式执行失败：" + (e && e.message || e)); }
+            break;
           case "bg":
             state.bg = ins.image || "";
             state.cg = "";                    // 切回背景：CG 退场（和桌面端语义一致）
             state.video = null;               // 同时停掉帧序列视频
-            return {type: "bg", image: state.bg};
+            return {type: "bg", image: state.bg, fadein: Number(ins.fadein) || 0};
           case "cg":
             state.cg = ins.name || "";
             return {type: "cg", name: state.cg};
@@ -332,7 +520,7 @@
             // 手机端把位置/缩放/层级全丢了，桌面端却按 _sprite_rect 正常落位 —— 两端不一致。
             // 把这几个字段一并带进 entry；存档 save/load 整对象存取，天然随之带上。
             // 本次没写的位置字段显式给缺省值，避免沿用上一条 @show 残留（桌面端 _show 口径）。
-            const entry = {char: ins.char, expr: ins.expr || "", anim: ins.anim || "",
+            const entry = {char: ins.char, expr: ins.expr || "", anim: ins.anim || "呼吸",
                             pos: ins.pos || null, scale: Number(ins.scale) || 0,
                             z: Number.isFinite(ins.z) ? ins.z : 0,
                             x: Number(ins.x) || 0, y: Number(ins.y) || 0,
@@ -356,8 +544,22 @@
             return state.lastSay;
           }
           case "choice": {
-            const options = (ins.options || []).map((o) => ({text: o.text, target: o.target || ""}));
+            const options = (ins.options || []).map((o) => {
+              let available = true;
+              if (o.cond) {
+                try { available = !!compare(o.cond, state.vars); }
+                catch (e) { available = false; record("选项条件执行失败：" + (e && e.message || e)); }
+              }
+              return {text: o.text, target: o.target || "", available: available};
+            });
             state.choice = options;
+            if (!options.some((o) => o.available)) {
+              // 与桌面 runtime 同口径：全不可选时按第一项自动推进，不把玩家卡在选项页。
+              const first = options[0]; state.choice = null;
+              record("所有选项都不可选，已自动选择「" + first.text + "」");
+              if (!jumpTo(first.target)) { state.ended = true; return {type: "end", final: true}; }
+              return {type: "choice", options: options, forced: first.target};
+            }
             return {type: "choice", options: options};
           }
           case "jump":
@@ -370,7 +572,13 @@
             // 字段名是 parser 的 else_body（不是 else）。读错过一次：条件为假时不进 else，
             // 直接顺着往下执行，落进紧随其后的 @label —— 手机端结局会整条走错。
             const elseBody = ins["else_body"] || ins["else"] || [];
-            const branch = compare(ins.cond, state.vars) ? body : elseBody;
+            let taken;
+            try { taken = compare(ins.cond, state.vars); }
+            catch (e) {
+              record("条件执行失败，已跳过该分支：" + (e && e.message || e));
+              continue;
+            }
+            const branch = taken ? body : elseBody;
             if (branch && branch.length) {
               frame = {ins: branch, pc: 0, root: false, ret: frame};
             }
@@ -391,7 +599,7 @@
             // 章节卡（黑场 + 大标题），独立演出，播完才继续
             const secs = Number(ins.secs);
             return {type: "chapter", title: ins.title || "",
-                    secs: secs > 0 ? secs : 2.0};
+                    secs: secs > 0 ? secs : 1.2};
           }
           case "transition": {
             // 假装下一张背景怎么进来：dissolve 淡入 / wipe·slide 按方向推入
@@ -409,8 +617,8 @@
           case "video": {
             // 帧序列背景（images/videos/名字_001.png 起连续编号），fps 缺省 24。
             // P131：真视频文件那条路。`file` 为真 = 这段不是帧序列，播放器走 <video> 解码。
-            // 两套解析器键名不一样：js 侧叫 file，py 侧叫 movie_file —— py 的 `file` 已经被
-            // 「源文件定位」这个公共字段占了，只能让位。这里统一收口，别让播放器和存档去猜。
+            // P357：两套解析器的 IR 键名已对齐成 movie_file；这里仍兼容旧 JS 的 file，
+            // 避免旧单文件包/旧存档拿不到真视频开关。
             const fpsRaw = Number(ins.fps);
             const isFile = ins.file === true || ins.movie_file === true;
             state.video = {name: ins.name || "",
