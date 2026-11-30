@@ -342,4 +342,4 @@ html.kb-open .m-sheet-body { bottom: var(--kb-h, 0px) !important; }
 .sc-dot { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; background: var(--blue); }
 .sc-branches { flex: 0 0 auto; font-size: 11px; color: var(--subtext0); white-space: nowrap; }
 .cover-chip{position:absolute;top:4px;right:4px;font:10px/1.2 var(--font,inherit);padding:2px 6px;border:1px solid var(--surface0);border-radius:4px;background:rgba(17,17,27,.74);color:#cdd6f4;opacity:0;cursor:pointer}
-.asset-card:hover .cover-chip,.cover-chip:focus-visible,.cover-chip.on{opacity:1}@media (hover: none){.asset-card .cover-chip{opacity:1}}
+.asset-card:hover .cover-chip,.cover-chip:focus-visible,.cover-chip.on{opacity:1}@media (hover: none){.asset-card .cover-chip{opacity:1;width:44px;height:44px;padding:0;border:0;background:transparent;font-size:0}.cover-chip::before{content:attr(data-cover);position:absolute;top:0;right:0;white-space:nowrap;font-size:10px;line-height:1.2;font-family:var(--font,sans-serif);padding:2px 6px;border:1px solid var(--surface0);border-radius:4px;background:rgba(17,17,27,.74);color:#cdd6f4}}

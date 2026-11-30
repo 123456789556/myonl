@@ -50,7 +50,7 @@
         coverNow = "";
         syncAutoBtn();
         document.querySelectorAll(".cover-chip").forEach(function (c) {
-          c.textContent = "设为封面";
+          c.textContent = "设为封面"; c.setAttribute("data-cover", "设为封面");
           c.classList.remove("on");
         });
         toast("恢复自动封面了");
@@ -173,9 +173,10 @@
         var chip = document.createElement("button");
         chip.type = "button";
         chip.className = "cover-chip";
-        chip.textContent = name === coverNow ? "当前封面" : "设为封面";
+        chip.textContent = name === coverNow ? "当前封面" : "设为封面"; chip.setAttribute("data-cover", chip.textContent);
         if (name === coverNow) chip.classList.add("on");
-        chip.addEventListener("click", function (e) {
+        var touchX = 0, touchY = 0;
+        function setCover(e) {
           e.preventDefault();
           e.stopPropagation();
           if (busy) return;
@@ -187,11 +188,19 @@
             toast("「" + name + "」现在是这部作品的封面");
             body.querySelectorAll(".cover-chip").forEach(function (c) {
               var on = c.parentNode.querySelector(".nm").textContent === coverNow;
-              c.textContent = on ? "当前封面" : "设为封面";
+              c.textContent = on ? "当前封面" : "设为封面"; c.setAttribute("data-cover", c.textContent);
               c.classList.toggle("on", on);
             });
           }).catch(function (err) { toast(err.message || String(err), true); }).then(function () { busy = false; });
-        });
+        }
+        chip.addEventListener("click", setCover);
+        // 素材卡本身可拖，触摸落点在这类可拖父元素上时浏览器不再合成 click；直接认 touchend。
+        chip.addEventListener("touchstart", function (e) { var t = e.touches[0]; touchX = t.clientX; touchY = t.clientY; }, { passive: true });
+        chip.addEventListener("touchend", function (e) {
+          var t = e.changedTouches[0];
+          if (Math.abs(t.clientX - touchX) > 10 || Math.abs(t.clientY - touchY) > 10) return;
+          setCover(e);
+        }, { passive: true });
         card.appendChild(chip);
       });
     });

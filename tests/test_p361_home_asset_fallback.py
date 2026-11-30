@@ -41,6 +41,16 @@ def test_enter_editor_is_exposed_before_home_dismiss() -> None:
     assert "} window.__myonlEnterEditor = enterEditor;" in home
 
 
+def test_touch_cover_chip_has_44_hit_target() -> None:
+    css = (ROOT / "editor" / "ui-fix.css").read_text(encoding="utf-8")
+    line = next(x for x in css.splitlines() if "@media (hover: none)" in x)
+    assert "width:44px;height:44px" in line
+    assert 'content:attr(data-cover)' in line
+    ext = (ROOT / "editor" / "editor_assets_ext.js").read_text(encoding="utf-8")
+    assert 'setAttribute("data-cover"' in ext
+    assert 'chip.addEventListener("touchend"' in ext
+
+
 @pytest.mark.skipif(not shutil.which("node"), reason="本机没有 node")
 def test_voice_inserts_after_say_or_refuses() -> None:
     code = r"""

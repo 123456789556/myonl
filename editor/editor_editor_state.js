@@ -34,8 +34,7 @@
     emitChange();
   }
   function undo() {
-    clearTimeout(_hist.typingTimer);
-    const top = _hist.stack[_hist.idx];
+    clearTimeout(_hist.typingTimer); const top = _hist.stack[_hist.idx];
     if (!top || source.value !== top.v) _histPush();   // 打字中途先把当前压栈
     if (_hist.idx <= 0) return;
     _hist.idx--;
@@ -43,8 +42,7 @@
     store && store.save(_hist.stack, _hist.idx);
   }
   function redo() {
-    clearTimeout(_hist.typingTimer);
-    if (_hist.idx >= _hist.stack.length - 1) return;
+    clearTimeout(_hist.typingTimer); if (_hist.idx >= _hist.stack.length - 1) return;
     _hist.idx++;
     _histApply(_hist.stack[_hist.idx]);
     store && store.save(_hist.stack, _hist.idx);
@@ -61,9 +59,9 @@
   // 文件加载/切换：不进撤销栈，直接重置历史
   function resetHistory() {
     const old = store && source.value ? store.load() : null;
-    _hist.stack = old && old.stack.length ? old.stack : [_histSnap()];
-    _hist.idx = old && old.stack.length ? old.idx : 0;
-    if (old && old.stack.length && _hist.stack[_hist.idx].v !== source.value) { _hist.stack.push(_histSnap()); _hist.idx++; }
+    const same = old && old.stack.length && old.stack[old.idx].v === source.value;
+    _hist.stack = same ? old.stack : [_histSnap()];
+    _hist.idx = same ? old.idx : 0;
     clearTimeout(_hist.typingTimer);
   }
   // 打字停顿 400ms 后压一次快照（一段连续输入 = 一个撤销步）
@@ -71,6 +69,8 @@
     clearTimeout(_hist.typingTimer);
     _hist.typingTimer = setTimeout(_histPush, 400);
   });
+  function flushUndo() { clearTimeout(_hist.typingTimer); _histPush(); store && store.flushNow(_hist.stack, _hist.idx); }
+  window.addEventListener("pagehide", flushUndo);
   resetHistory();
   // ---- M1.5：Trae/VSCode 式面包屑（工程 › 文件 › 当前 @label） ----
   function _bcProjectName() {

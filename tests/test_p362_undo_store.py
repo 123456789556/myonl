@@ -30,10 +30,11 @@ def test_undo_store_is_loaded_before_state_and_routed() -> None:
 
 def test_state_normalizes_absolute_path_to_relative() -> None:
     state = STATE.read_text(encoding="utf-8")
-    assert "store.load()" in state and "store.save(" in state
+    assert "store.load()" in state and "store.save(" in state and "store.flushNow(" in state
     assert '__proCurPath' in state
     assert 'abs.indexOf(root) === 0' in state
     assert '.replace(/\\\\/g, "/")' in state
+    assert 'window.addEventListener("pagehide", flushUndo)' in state
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="本机没有 node")

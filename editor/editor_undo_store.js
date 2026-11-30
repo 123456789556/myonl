@@ -43,25 +43,28 @@
       }
     }
 
-    function save(stack, idx) {
-      const k = key();
-      if (!k || !stack || stack.length < 2) return;
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        try {
-          const out = stack.slice(-LIMIT);
-          let i = (Number(idx) || 0) - (stack.length - out.length);
-          i = Math.max(0, Math.min(i, out.length - 1));
-          const raw = JSON.stringify({ stack: out, idx: i });
-          const bytes = typeof Blob !== "undefined" ? new Blob([raw]).size : raw.length;
-          if (bytes > MAX_BYTES) return;
-          localStorage.setItem(k, raw);
-        } catch (e) {
-          /* 配额满 / 隐私模式：撤销继续留在内存，不弹错 */
-        }
-      }, 200);
+    function flushNow(stack, idx) {
+      try {
+        if (!stack || stack.length < 2) return;
+        const k = key();
+        if (!k) return;
+        const out = stack.slice(-LIMIT);
+        let i = (Number(idx) || 0) - (stack.length - out.length);
+        i = Math.max(0, Math.min(i, out.length - 1));
+        const raw = JSON.stringify({ stack: out, idx: i });
+        const bytes = typeof Blob !== "undefined" ? new Blob([raw]).size : raw.length;
+        if (bytes > MAX_BYTES) return;
+        localStorage.setItem(k, raw);
+      } catch (e) {
+        /* 配额满 / 隐私模式：撤销继续留在内存，不弹错 */
+      }
     }
 
-    return { load, save };
+    function save(stack, idx) {
+      clearTimeout(timer);
+      timer = setTimeout(() => flushNow(stack, idx), 200);
+    }
+
+    return { load, save, flushNow };
   };
 })();
