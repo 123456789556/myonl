@@ -49,8 +49,8 @@ def test_scene_marker_is_one_thin_line_with_symmetric_inset():
 def test_sheet_route_and_link_are_wired():
     assert '("GET", "/sheet.css"): "_serve_editor_css"' in EDITOR
     assert '("GET", "/sheet.js"): "_serve_js"' in EDITOR
-    assert '/sheet.css?v=p343' in INDEX
-    assert '/sheet.js?v=p345' in INDEX
+    assert '/sheet.css?v=p346' in INDEX
+    assert '/sheet.js?v=p346' in INDEX
     assert 'wrap.dataset.kind = cfg.kind || "confirm"' in DIALOG
 
 
