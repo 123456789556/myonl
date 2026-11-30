@@ -12,7 +12,7 @@
     const getLastError = ctx.getLastError;
     const getProjectRoot = ctx.getProjectRoot;
     const escapeText = ctx.utils.escapeText;
-
+    const store = window.MyonlUndoStore ? window.MyonlUndoStore(getProjectRoot, () => { const p = (window.__proCurPath && window.__proCurPath()) || ""; if (p) return p; const abs = window.__myonlUndoPath || ""; const root = getProjectRoot() || ""; return abs && root && abs.indexOf(root) === 0 ? abs.slice(root.length).replace(/^[\\/]+/, "").replace(/\\/g, "/") : (abs || (filePathEl && filePathEl.textContent) || ""); }) : null;
   // ---- E-2：撤销/重做历史栈（覆盖原生打字 + 卡片/拖拽/补全等程序化修改）----
   const _hist = { stack: [], idx: -1, typingTimer: null, max: 500 };
   function _histSnap() {
@@ -24,7 +24,7 @@
     if (top && top.v === cur.v && top.s === cur.s && top.e === cur.e) return;
     _hist.stack = _hist.stack.slice(0, _hist.idx + 1);
     _hist.stack.push(cur);
-    if (_hist.stack.length > _hist.max) { _hist.stack.shift(); } else { _hist.idx++; }
+    if (_hist.stack.length > _hist.max) { _hist.stack.shift(); } else { _hist.idx++; } store && store.save(_hist.stack, _hist.idx);  // P362：最近 20 帧落盘
   }
   function _histApply(snap) {
     source.value = snap.v;
@@ -40,12 +40,14 @@
     if (_hist.idx <= 0) return;
     _hist.idx--;
     _histApply(_hist.stack[_hist.idx]);
+    store && store.save(_hist.stack, _hist.idx);
   }
   function redo() {
     clearTimeout(_hist.typingTimer);
     if (_hist.idx >= _hist.stack.length - 1) return;
     _hist.idx++;
     _histApply(_hist.stack[_hist.idx]);
+    store && store.save(_hist.stack, _hist.idx);
   }
   // 程序化修改专用：压"修改前"→设值→压"修改后"，调用方自行 updateLineNumbers/scheduleCheck
   function setSourceValue(v, selStart, selEnd) {
@@ -58,8 +60,10 @@
   }
   // 文件加载/切换：不进撤销栈，直接重置历史
   function resetHistory() {
-    _hist.stack = [_histSnap()];
-    _hist.idx = 0;
+    const old = store && source.value ? store.load() : null;
+    _hist.stack = old && old.stack.length ? old.stack : [_histSnap()];
+    _hist.idx = old && old.stack.length ? old.idx : 0;
+    if (old && old.stack.length && _hist.stack[_hist.idx].v !== source.value) { _hist.stack.push(_histSnap()); _hist.idx++; }
     clearTimeout(_hist.typingTimer);
   }
   // 打字停顿 400ms 后压一次快照（一段连续输入 = 一个撤销步）
@@ -68,7 +72,6 @@
     _hist.typingTimer = setTimeout(_histPush, 400);
   });
   resetHistory();
-
   // ---- M1.5：Trae/VSCode 式面包屑（工程 › 文件 › 当前 @label） ----
   function _bcProjectName() {
     try {
@@ -98,7 +101,6 @@
       (i < items.length - 1 ? '<span class="bc-sep">›</span>' : "")
     ).join("");
   }
-
   // ---- 行号 ----
   // 大剧本每次敲键都重建全部行号 DOM 是主要输入卡顿（3123 行实测约 150ms）；
   // 只有行数 / 错误行 / @include 行这三类可见状态变化时才重建，其余只更新当前行标记。
@@ -181,8 +183,6 @@
   source.addEventListener("scroll", () => {
     lineNumbers.scrollTop = source.scrollTop;
   });
-
-
     return {
       setSourceValue: setSourceValue,
       resetHistory: resetHistory,

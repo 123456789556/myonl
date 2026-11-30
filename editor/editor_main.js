@@ -2290,7 +2290,7 @@
     try {
       const resp = await fetch("/api/script", {cache: "no-store"}).then(r => r.json());
       if (resp.text) {
-        source.value = resp.text;
+        source.value = resp.text; window.__myonlUndoPath = resp.path || "";
         resetHistory();
         filePathEl.textContent = (window.__proLabel && window.__proLabel()) ||
           (resp.path ? resp.path.split(/[\\/]/).pop() : "script.gal");

@@ -212,7 +212,7 @@ python tools/pack_apk.py --game dist/single/你的作品.html
 
 ## 测试与门禁
 
-全量测试当前为 **2086 passed, 9 skipped，退出码 0**（2026-11-30 本机复跑）。界面另有 26 条机器探针，覆盖手机 390×844、横屏 844×390 和桌面 1440×900；CI 在修改 `editor/**`、`web/**` 时运行，失败会指出条目并保留截图。`tests.yml` 另有两个独立 job：`engine/` 覆盖率低于 80% 即红、`pyright engine` 有任何类型错误即红。真机矩阵工具是 `tools/android_matrix.py`，口径见 `docs/P353-真机矩阵-清单.md`；它只采证据，不把模拟器或 Chromium 视口当真机。
+全量测试当前为 **2089 passed, 9 skipped，退出码 0**（2026-11-30 本机复跑）。界面另有 26 条机器探针，覆盖手机 390×844、横屏 844×390 和桌面 1440×900；CI 在修改 `editor/**`、`web/**` 时运行，失败会指出条目并保留截图。`tests.yml` 另有两个独立 job：`engine/` 覆盖率低于 80% 即红、`pyright engine` 有任何类型错误即红。真机矩阵工具是 `tools/android_matrix.py`，口径见 `docs/P353-真机矩阵-清单.md`；它只采证据，不把模拟器或 Chromium 视口当真机。
 
 ```powershell
 python -m pytest -q -m "not slow"
@@ -244,7 +244,7 @@ python -m pytest -q -m slow
 - 场景编辑页在窄横屏下右侧表单会被压窄，按钮和文字会挤；1024 以上更稳定。
 - 编辑器试玩会把当前剧本编成成品 HTML 再跑；同一份剧本、素材、设置和方向连着再点，复用上一份，不重编；改了字或换素材才重编。素材多时第一次仍要等，单文件超过 40 MB 会提示。
 - 桌面播放器不解码 mp4 真视频：`.myonl` 能存能导出，桌面只按静态背景兜底；要看动态画面用网页版或 APK。
-- 撤销基于内存栈，关闭页面后失效；「历史版本」可以整份回退，但没有「撤销上一步」。
+- 撤销最近 20 帧会按「工程 + 当前文件」写进 localStorage，关掉页面重开仍能接着撤销；更早的步骤会丢弃，配额满或隐私模式下自动退回纯内存，不弹错。「历史版本」仍可整份回退。
 - 游戏标题页已有「设置 / 读档 / 退出」；网页端点「退出」只提示按返回键，Android 壳的退出桥已写、待真机验证。
 - 游戏画面没有整套浅色主题；设置里的「阅读底色·浅色」只换对话/选项的文字与底板，不动背景图。
 
@@ -261,12 +261,12 @@ python -m pytest -q -m slow
 
 `@bg` / `@choice` / `@jump` 规则仍有两份实现：Python 和 JS。这仍是维护风险，但不再是只靠 32 条手写 op 名单守着：`check_directive_parity.py` 管指令名单，`pack_diff.py` 管真实工程的 IR 全字段，`dual_kernel_fuzz.py` 管随机组合剧本的解析 IR、Runtime/VM 事件轨迹和结束状态。任何一端改规则，这三层会直接报出第一处分叉。
 
-保留两套后端的原因是：Python 后端有 2086 条测试覆盖，JS 后端目前有 100 份随机组合对拍 + 关键语义回归，测试密度仍不等价。要合并成一套，需要先建立同等密度的 JS 测试。
+保留两套后端的原因是：Python 后端有 2089 条测试覆盖，JS 后端目前有 100 份随机组合对拍 + 关键语义回归，测试密度仍不等价。要合并成一套，需要先建立同等密度的 JS 测试。
 
 体积与内存（2026-11-30 实测）：
 
 - `android/template.apk`：约 2.1 MiB，WebView 壳，`lib/` 下没有 `.so`
-- `dist/web/editor-single.html`：1,665,387 字节（1.58 MiB，内联 47 个脚本 / 9 个样式；同目录还有 `myonl-expr.js` / `myonl-core.js` / `myonl-layout.js` / `myonl-player.js` 四个运行时脚本，构建时同步）
+- `dist/web/editor-single.html`：1,668,682 字节（1.59 MiB，内联 48 个脚本 / 9 个样式；同目录还有 `myonl-expr.js` / `myonl-core.js` / `myonl-layout.js` / `myonl-player.js` 四个运行时脚本，构建时同步）
 - 打包器带内存预算门禁；位图缓存上限 160 MB
 
 ## 源码开发
