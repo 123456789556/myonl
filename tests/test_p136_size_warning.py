@@ -64,7 +64,7 @@ def test_体积告警不要求作者压小():
 # ---------- 2：后端接口透传 ----------
 
 def test_editor_api_passes_warning_level():
-    src = _read("engine/editor.py")
+    src = _read("engine/editor_release_api.py")
     assert '"file_warning": stat.get("file_warning", "")' in src
     assert '"file_warning_level": stat.get("file_warning_level", "")' in src
 

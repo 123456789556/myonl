@@ -18,7 +18,7 @@ html.m-shell .m-dlg[data-kind="info"] .m-dlg-card {
   position: relative;
   width: 100%;
   max-width: 520px;
-  max-height: calc(100dvh - 32px);
+  max-height: calc(100dvh - var(--kb-h, 0px) - 32px);
   overflow: auto;
   overscroll-behavior: contain;
   border-radius: 12px 12px 0 0;

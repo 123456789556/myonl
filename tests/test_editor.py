@@ -17,6 +17,7 @@ import urllib.parse
 import pytest
 
 from engine import editor as editor_mod
+from engine import editor_preview as preview_mod
 from engine.editor import EditorApp, ThreadingHTTPServer
 from tests._editor_css import editor_css_text
 
@@ -179,7 +180,7 @@ def test_preview_content_hash_cache(server, monkeypatch):
         return b"\x89PNG-cache"
 
     monkeypatch.setattr(editor_mod, "_preview_png", fake_png)
-    editor_mod._preview_cache_clear()
+    preview_mod._preview_cache_clear()
     try:
         status, raw = _post(port, "/api/preview", {"text": VALID_SCRIPT, "frames": 10})
         assert status == 200 and raw == b"\x89PNG-cache" and len(calls) == 1
@@ -189,7 +190,7 @@ def test_preview_content_hash_cache(server, monkeypatch):
         status, raw = _post(port, "/api/preview", {"text": changed, "frames": 10})
         assert status == 200 and len(calls) == 2
     finally:
-        editor_mod._preview_cache_clear()
+        preview_mod._preview_cache_clear()
 
 
 # 5.2 预览取消标记：新序号到达后，旧序号在排队阶段直接放弃（204）
@@ -202,7 +203,7 @@ def test_preview_stale_request_skipped(server, monkeypatch):
         return b"\x89PNG-stale"
 
     monkeypatch.setattr(editor_mod, "_preview_png", fake_png)
-    editor_mod._preview_cache_clear()
+    preview_mod._preview_cache_clear()
     editor_mod._preview_note_seq("tab-test", 5)
     try:
         status, raw = _post(port, "/api/preview", {
@@ -210,7 +211,7 @@ def test_preview_stale_request_skipped(server, monkeypatch):
         assert status == 204 and raw == b""
         assert called == []
     finally:
-        editor_mod._preview_cache_clear()
+        preview_mod._preview_cache_clear()
 
 
 def test_preview_seq_state():

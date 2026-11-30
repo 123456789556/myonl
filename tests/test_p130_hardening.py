@@ -100,7 +100,7 @@ def test_补存档字段走原子写():
 # ---------- 5：体积告警要递到脸前 ----------
 
 def test_导出接口透传体积告警():
-    src = _read("engine", "editor.py")
+    src = _read("engine", "editor_release_api.py")
     assert '"file_warning": stat.get("file_warning", "")' in src
     assert '"file_mb": stat.get("file_mb", 0)' in src
     ui = _read("editor", "editor_uidesign.js")

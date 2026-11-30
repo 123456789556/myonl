@@ -22,7 +22,7 @@ def test_desk_export_and_import_carry_movies() -> None:
 
 
 def test_desktop_backend_maps_movies_to_videos_dir() -> None:
-    py = (ROOT / "engine" / "editor.py").read_text(encoding="utf-8")
+    py = (ROOT / "engine" / "editor_asset_api.py").read_text(encoding="utf-8")
     assert '"movies": "videos"' in py, "movies 没落到工程 videos/"
     assert '"movies": _VIDEO_EXTS' in py, "movies 导入没做扩展名白名单"
     assert '"movies": _list_asset_names' in py, "素材清单没列 videos/"

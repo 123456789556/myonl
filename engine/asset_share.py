@@ -23,7 +23,7 @@ _UI_TEXTURES = {"paper", "textbox"}   # P313：编辑器垫底的灰纹理，不
 
 
 def _find(root: str, category: str, name: str) -> str | None:
-    from .editor import _find_asset_file
+    from .editor_asset_api import _find_asset_file
     return _find_asset_file(root, category, name)
 
 

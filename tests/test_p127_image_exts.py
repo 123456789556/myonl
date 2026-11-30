@@ -11,7 +11,7 @@ import pytest
 from engine import data as data_mod
 
 ROOT = Path(__file__).resolve().parents[1]
-EDITOR_PY = (ROOT / "engine" / "editor.py").read_text(encoding="utf-8")
+EDITOR_PY = (ROOT / "engine" / "editor_asset_api.py").read_text(encoding="utf-8")
 WEBPACK_PY = (ROOT / "engine" / "webpack.py").read_text(encoding="utf-8")
 
 pytestmark = [pytest.mark.unit]

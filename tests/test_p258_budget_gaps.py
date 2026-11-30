@@ -30,14 +30,14 @@ ROOT = Path(__file__).resolve().parents[1]
 # 记账日期：2026-11-22（P258）。数字 = 当天实测行数。
 HOT_FILES: dict[str, int] = {
     "web/myonl-player.js": 4720,          # P336 +141：标题页三出口（设置/读档/退出）+ 650ms 入场 + 阅读底色深/浅（对话、选项、幕/字幕渐变都换，不能只换字色）+ 顶安全区探针 + 全局短提示（没有存档/网页退不了必须看得见，原先 notice 只在存档面板 footer 里画）；全是播放器闭包内的成品壳，拆出去要跨闭包传 30 多个状态，本轮不拆，故净增。P335 行数不变：init 同一行带 save、done 传 save；P325 +37：@plug 改 JS 注册表（MYONLRegisterPlugin + toast/shake/flash 三条内置效果，未知插件只提示一次）；@minigame init 多带 args；不删原有逻辑，净增 37。P296 配色统一：+6 行只加一块 SYS 常量（底/面板/线/墨/次/暗/强调）并把外壳与卡面的散写色改成引用它，没有新逻辑；P295 小游戏层重做（+95，4428→4523）；P294 结果写回（+18，4410→4428）
-    "editor/mobile/editor_home.js": 1430, # P323 视频抽帧当封面：换封面页加「从视频取一帧」（+60，1369→1429）；P309 作品封面：换封面页（素材库/相册/自动三来源）+ 首字占位在图到了就撤（+113，1256→1369）；P307 素材数按引用算（+3，1253→1256）
+    "editor/mobile/editor_home.js": 1438, # P348 +8：安卓返回键先关卡住的弹窗/抽屉。P323 视频抽帧当封面：换封面页加「从视频取一帧」（+60，1369→1429）；P309 作品封面：换封面页（素材库/相册/自动三来源）+ 首字占位在图到了就撤（+113，1256→1369）；P307 素材数按引用算（+3，1253→1256）
     "editor/mobile/editor_mobile.js": 721,
     "editor/mobile/editor_trash.js": 765,  # P341 +17：素材详情加备注，点「改备注」走 prompt 写回 meta；留空保存就是删备注。P338 +69：素材卡补一行「大小 · 尺寸/时长 · 加入时间」与点击详情（MYONLDialog.info），679→748。P309「⋯」菜单加一行「换封面」（+3，676→679）；P257 一天内 131→676
     "editor/mobile/editor_export.js": 1003,  # P330 +69：多剧本 .myonl/zip 导出导入带 files/active/root，目录与 zip 收集全部 .gal，导入后选中新作品，文案改成软件通用术语。P287 命名标记块 + 导入/复制接入共享后缀规则（myonlSafeName/myonlKey/myonlUniqueName，+16，652→668）
-    "editor/mobile/ui-layout.css": 693,   # P302 下拉菜单裁成一行高后实测 676（P279 记账值 634 已过时，+42）：这次只调顶栏高度与裁切，没有新界面
+    "editor/mobile/ui-layout.css": 696,   # P348 +3：素材卡/场景项 content-visibility。P302 下拉菜单裁成一行高后实测 676（P279 记账值 634 已过时，+42）：这次只调顶栏高度与裁切，没有新界面
     "editor/mobile/home.css": 242,
     "editor/mobile/ui_layout.js": 708,   # P302 手机下拉刷新/顶栏一行高后实测 708（P276 记账值 650 已过时，+58）：交互修整，没有新页面；P276 竖横排合一枚「当前方向 ⇄」+7（636→643）；  # P275 撤顶栏缩放三颗 + 空白处点两下回全局 +7（629→636）；P267 竖横排 + 小总览 +45；P265 蓝图式流程图 + 页头并进顶栏 +270（新文件接线面大，故放这里）
-    "editor/mobile/editor_dialog.js": 157,
+    "editor/mobile/editor_dialog.js": 190,  # P348 +33：ARIA 名称、焦点归还、Esc 全局关闭、Tab 焦点环
     "web/myonl-core.js": 639,   # P335 +10：小游戏自己的存档（按名字存、done 收 save、存档/读档/重开都带上）。P325 +1：小游戏会话多存 args（名字后的参数原样交给 iframe）。P295 注册表允许只写一个入口串（string → {entry,title}，+4，578→582）；P294 变量回传白名单（+51，527→578）；P290 最小沙箱
     "web/myonl-layout.js": 150,
     "editor/editor_characters.js": 409,
@@ -48,7 +48,7 @@ HOT_FILES: dict[str, int] = {
 
 # 区总量：允许区内互相搬行，区总不许涨。
 AREA_CAP: dict[str, int] = {
-    "editor/mobile": 6205,   # P341 +17：素材备注详情/改写。P339 +7：导出页加「上次整库备份 + 卸载会清空」提示，单作品/整库备份透传 meta。P330 +78：多剧本文件导出/导入接线与导入后选中新作品（editor_export 1003）；P330b 文件页「取消接入」+9（ui-layout.css 693）。P323 视频抽帧当封面 +60（editor_home 1429）；P309 作品封面页 +113（editor_home）/+3（editor_trash）/+16（home.css 封面格子），同时把 P302 遗留的 100 行并入记账：5675→5764
+    "editor/mobile": 6249,   # P348 +44：弹窗 ARIA/焦点环/返回键接管/键盘避让/长列表跳过离屏绘制。P341 +17：素材备注详情/改写。P339 +7：导出页加「上次整库备份 + 卸载会清空」提示，单作品/整库备份透传 meta。P330 +78：多剧本文件导出/导入接线与导入后选中新作品（editor_export 1003）；P330b 文件页「取消接入」+9（ui-layout.css 693）。P323 视频抽帧当封面 +60（editor_home 1429）；P309 作品封面页 +113（editor_home）/+3（editor_trash）/+16（home.css 封面格子），同时把 P302 遗留的 100 行并入记账：5675→5764
     "web": 5509,   # P336 +141：player 标题壳、浅色阅读全套、全局短提示。P335 +10：core 小游戏内存档（按名字存、done 收 save、存档/读档/重开都带上）；player 行数不变。P300/P301 +30：player 8（小游戏 init 一帧）+ core 21（minigameInitVars 白名单与挂到 vm）+ 1；前 P296 +6 全部是 player 那块 SYS 常量（配色统一，无新功能）；P295 player +95 / core +4；P294 core +51 / player +18；P291 +8
 }
 

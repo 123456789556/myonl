@@ -15,7 +15,7 @@ import pytest
 from PIL import Image
 
 from engine.asset_probe import probe_blob, probe_path
-from engine.editor import _save_import
+from engine.editor_asset_api import _save_import
 
 pytestmark = [pytest.mark.unit]
 

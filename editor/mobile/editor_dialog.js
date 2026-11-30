@@ -75,17 +75,52 @@
           '</div>' +
         '</div>';
       document.documentElement.appendChild(wrap);
-      requestAnimationFrame(function () { wrap.classList.add("on"); });
+      var card = wrap.querySelector(".m-dlg-card");
+      card.tabIndex = -1;
+      card.setAttribute("aria-label", cfg.title || (kind === "info" ? "详情" : "对话框"));
+      var prevFocus = document.activeElement;
+      requestAnimationFrame(function () {
+        wrap.classList.add("on");
+        (input || card).focus();
+      });
 
       var input = wrap.querySelector(".m-dlg-in");
       var done = false;
       function close(val) {
         if (done) return;
         done = true;
+        document.removeEventListener("keydown", onKey, true);
         wrap.classList.remove("on");
-        setTimeout(function () { wrap.remove(); }, 180);
+        setTimeout(function () {
+          wrap.remove();
+          if (prevFocus && typeof prevFocus.focus === "function" && prevFocus.isConnected) prevFocus.focus();
+        }, 180);
         resolve(val);
       }
+
+      // P348：Esc 对确认 / 详情也生效；Tab 在卡片内循环，焦点不跑到背后的编辑器。
+      function stops() {
+        return Array.prototype.slice.call(wrap.querySelectorAll(
+          'button, input, textarea, select, a[href], [tabindex]:not([tabindex="-1"])'
+        )).filter(function (el) { return !el.disabled && el.offsetParent !== null; });
+      }
+      function onKey(e) {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          close(kind === "prompt" || kind === "paste" ? null : false);
+          return;
+        }
+        if (e.key !== "Tab") return;
+        var list = stops();
+        if (!list.length) { e.preventDefault(); card.focus(); return; }
+        var first = list[0], last = list[list.length - 1];
+        if (e.shiftKey && (document.activeElement === first || document.activeElement === card)) {
+          e.preventDefault(); last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault(); first.focus();
+        }
+      }
+      document.addEventListener("keydown", onKey, true);
       var cancelBtn = wrap.querySelector(".m-dlg-b.cancel");
       if (cancelBtn) cancelBtn.addEventListener("click", function () {
         close(kind === "prompt" || kind === "paste" ? null : false);
@@ -103,10 +138,8 @@
         if (e.target === wrap) close(kind === "prompt" || kind === "paste" ? null : false);
       });
       if (input) {
-        input.focus();
         input.addEventListener("keydown", function (e) {
           if (e.key === "Enter" && kind === "prompt") { e.preventDefault(); wrap.querySelector(".m-dlg-b.go").click(); }
-          if (e.key === "Escape") { close(null); }
         });
       }
     });

@@ -11,7 +11,8 @@ import threading
 
 import pytest
 
-from engine.editor import EditorApp, ThreadingHTTPServer, _find_asset_file
+from engine.editor import EditorApp, ThreadingHTTPServer
+from engine.editor_asset_api import _find_asset_file
 
 pytestmark = [pytest.mark.integration]
 

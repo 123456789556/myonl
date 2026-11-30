@@ -59,6 +59,14 @@
       try { closeDemo(); } catch (e) { }
       return true;
     }
+    // 1.2 统一弹窗 / 素材详情抽屉开着 → 先按「取消」或点空白关掉。
+    // 不接这一步时，返回键会越过弹窗直接回工作台，正在改的东西一起丢。
+    var dlg = document.querySelector(".m-dlg");
+    if (dlg) {
+      var cancel = dlg.querySelector(".m-dlg-b.cancel");
+      if (cancel) cancel.click(); else dlg.click();
+      return true;
+    }
     // 1.5 设置 / 教程抽屉开着 → 先关抽屉。返回键逐层退：抽屉 → 作品列表 → 退出应用
     if (sheet) { sheet.remove(); sheet = null; return true; }
     if (tutSheet) { tutSheet.remove(); tutSheet = null; return true; }

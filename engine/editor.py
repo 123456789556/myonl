@@ -14,24 +14,20 @@ P17：多文件工程——文件树/读写/新建章节/跨文件标签大纲/i
 """
 from __future__ import annotations
 
-import base64
-import binascii
 import errno
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
 import threading
-import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, quote, unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 import urllib.error
 import urllib.request
-from . import packaging
-from .asset_probe import probe_blob, probe_path
+from .editor_asset_api import AssetApiMixin, _scan_assets
+from .editor_release_api import ReleaseApiMixin
 from .asset_refs import used_asset_names as _used_asset_names
 from .asset_share import AssetShareMixin, cover_name
 from .newgame import create_game
@@ -44,7 +40,6 @@ from .sdl_env import dummy_video
 from .editor_preview import (
     _PreviewCancelled,
     _completions,
-    _preview_cache_clear,
     _preview_cache_get,
     _preview_cache_key,
     _preview_cache_put,
@@ -54,7 +49,6 @@ from .editor_preview import (
 )
 # 多文件工程/路径校验拆到独立模块，此处按原名导入以保证历史引用不变
 from .editor_project import (
-    _ASSET_NAME,
     _check_gal_text,
     _cleanup_stale_tmp,
     _collect_project_labels,
@@ -587,22 +581,6 @@ def _default_script(root: str) -> str:
 # 素材目录约定：images/（背景立绘） images/videos/（帧序列） images/anims/（动画帧）
 #              audio/（音乐/音效/配音） fonts/（字体）
 # 只 stat 文件名、不读内容（20GB 项目秒开，P11 资源管理原则）
-_IMAGE_EXTS = (".png", ".jpg", ".jpeg", ".webp")
-_AUDIO_EXTS = (".wav", ".ogg", ".mp3")
-_VIDEO_EXTS = (".mp4", ".webm", ".mov")
-_FONT_EXTS = (".ttf", ".otf")
-_FRAME_SEQ = re.compile(r"^(.*)_\d{3}$")              # 帧序列命名：名称_001.png
-_IMPORT_NAME = re.compile(r"^[0-9A-Za-z_一-鿿]+\.[A-Za-z0-9]+$")  # 导入文件名：白名单主体 + 扩展名
-_IMPORT_MAX_BYTES = 256 * 1024 * 1024                  # 单文件上限 256MB（解码后；功能优先，不再卡 64MB）
-_IMPORT_DIRS = {"images": "images", "audio": "audio", "fonts": "fonts",
-                "movies": "videos"}  # movies 是跨端包里的真视频，桌面上放 videos/
-_IMPORT_EXTS = {"images": _IMAGE_EXTS, "audio": _AUDIO_EXTS, "fonts": _FONT_EXTS,
-                "movies": _VIDEO_EXTS}
-_EXEC_EXTS = {".exe", ".py", ".sh", ".bat", ".cmd", ".com", ".dll", ".msi", ".ps1"}
-_MIME = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
-         ".webp": "image/webp", ".wav": "audio/wav", ".ogg": "audio/ogg",
-         ".mp3": "audio/mpeg", ".ttf": "font/ttf", ".otf": "font/otf",
-         ".mp4": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime"}
 
 # 行首指令 → 补全联动的素材类别
 _ASSET_COMPLETE = [
@@ -617,73 +595,10 @@ _ASSET_COMPLETE = [
 _SHOW_EXPR = re.compile(r"^@show\s+(\S+)\s")  # @show 已到表情参数位置
 
 
-def _list_asset_names(root: str, subdir: str, exts, strip_seq: bool = False) -> list:
-    """列出子目录素材名（去扩展名；strip_seq 时按 _001 规则去编号）。缺目录 → 空列表。"""
-    d = os.path.join(root, subdir)
-    try:
-        entries = os.listdir(d)
-    except OSError:
-        return []
-    names = []
-    for fn in entries:
-        if not os.path.isfile(os.path.join(d, fn)):
-            continue
-        stem, ext = os.path.splitext(fn)
-        if ext.lower() not in exts:
-            continue
-        if strip_seq:
-            m = _FRAME_SEQ.match(stem)
-            if m:
-                stem = m.group(1)
-        if stem and stem not in names:
-            names.append(stem)
-    return sorted(names)
 
 
-def _scan_assets(root: str) -> dict:
-    """素材清单：只列文件名（去扩展名），不读文件内容。"""
-    return {
-        "images": _list_asset_names(root, "images", _IMAGE_EXTS),
-        "videos": _list_asset_names(root, os.path.join("images", "videos"),
-                                    _IMAGE_EXTS, strip_seq=True),
-        "anims": _list_asset_names(root, os.path.join("images", "anims"),
-                                   _IMAGE_EXTS, strip_seq=True),
-        "audio": _list_asset_names(root, "audio", _AUDIO_EXTS),
-        "movies": _list_asset_names(root, "videos", _VIDEO_EXTS),
-        "fonts": _list_asset_names(root, "fonts", _FONT_EXTS),
-    }
 
 
-def _find_asset_file(root: str, category: str, name: str) -> str | None:
-    """按类别与素材名定位实际文件（videos/anims 取首帧做缩略图）；找不到返回 None。"""
-    if category == "images":
-        d, pats = os.path.join(root, "images"), [name + e for e in _IMAGE_EXTS]
-    elif category == "videos":
-        d = os.path.join(root, "images", "videos")
-        pats = [f"{name}_001{e}" for e in (".png", ".webp")]
-    elif category == "anims":
-        d = os.path.join(root, "images", "anims")
-        pats = [f"{name}_001{e}" for e in (".png", ".webp")]
-    elif category == "audio":
-        d, pats = os.path.join(root, "audio"), [name + e for e in _AUDIO_EXTS]
-    elif category == "movies":
-        d, pats = os.path.join(root, "videos"), [name + e for e in _VIDEO_EXTS]
-    elif category == "fonts":
-        d, pats = os.path.join(root, "fonts"), [name + e for e in _FONT_EXTS]
-    else:
-        return None
-    base = os.path.realpath(root)
-    for fn in pats:
-        p = os.path.join(d, fn)
-        if not os.path.isfile(p):
-            continue
-        try:
-            if os.path.commonpath([base, os.path.realpath(p)]) != base:
-                continue    # 素材符号链接指到工程外，不认
-        except ValueError:
-            continue
-        return p
-    return None
 
 
 def _asset_completions(line: str, assets: dict) -> list:
@@ -706,86 +621,13 @@ def _tail_token(line: str) -> str:
     return parts[-1] if len(parts) > 1 else ""
 
 
-def _save_import(root: str, category: str, filename: str, data_b64: str,
-                 overwrite: bool = False) -> dict:
-    """校验并归档导入素材；一律返回 dict（不抛异常，错误走 ok:False 中文消息）。
-
-    overwrite=False（默认）：同名自动加 _1/_2 后缀，不覆盖已有素材；
-    overwrite=True：覆盖同名文件（前端三选「覆盖」时使用）。
-    """
-    if category not in _IMPORT_DIRS:
-        return {"ok": False,
-                "message": f"不支持的素材类别：{category}（支持 images / audio / fonts）"}
-    if not isinstance(filename, str) or not filename:
-        return {"ok": False, "message": "文件名不能为空"}
-    if ".." in filename or "/" in filename or "\\" in filename:
-        return {"ok": False, "message": "文件名不能包含路径（不允许 .. / \\ 等）"}
-    if not _IMPORT_NAME.fullmatch(filename):
-        return {"ok": False, "message": "文件名只支持中文/字母/数字/下划线，加扩展名"}
-    stem, ext = os.path.splitext(filename)
-    ext = ext.lower()
-    if ext in _EXEC_EXTS:
-        return {"ok": False, "message": f"不允许导入可执行文件（{ext}）"}
-    if ext not in _IMPORT_EXTS[category]:
-        exts = "、".join(_IMPORT_EXTS[category])
-        return {"ok": False,
-                "message": f"{category} 类素材只支持扩展名：{exts}，收到的是 {ext or '（无扩展名）'}"}
-    if not isinstance(data_b64, str) or not data_b64:
-        return {"ok": False, "message": "文件内容为空"}
-    if data_b64.startswith("data:") and "," in data_b64[:80]:
-        data_b64 = data_b64.split(",", 1)[1]  # 容忍 data:URL 前缀
-    if len(data_b64) > _IMPORT_MAX_BYTES * 2:
-        return {"ok": False,
-                "message": f"文件过大：上限 {_IMPORT_MAX_BYTES // 1024 // 1024}MB"}
-    try:
-        blob = base64.b64decode(data_b64, validate=True)
-    except (ValueError, binascii.Error):
-        return {"ok": False, "message": "文件内容不是合法的 base64 数据"}
-    if len(blob) > _IMPORT_MAX_BYTES:
-        return {"ok": False,
-                "message": f"文件过大：上限 {_IMPORT_MAX_BYTES // 1024 // 1024}MB"}
-    # P338：不只看后缀。图片真解码一次，音视频/字体认真实文件头，
-    # 坏文件挡在写盘前，别等预览/播放时才报。
-    probed = probe_blob(category, ext, blob)
-    if not probed.get("ok"):
-        return {"ok": False, "message": probed.get("message") or "素材校验失败"}
-    subdir = _IMPORT_DIRS[category]
-    try:
-        target_dir = _safe_within(root, subdir)  # realpath 前缀校验（P7 安全模式）
-    except ValueError as e:
-        return {"ok": False, "message": str(e)}
-    try:
-        os.makedirs(target_dir, exist_ok=True)
-    except OSError as e:
-        return {"ok": False, "message": f"创建素材目录失败：{e}"}
-    final = filename
-    existed = os.path.exists(os.path.join(target_dir, final))
-    if not overwrite:
-        n = 0
-        while os.path.exists(os.path.join(target_dir, final)):  # 同名冲突自动加后缀
-            n += 1
-            final = f"{stem}_{n}{ext}"
-    try:
-        with open(os.path.join(target_dir, final), "wb") as f:
-            f.write(blob)
-    except OSError as e:
-        return {"ok": False, "message": f"写入文件失败：{e}"}
-    resp = {"ok": True, "name": os.path.splitext(final)[0], "path": f"{subdir}/{final}"}
-    resp["asset"] = {k: probed.get(k) for k in ("bytes", "width", "height", "duration", "mime")}
-    resp["asset"]["added_at"] = int(os.path.getmtime(os.path.join(target_dir, final)))
-    resp["asset"]["source"] = "copied"
-    if not overwrite and final != filename:
-        resp["renamed_from"] = filename  # 同名冲突时告知前端提示
-    if overwrite and existed:
-        resp["overwritten"] = True
-    return resp
 
 
 class _BadJsonBody(Exception):
     """POST 请求体解码失败（截断 / 非 JSON / 非 UTF-8）。由 do_POST 统一回 400。"""
 
 
-class _EditorHandler(AssetShareMixin, ProjectApiMixin, WebExportMixin, BaseHTTPRequestHandler):
+class _EditorHandler(AssetApiMixin, ReleaseApiMixin, AssetShareMixin, ProjectApiMixin, WebExportMixin, BaseHTTPRequestHandler):
     """编辑器请求处理器：路由集中在 _ROUTES 注册表，每路由一个方法。
 
     app（EditorApp 实例）由 make_handler 绑定到子类；全部写操作走
@@ -1359,50 +1201,7 @@ class _EditorHandler(AssetShareMixin, ProjectApiMixin, WebExportMixin, BaseHTTPR
                 items.append(name)
         self._send_json(200, {"items": items})
 
-    def _get_assets(self, parsed=None) -> None:
-        """素材清单（只列文件名，不读内容）。
 
-        优先扫「当前剧本所在目录」：`--script games/x/script.gal` 启动时
-        `app.data_root` 还指着仓库根，扫出来是全空的 —— 前端拿着空清单会
-        把每条 @bg / @show 都标成「缺素材」，而图其实都在工程目录里。
-        """
-        try:
-            assets = _scan_assets(self._current_project_root())
-            if not any(assets.values()):
-                assets = _scan_assets(self.app.data_root)
-        except OSError as e:
-            self._send_json(500, {"ok": False, "message": f"扫描素材失败：{e}"})
-            return
-        self._send_json(200, {"ok": True, "assets": assets})
-
-    def _get_assets_meta(self, parsed=None) -> None:
-        """P338：单个素材的大小/尺寸/时长/加入时间（素材卡详情用）。
-
-        目录和 `/api/assets` 保持同源；老素材坏掉也返回一条，`valid:false`，
-        不让一张坏图把整页 500 掉。
-        """
-        q = parse_qs(parsed.query if parsed is not None else "")
-        cat = (q.get("category") or ["images"])[0]
-        try:
-            root = self._current_project_root()
-            assets = _scan_assets(root)
-            if not any(assets.values()):
-                root, assets = self.app.data_root, _scan_assets(self.app.data_root)
-        except OSError as e:
-            self._send_json(500, {"ok": False, "message": f"扫描素材失败：{e}"})
-            return
-        if cat not in assets:
-            self._send_json(400, {"ok": False, "message": f"没有这个素材类别：{cat}"})
-            return
-        meta = {}
-        for name in assets[cat]:
-            path = _find_asset_file(root, cat, name)
-            if not path:
-                continue
-            info = probe_path(path, cat)
-            info["source"] = "copied"
-            meta[name] = info
-        self._send_json(200, {"ok": True, "category": cat, "meta": meta})
 
     def _get_config(self, parsed=None) -> None:
         """当前工程/数据目录与配置（设置面板读取）。"""
@@ -1829,93 +1628,7 @@ class _EditorHandler(AssetShareMixin, ProjectApiMixin, WebExportMixin, BaseHTTPR
                               "url": "/api/asset/images/" + raw_name,
                               "bytes": len(png), "width": width})
 
-    def _export_portable(self, parsed=None) -> None:
-        """P56：把当前工程导成「别的引擎能吃的文件」（Ren'Py 工程 / 通用 JSON）。
 
-        这是防锁死的一层：作者随时可以把剧本+素材带走，不被 MYONL 自己的播放器绑住。
-        body 里 engine=renpy|json|both，默认 both。
-        """
-        import zipfile
-
-        from . import portable as portable_mod
-
-        data = self._read_json()
-        root = str(getattr(self.app, "project_root", "") or "")
-        if not root or not os.path.isdir(root):
-            self._send_json(400, {"ok": False, "message": "还没打开工程，无法导出"})
-            return
-        engine = str(data.get("engine") or "both").strip().lower()
-        if engine not in ("renpy", "json", "both"):
-            self._send_json(400, {"ok": False, "message": "engine 只能是 renpy / json / both"})
-            return
-        pack_root_fn = getattr(self.app, "pack_root", None)
-        if not callable(pack_root_fn):
-            self._send_json(500, {"ok": False, "message": "编辑器没有发行根，无法导出"})
-            return
-        folder = os.path.basename(os.path.normpath(root))
-        out = os.path.join(str(pack_root_fn()), "dist", "portable", folder)
-        try:
-            res = portable_mod.build_portable(root, out, engine=engine)
-        except Exception as e:   # noqa: BLE001 — 统一回一句人话
-            self._send_json(500, {"ok": False, "message": f"导出可迁移包失败：{e}"})
-            return
-
-        items = []
-        for stat in res["stats"]:
-            zip_path = os.path.join(str(pack_root_fn()), "dist", "portable",
-                                    f"{folder}-{stat['engine']}.zip")
-            if os.path.isfile(zip_path):
-                os.remove(zip_path)
-            with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
-                for base, _dirs, files in os.walk(stat["out"]):
-                    for name in files:
-                        full = os.path.join(base, name)
-                        arc = os.path.join(folder + "-" + stat["engine"],
-                                           os.path.relpath(full, stat["out"]))
-                        zf.write(full, arc.replace(os.sep, "/"))
-            items.append({
-                "engine": stat["engine"],
-                "out": stat["out"],
-                "zip": zip_path,
-                "zip_mb": round(os.path.getsize(zip_path) / (1024 * 1024), 2),
-                "instructions": stat["instructions"],
-                "images": stat["images"],
-                "missing": stat["missing"],
-                "unsupported": stat["unsupported"],
-                "url": "/portable-file/" + f"{folder}-{stat['engine']}.zip",
-            })
-        self._send_json(200, {"ok": True, "out": res["out"], "items": items})
-
-    def _serve_portable_file(self, path: str) -> None:
-        """下载导出的可迁移包 zip（只有 dist/portable 下的 *.zip 放行）。"""
-        rel = unquote(path[len("/portable-file/"):])
-        pack_root_fn = getattr(self.app, "pack_root", None)
-        base = os.path.join(str(pack_root_fn()) if callable(pack_root_fn) else "",
-                            "dist", "portable")
-        try:
-            target = _safe_within(base, rel)
-        except ValueError:
-            self._send_json(400, {"error": "下载路径不合法"})
-            return
-        if not target.lower().endswith(".zip") or not os.path.isfile(target):
-            self._send_json(404, {"error": "可迁移包不存在，先点一次「导出可迁移包」"})
-            return
-        try:
-            with open(target, "rb") as f:
-                body = f.read()
-        except OSError as e:
-            self._send_json(500, {"error": f"读导出包失败：{e}"})
-            return
-        self.send_response(200)
-        self.send_header("Content-Type", "application/zip")
-        self.send_header("Content-Length", str(len(body)))
-        # 中文文件名走 RFC 5987，直接塞进 filename= 会被浏览器截成空串
-        self.send_header("Content-Disposition",
-                         "attachment; filename*=UTF-8''" +
-                         quote(os.path.basename(target), safe=""))
-        self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        self.wfile.write(body)
 
     def _serve_minigame_file(self, path: str) -> None:
         """P324：小游戏入口预览。只服务当前工程目录内的文件，路径不许越界。"""
@@ -1949,592 +1662,23 @@ class _EditorHandler(AssetShareMixin, ProjectApiMixin, WebExportMixin, BaseHTTPR
         self.end_headers()
         self.wfile.write(body)
 
-    def _export_single(self, parsed=None) -> None:
-        """P61：导出一个 .html 单文件游戏（图片内嵌、播放器内联）。
 
-        分目录的网页包发不了、手机上点不开；单文件版可以用手机浏览器直接打开，
-        也能当作品发出去——这是「做完能交出去」的形态。
-        """
-        from . import webpack as webpack_mod
 
-        data = self._read_json()
-        root = str(getattr(self.app, "project_root", "") or "")
-        if not root or not os.path.isdir(root):
-            self._send_json(400, {"ok": False, "message": "还没打开工程，无法导出"})
-            return
-        pack_root_fn = getattr(self.app, "pack_root", None)
-        if not callable(pack_root_fn):
-            self._send_json(500, {"ok": False, "message": "编辑器没有发行根，无法导出"})
-            return
-        folder = os.path.basename(os.path.normpath(root))
-        out = os.path.join(str(pack_root_fn()), "dist", "single", folder + ".html")
-        title = str(data.get("title") or "").strip()
-        try:
-            stat = webpack_mod.build_single(root, out, title=title)
-        except Exception as e:   # noqa: BLE001 — 统一回一句人话
-            self._send_json(500, {"ok": False, "message": f"导出单文件失败：{e}"})
-            return
-        self._send_json(200, {
-            "ok": True,
-            "out": stat["out"],
-            "url": "/single-file/" + folder + ".html",
-            "kb": round(stat["bytes"] / 1024),
-            "instructions": stat["instructions"],
-            "images": stat["images"],
-            "audio": stat.get("audio", 0),
-            "saved_kb": round(stat.get("saved", 0) / 1024),
-            "missing": stat["missing"],
-            # P130：build_single 早就在算体积告警（40 MB / 80 MB 两档），
-            # 但这两个字段一直没往接口递 —— 作者导出完看到"导出成功"就走人，
-            # 手机上打开卡半天根本不知道为什么。现在原样透传，前端负责显示。
-            "file_mb": stat.get("file_mb", 0),
-            "file_warning": stat.get("file_warning", ""),
-            "file_warning_level": stat.get("file_warning_level", ""),
-        })
 
-    def _export_apk(self, parsed=None) -> None:
-        """把当前工程打成一个能直接装的 APK。
 
-        原理一句话：模板 APK 里 `assets/game.html` 就是作品本体，换掉它、再按
-        同一张证书重签 v2，装到手机上就是新作品。这也是 Yop2D 那种「手机端一键出包」
-        的真实机制——不需要在手机上跑 Android 构建链。
 
-        需要 Java 来做 RSA 签名（沿 apksig 官方库，手写 v2 字节流试过，容易错）。
-        """
-        import subprocess
-        import zipfile
 
-        from . import webpack as webpack_mod
 
-        data = self._read_json()
-        root = str(getattr(self.app, "project_root", "") or "")
-        if not root or not os.path.isdir(root):
-            self._send_json(400, {"ok": False, "message": "还没打开工程，无法导出"})
-            return
-        pack_root_fn = getattr(self.app, "pack_root", None)
-        if not callable(pack_root_fn):
-            self._send_json(500, {"ok": False, "message": "编辑器没有发行根，无法导出"})
-            return
-        base = str(pack_root_fn())
-        folder = os.path.basename(os.path.normpath(root))
-        single = os.path.join(base, "dist", "single", folder + ".html")
-        title = str(data.get("title") or "").strip() or folder
-        try:
-            webpack_mod.build_single(root, single, title=title)
-        except Exception as e:   # noqa: BLE001 — 统一回一句人话
-            self._send_json(500, {"ok": False, "message": f"导不出单文件，APK 也就打不了：{e}"})
-            return
 
-        template = os.path.join(base, "android", "template.apk")
-        signer = os.path.join(base, "tools", "vendor", "uber-apk-signer.jar")
-        keystore = os.path.join(base, "android", "keystore", "myonl-test.p12")
-        for path, what in ((template, "模板 APK"), (signer, "签名器"), (keystore, "签名证书")):
-            if not os.path.isfile(path):
-                self._send_json(400, {
-                    "ok": False,
-                    "message": f"缺{what}：{os.path.relpath(path, base)}",
-                })
-                return
 
-        java = shutil.which("java") or ""
-        if not java:
-            jh = os.environ.get("JAVA_HOME", "")
-            cand = os.path.join(jh, "bin", "java.exe" if os.name == "nt" else "java")
-            java = cand if jh and os.path.isfile(cand) else ""
-        if not java:
-            self._send_json(400, {
-                "ok": False,
-                "need_java": True,
-                "message": "这台电脑没有 Java，打不了 APK。装一个 JRE 17+ 就行"
-                           "（zip 版解压后把 bin 加进 PATH）：https://adoptium.net",
-            })
-            return
-
-        out_dir = os.path.join(base, "dist", "apk")
-        os.makedirs(out_dir, exist_ok=True)
-        unsigned = os.path.join(out_dir, "wip-unsigned.apk")
-        final = os.path.join(out_dir, folder + ".apk")
-        try:
-            payload = open(single, "rb").read()
-            with zipfile.ZipFile(template) as zin, zipfile.ZipFile(unsigned, "w") as zout:
-                for item in zin.infolist():
-                    blob = (payload if item.filename == "assets/game.html"
-                            else zin.read(item.filename))
-                    info = zipfile.ZipInfo(item.filename, date_time=item.date_time)
-                    info.compress_type = item.compress_type
-                    info.external_attr = item.external_attr
-                    info.internal_attr = item.internal_attr
-                    info.create_system = item.create_system
-                    zout.writestr(info, blob)
-
-            # 密码从环境变量读；没设就用这张公开测试证书的默认口令
-            ks_pass = os.environ.get("MYONL_STORE_PASS", "").strip() or "myonl-apk-2026"
-            proc = subprocess.run(
-                [java, "-jar", signer, "--apks", unsigned,
-                 "--ks", keystore, "--ksAlias", "myonl",
-                 "--ksPass", ks_pass, "--ksKeyPass", ks_pass,
-                 "--allowResign", "--skipZipAlign", "--out", out_dir],
-                capture_output=True, text=True, encoding="utf-8", errors="replace",
-                timeout=180,
-            )
-            log = (proc.stdout or "") + (proc.stderr or "")
-            if "signature verified" not in log:
-                self._send_json(500, {
-                    "ok": False,
-                    "message": "重签没过（Java 那边报错）：" + log[-600:],
-                })
-                return
-            produced = [p for p in os.listdir(out_dir) if p.endswith("-signed.apk")]
-            if not produced:
-                self._send_json(500, {"ok": False, "message": "重签跑完了，但没找到产物"})
-                return
-            if os.path.exists(final):
-                os.remove(final)
-            os.replace(os.path.join(out_dir, produced[0]), final)
-        except subprocess.TimeoutExpired:
-            self._send_json(500, {"ok": False, "message": "签名超时（180 秒没跑完）"})
-            return
-        finally:
-            if os.path.exists(unsigned):
-                try:
-                    os.remove(unsigned)
-                except OSError:
-                    pass
-
-        size = os.path.getsize(final)
-        self._send_json(200, {
-            "ok": True,
-            "out": final,
-            "url": "/apk-file/" + folder + ".apk",
-            "mb": round(size / 1048576, 2),
-            "message": "打好了。传到手机上点开就能装，第一次会问一次「未知来源」。",
-        })
-
-    def _serve_single_file(self, path: str) -> None:
-        """下载/预览单文件游戏：/single-file/<名字>.html"""
-        rel = path[len("/single-file/"):]
-        pack_root_fn = getattr(self.app, "pack_root", None)
-        base = os.path.join(str(pack_root_fn()) if callable(pack_root_fn) else "", "dist", "single")
-        try:
-            target = _safe_within(base, unquote(rel))
-        except ValueError:
-            self._send_json(400, {"error": "路径不合法"})
-            return
-        if not os.path.isfile(target):
-            self._send_json(404, {"error": "还没有这个单文件，先点一次「导出单文件」"})
-            return
-        try:
-            with open(target, "rb") as f:
-                body = f.read()
-        except OSError as e:
-            self._send_json(500, {"error": f"读文件失败：{e}"})
-            return
-        self.send_response(200)
-        self.send_header("Content-Type", "text/html; charset=utf-8")
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        self.wfile.write(body)
-
-    def _serve_apk_file(self, path: str) -> None:
-        """下载 APK：/apk-file/<名字>.apk"""
-        rel = path[len("/apk-file/"):]
-        pack_root_fn = getattr(self.app, "pack_root", None)
-        base = os.path.join(str(pack_root_fn()) if callable(pack_root_fn) else "", "dist", "apk")
-        try:
-            target = _safe_within(base, unquote(rel))
-        except ValueError:
-            self._send_json(400, {"error": "路径不合法"})
-            return
-        if not os.path.isfile(target):
-            self._send_json(404, {"error": "还没有这个 APK，先点一次「打成 APK」"})
-            return
-        try:
-            with open(target, "rb") as f:
-                body = f.read()
-        except OSError as e:
-            self._send_json(500, {"error": f"读文件失败：{e}"})
-            return
-        self.send_response(200)
-        self.send_header("Content-Type", "application/vnd.android.package-archive")
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Content-Disposition",
-                         f'attachment; filename="{quote(rel)}"')
-        self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        self.wfile.write(body)
-
-    def _serve_template_apk(self) -> None:
-        """把模板 APK 递给前端，让它在浏览器里自己换壳 + 签 v2。"""
-        pack_root_fn = getattr(self.app, "pack_root", None)
-        base = str(pack_root_fn()) if callable(pack_root_fn) else ""
-        target = os.path.join(base, "android", "template.apk")
-        if not os.path.isfile(target):
-            self._send_json(404, {"error": "缺模板 APK：android/template.apk"})
-            return
-        body = open(target, "rb").read()
-        self.send_response(200)
-        self.send_header("Content-Type", "application/vnd.android.package-archive")
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        self.wfile.write(body)
-
-    def _serve_signkey(self) -> None:
-        """签名材料（私钥 + 证书 + 公钥）。
-
-        这是公开的测试证书，本来就在仓库里当开发用；真发行得换成自己的。
-        """
-        pack_root_fn = getattr(self.app, "pack_root", None)
-        base = str(pack_root_fn()) if callable(pack_root_fn) else ""
-        target = os.path.join(base, "editor", "signkey.json")
-        if not os.path.isfile(target):
-            self._send_json(404, {
-                "error": "缺签名材料：editor/signkey.json",
-                "hint": "跑一次 python tools/export_signkey.py 生成",
-            })
-            return
-        body = open(target, "rb").read()
-        self.send_response(200)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        self.wfile.write(body)
-
-    def _resolve_asset(self, category: str, name: str) -> str | None:
-        """按类别取素材文件：先当前作品目录，再数据目录。
-
-        `--script games/x/script.gal` 启动时这两个根不是一回事，
-        素材列表已经按作品目录扫，取图也必须用同一个根，否则列表有、点开 404。
-        """
-        roots = [self._current_project_root()]
-        if self.app is not None:
-            roots.append(self.app.data_root)
-        for root in roots:
-            if not root:
-                continue
-            found = _find_asset_file(root, category, name)
-            if found:
-                return found
-        return None
-
-    def _get_asset(self, path: str) -> None:
-        """读单个素材字节（缩略图/试听）。
-
-        支持 `/api/asset/<名>`（依次在 images/videos/anims/audio/fonts 找）
-        与 `/api/asset/<类别>/<名>`（明确类别，同名时用）。
-        """
-        rest = unquote(path[len("/api/asset/"):])
-        category, _, name = rest.partition("/")
-        if name:
-            if category not in ("images", "videos", "anims", "audio", "movies", "fonts"):
-                self._send_json(400, {"ok": False,
-                                      "message": "素材地址应为 /api/asset/<名> 或 /api/asset/<类别>/<名>"})
-                return
-            found = self._resolve_asset(category, name) if _ASSET_NAME.fullmatch(name) else None
-        else:
-            if not _ASSET_NAME.fullmatch(category):
-                self._send_json(400, {"ok": False, "message": f"非法素材名：{category}"})
-                return
-            name = category
-            found = None
-            for cat in ("images", "videos", "anims", "audio", "movies", "fonts"):
-                found = self._resolve_asset(cat, name) or found
-                if found:
-                    break
-        if not found:
-            self._send_json(404, {"ok": False, "message": f"素材不存在：{name}"})
-            return
-        ext = os.path.splitext(found)[1].lower()
-        try:
-            size = os.path.getsize(found)
-            f = open(found, "rb")
-        except OSError as e:
-            self._send_json(500, {"ok": False, "message": f"读取素材失败：{e}"})
-            return
-        with f:
-            self.send_response(200)
-            self.send_header("Content-Type", _MIME.get(ext, "application/octet-stream"))
-            self.send_header("Content-Length", str(size))
-            self.send_header("Cache-Control", "max-age=30")
-            self.end_headers()
-            while True:
-                chunk = f.read(64 * 1024)
-                if not chunk:
-                    break
-                self.wfile.write(chunk)
-
-    def _import_asset(self, parsed=None) -> None:
-        """导入素材：POST JSON {category, filename, data_b64, overwrite?}。"""
-        data = self._read_json()
-        category = data.get("category")
-        filename = data.get("filename")
-        data_b64 = data.get("data_b64", data.get("data"))
-        if not isinstance(category, str) or not isinstance(filename, str) \
-                or not isinstance(data_b64, str):
-            self._send_json(400, {"ok": False,
-                                  "message": "category / filename / data_b64 必须是字符串"})
-            return
-        result = _save_import(
-            self.app.data_root,
-            category,
-            filename,
-            data_b64,
-            bool(data.get("overwrite", False)),
-        )
-        if result.get("ok"):
-            # 素材变化会影响预览画面，清空内容哈希缓存
-            _preview_cache_clear()
-        self._send_json(200 if result.get("ok") else 400, result)
-
-    def _import_url(self, parsed=None) -> None:
-        """从网址把素材抓下来存进素材库：POST JSON {category?, url, filename?, overwrite?}。
-
-        为什么不让前端自己 fetch：多数图床不带 CORS 头，浏览器读不到二进制；
-        手机上更会被直接拦掉。后端没有这个限制。
-        抓下来就是本地文件，导出时照样内嵌成单文件——不依赖对方服务器还活着。
-        """
-        data = self._read_json()
-        url = (data.get("url") or "").strip()
-        if not url.lower().startswith(("http://", "https://")):
-            self._send_json(400, {"ok": False, "message": "只收 http:// 或 https:// 开头的网址"})
-            return
-        try:
-            req = urllib.request.Request(url, headers={
-                "User-Agent": "Mozilla/5.0 (compatible; MYONL/1.2)",
-            })
-            with urllib.request.urlopen(req, timeout=20) as resp:
-                raw = resp.read()
-                ctype = (resp.headers.get("Content-Type") or "").split(";")[0].strip().lower()
-        except urllib.error.HTTPError as e:
-            self._send_json(400, {"ok": False, "message": f"下载失败：服务器返回 {e.code}"})
-            return
-        except Exception as e:
-            self._send_json(400, {"ok": False, "message": f"下载失败：{e}"})
-            return
-        if not raw:
-            self._send_json(400, {"ok": False, "message": "下载到的是空文件"})
-            return
-        if len(raw) > _IMPORT_MAX_BYTES:
-            self._send_json(400, {"ok": False,
-                                  "message": f"文件超过 {_IMPORT_MAX_BYTES // 1024 // 1024} MB，先压小再来"})
-            return
-        # 类型：先看服务器给的 Content-Type，认不出再退回网址后缀
-        ext = ""
-        if ctype.startswith("image/"):
-            sub = ctype.split("/", 1)[1]
-            ext = {"jpeg": "jpg", "svg+xml": ""}.get(sub, sub if sub.isalnum() else "")
-        elif ctype.startswith("audio/"):
-            sub = ctype.split("/", 1)[1]
-            ext = sub if sub.isalnum() else ""
-        path_ext = os.path.splitext(urlparse(url).path)[1].lower().lstrip(".")
-        if path_ext in ("png", "jpg", "jpeg", "webp", "wav", "ogg", "mp3", "ttf", "otf"):
-            ext = "jpg" if path_ext == "jpeg" else path_ext
-        if ext in ("png", "jpg", "webp", "wav", "ogg", "mp3", "ttf", "otf"):
-            category = "audio" if ext in ("wav", "ogg", "mp3") else (
-                "fonts" if ext in ("ttf", "otf") else "images")
-        else:
-            self._send_json(400, {
-                "ok": False,
-                "message": f"认不出这个网址是什么文件（Content-Type: {ctype or '未知'}）。"
-                           "请直接给图片或音频的直链。",
-            })
-            return
-        name = (data.get("filename") or "").strip()
-        if not name:
-            base = os.path.basename(unquote(urlparse(url).path)) or "从网址导入"
-            stem = os.path.splitext(base)[0][:60] or "从网址导入"
-            # 素材名只允许中文/字母/数字/下划线（剧本里 @bg 名字 按空格切分），
-            # 网址里的减号、点、括号一律换成下划线
-            stem = re.sub(r"[^\w\u4e00-\u9fff]+", "_", stem).strip("_") or "从网址导入"
-            name = f"{stem}.{ext}"
-        elif "." not in name:
-            name = f"{name}.{ext}"
-        result = _save_import(
-            self.app.data_root, category, name,
-            base64.b64encode(raw).decode("ascii"), bool(data.get("overwrite", False)),
-        )
-        if result.get("ok"):
-            _preview_cache_clear()
-            result["bytes"] = len(raw)
-        self._send_json(200 if result.get("ok") else 400, result)
 
     # ---- P35 打包发布 ----
 
-    def _pack_target(self, folder):
-        """把前端传来的项目文件夹解析为 games/ 内的安全绝对路径。"""
-        games = self.app.pack_games_dir()
-        if not isinstance(folder, str) or not folder.strip():
-            return None, "请选择一个游戏项目"
-        if os.sep in folder or "/" in folder:
-            return None, "项目标识不合法（只允许文件夹名）"
-        target = _safe_within(games, folder.strip())
-        if not os.path.isdir(target):
-            return None, f"游戏项目不存在：{folder}"
-        if not os.path.isfile(os.path.join(target, "script.gal")):
-            return None, f"项目缺少 script.gal：{folder}"
-        return target, ""
 
-    def _pack_projects(self, parsed=None) -> None:
-        games = self.app.pack_games_dir()
-        root = self.app.pack_root()
-        rows = packaging.list_projects(games, root=root)
-        for row in rows:
-            row["history"] = packaging.project_history(
-                os.path.join(games, row["folder"]), root)
-        self._send_json(200, {
-            "ok": True,
-            "games_dir": games,
-            "current": os.path.basename(self.app.project_root),
-            "projects": rows,
-        })
 
-    def _pack_profile_get(self, parsed=None) -> None:
-        qs = parse_qs(parsed.query) if parsed else {}
-        folder = (qs.get("project") or [""])[0]
-        target, err = self._pack_target(folder)
-        if err or target is None:
-            self._send_json(400, {"ok": False, "message": err})
-            return
-        profile = packaging.load_profile(target)
-        if not profile:
-            # 旧项目/新项目未建档：给出可直接编辑的默认档案
-            profile = {
-                "game_name": folder,
-                "version": "1.0.0",
-                "icon": "icon.png",
-                "publisher": {"name": "", "account_id": "", "channel": "", "contact": ""},
-                "description": "",
-                "release_notes": "",
-            }
-        errors = packaging.validate_profile(profile, target)
-        self._send_json(200, {
-            "ok": True,
-            "folder": folder,
-            "path": os.path.join(target, packaging.PROFILE_NAME),
-            "profile": profile,
-            "errors": errors,
-            "history": packaging.project_history(target, self.app.pack_root()),
-        })
 
-    def _pack_profile_save(self, parsed=None) -> None:
-        data = self._read_json()
-        folder = data.get("project")
-        target, err = self._pack_target(folder)
-        if err or target is None:
-            self._send_json(400, {"ok": False, "message": err})
-            return
-        profile = data.get("profile")
-        if not isinstance(profile, dict):
-            self._send_json(400, {"ok": False, "message": "profile 必须是对象"})
-            return
-        packaging.save_profile(target, profile)
-        errors = packaging.validate_profile(profile, target)
-        self._send_json(200, {
-            "ok": True,
-            "message": "打包配置已保存" if not errors else "已保存；仍有必填项待完善",
-            "errors": errors,
-            "path": os.path.join(target, packaging.PROFILE_NAME),
-        })
 
-    def _pack_version(self, parsed=None) -> None:
-        qs = parse_qs(parsed.query) if parsed else {}
-        folder = (qs.get("project") or [""])[0]
-        bump = (qs.get("bump") or ["patch"])[0]
-        target, err = self._pack_target(folder)
-        if err or target is None:
-            self._send_json(400, {"ok": False, "message": err})
-            return
-        try:
-            version = packaging.next_version(target, bump, self.app.pack_root())
-        except packaging.PackProfileError as e:
-            self._send_json(400, {"ok": False, "message": str(e)})
-            return
-        self._send_json(200, {"ok": True, "version": version})
 
-    def _pack_build(self, parsed=None) -> None:
-        data = self._read_json()
-        target, err = self._pack_target(data.get("project"))
-        if err or target is None:
-            self._send_json(400, {"ok": False, "message": err})
-            return
-        bump = data.get("bump") or None
-        version = data.get("version") or None
-        if bump and bump not in ("patch", "minor", "major"):
-            self._send_json(400, {"ok": False, "message": "版本递增方式不合法"})
-            return
-        if bump and version:
-            self._send_json(400, {"ok": False, "message": "固定版本号与版本递增不能同时使用"})
-            return
-        # 先把前端编辑后的档案落盘，再校验；缺项立即返回，不启动构建
-        profile = packaging.load_profile(target)
-        if not profile:
-            self._send_json(400, {"ok": False, "message": "打包配置不存在或格式不合法"})
-            return
-        incoming = data.get("profile")
-        if isinstance(incoming, dict):
-            for key in ("game_name", "version", "icon", "description", "release_notes"):
-                if key in incoming:
-                    profile[key] = incoming[key]
-            pub_in = incoming.get("publisher")
-            if isinstance(pub_in, dict):
-                raw_pub = profile.get("publisher")
-                pub: dict = raw_pub if isinstance(raw_pub, dict) else {}
-                for key in ("name", "account_id", "channel", "contact"):
-                    if key in pub_in:
-                        pub[key] = pub_in[key]
-                profile["publisher"] = pub
-        packaging.save_profile(target, profile)
-        errors = packaging.validate_profile(profile, target)
-        if errors:
-            self._send_json(400, {"ok": False, "message": "打包配置不完整", "errors": errors})
-            return
-
-        job_id = uuid.uuid4().hex[:12]
-        job = {
-            "id": job_id,
-            "project": data.get("project"),
-            "status": "running",
-            "message": "打包任务已启动，正在准备……",
-            "started_at": packaging._now_iso(),
-            "finished_at": "",
-            "result": None,
-            "error": "",
-        }
-        with self.app.pack_jobs_lock:
-            # 只保留最近 30 个任务，避免长时间运行内存膨胀
-            if len(self.app.pack_jobs) > 30:
-                for old in list(self.app.pack_jobs)[:len(self.app.pack_jobs) - 30]:
-                    self.app.pack_jobs.pop(old, None)
-            self.app.pack_jobs[job_id] = job
-
-        root = self.app.pack_root()
-        app = self.app
-
-        def worker() -> None:
-            if not app.pack_build_lock.acquire(blocking=False):
-                with app.pack_jobs_lock:
-                    job["message"] = "等待上一个打包任务完成……"
-                app.pack_build_lock.acquire()
-            try:
-                with app.pack_jobs_lock:
-                    job["message"] = "正在调用 PyInstaller 构建（可能需要数分钟）……"
-                result = packaging.pack_project(
-                    target, version=version, bump=bump, root=root,
-                )
-                with app.pack_jobs_lock:
-                    job.update(status="ok", message="打包完成", result=result,
-                               finished_at=packaging._now_iso())
-            except Exception as e:  # noqa: BLE001 - 后台线程必须兜底，错误回传前端
-                with app.pack_jobs_lock:
-                    job.update(status="failed", message=f"打包失败：{e}", error=str(e),
-                               finished_at=packaging._now_iso())
-            finally:
-                app.pack_build_lock.release()
-
-        threading.Thread(target=worker, daemon=True, name=f"pack-{job_id}").start()
-        self._send_json(200, {"ok": True, "job_id": job_id, "message": job["message"]})
 
     def _app_version(self, parsed=None) -> None:
         """状态栏版本号的唯一来源：以前 index.html 里写死一个 rcNN，
@@ -2542,16 +1686,6 @@ class _EditorHandler(AssetShareMixin, ProjectApiMixin, WebExportMixin, BaseHTTPR
         from . import __version__
         self._send_json(200, {"ok": True, "version": __version__})
 
-    def _pack_status(self, parsed=None) -> None:
-        qs = parse_qs(parsed.query) if parsed else {}
-        job_id = (qs.get("id") or [""])[0]
-        with self.app.pack_jobs_lock:
-            job = self.app.pack_jobs.get(job_id)
-            snapshot = json.loads(json.dumps(job)) if job else None
-        if snapshot is None:
-            self._send_json(404, {"ok": False, "message": "打包任务不存在"})
-            return
-        self._send_json(200, {"ok": True, "job": snapshot})
 
     def _new_game(self, parsed=None) -> None:
         """新建游戏：POST JSON {name, base_dir?} → base_dir/<name>/ 骨架，并切换当前项目打开它。
