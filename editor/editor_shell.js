@@ -763,9 +763,8 @@
         return;
       }
       if (which === "export") {
-        closeDrawers();
-        // 先关掉盖着的场景页：下面 querySelector(".center-page.open") 会拿到它，导出就切错页
-        closeOverlays();
+        closeDrawers(); closeOverlays();
+        if (window.MYONLExport && window.MYONLExport.open) { window.MYONLExport.open(); return; }  // P363：手机端已有独立导出页
         var ui2 = $("btnUIDesign");
         if (ui2) ui2.click();       // 导出在「界面设计」弹窗里，手机端一步到位
         // P197b：手机上把这个弹窗收成"导出页"——只留导出条，参数区全收起。

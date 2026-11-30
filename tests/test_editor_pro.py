@@ -423,7 +423,13 @@ def test_时间线与场景支持path(server):
     assert [n["label"] for n in body["nodes"]] == ["bg_别章"]
 
 
-def test_菜单里展示的快捷键都有真实绑定():
+def test_预览锚定认方括号台词且不拿模板当根剧本():
+    """P363 实测：@[旁白] 不算台词时预览会跑到 @end；根剧本取第一个 script.gal 会拿到模板。"""
+    js = (ROOT / "editor" / "editor_pro.js").read_text(encoding="utf-8")
+    assert r"/^@(?:\s+\S|\[[^\]]+\])/" in js, "@[角色] 台词必须算 say 行"
+    assert 'if (!curPath) return "";' in js, "没有当前文件时不要拿模板兜底"
+    assert "return ... || curPath" not in js
+
     """菜单/提示写着 F5、Ctrl+R、Ctrl+P、Ctrl+N、Ctrl+,，按键就必须有反应。"""
     js = (ROOT / "editor" / "editor_shell.js").read_text(encoding="utf-8")
     assert 'ev.key === "F5"' in js and 'clickBtn("btnRun")' in js

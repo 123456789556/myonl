@@ -22,10 +22,10 @@
   window.__proCurPath = () => curPath;
   // 桌面多文件：预览/检查从根剧本 script.gal 跑整部作品；正在编辑的是哪一章都能看到全貌。
   window.__proRootPath = () => {
-    var r = (files || []).filter(function (f) {
-      return f === "script.gal" || /(^|[\\/])script\.gal$/.test(f);
-    })[0];
-    return r || "";
+    if (!curPath) return "";
+    var flat = (files || []).filter(function (f) { return /(^|[\\/])script\.gal$/.test(f); });
+    var dir = curPath.replace(/[\\/][^\\/]*$/, "");
+    return flat.filter(function (f) { return f === curPath || (dir && (f.indexOf(dir + "/") === 0 || f.indexOf(dir + "\\") === 0)); }).sort(function (a, b) { return a.length - b.length; })[0] || curPath;
   };
   window.__proText = (path) => {
     if (!path) return "";
@@ -671,10 +671,7 @@
         const rr = await apiGet("/api/file/read?path=" + encodeURIComponent(rootPath));
         if (rr.ok) savedText[rootPath] = rr.text;
       }
-      renderTabs();
-      renderTree();
-      updateSaveBtn();
-      refreshOutline();
+      renderTabs(); renderTree(); updateSaveBtn(); refreshOutline(); if (E.refresh) E.refresh(true);
     } catch (e) { /* 服务未就绪时静默降级：主编辑器旧行为不受影响 */ }
   })();
 })();
@@ -1281,7 +1278,7 @@
   var origFetch = window.fetch;
   var userMoved = false;
 
-  function isSayLine(line) { return /^@\s+\S/.test(String(line == null ? "" : line).trim()); }
+  function isSayLine(line) { return /^@(?:\s+\S|\[[^\]]+\])/.test(String(line == null ? "" : line).trim()); }
   function startLabelIndex(lines) {
     for (var i = 0; i < lines.length; i++) {
       var t = String(lines[i] || "").trim().replace(/\s*#.*$/, "");

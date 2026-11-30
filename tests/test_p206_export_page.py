@@ -22,6 +22,7 @@ OFF = (ROOT / "editor" / "gal_offline.js").read_text(encoding="utf-8")
 CSS = (ROOT / "editor" / "mobile" / "ui-layout.css").read_text(encoding="utf-8")
 HTML = (ROOT / "editor" / "index.html").read_text(encoding="utf-8")
 ROUTES = (ROOT / "engine" / "editor.py").read_text(encoding="utf-8")
+SHELL = (ROOT / "editor" / "editor_shell.js").read_text(encoding="utf-8")
 
 
 def test_导出页是整页且返回箭头在左():
@@ -53,6 +54,14 @@ def test_正常路径不再插进参数页():
     assert "window.MYONLExport" in OFF and "MYONLExport.open()" in OFF
     # 兜底还在（老壳/老页面还能用），但不能是唯一路径
     assert "injectExportBar" in OFF
+
+
+def test_手机底栏导出走整页不再开空白UI弹窗():
+    """P363 实测：底栏「导出」开 uiDesignModal 后里面只剩占位，整页空白且挡住底栏。"""
+    seg = SHELL[SHELL.index('if (which === "export")'):][:600]
+    assert "MYONLExport.open" in seg
+    assert seg.index("MYONLExport.open") < seg.index("btnUIDesign")
+    assert '.m-tab[data-tab="script"]' in EXP, "导出页返回后要把底栏交回剧本"
 
 
 def test_导出页有样式且能加载():

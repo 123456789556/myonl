@@ -885,7 +885,7 @@
     else if (window.toast) window.toast("这一项还没准备好，刷新一下页面");
   }
 
-  function close() { if (el) { el.remove(); el = null; } }
+  function close() { if (el) { el.remove(); el = null; } var t = document.querySelector('.m-tab[data-tab="script"]'); if (t) t.click(); }
 
   function paint(size) {
     var sizeTxt = size < 0 ? "体积待算" :

@@ -2310,7 +2310,7 @@
     gotoLine: jumpToLine,
     getCursorLine: () => source.value.slice(0, source.selectionStart).split("\n").length,
     setFileLabel: (p) => { filePathEl.textContent = p; },
-    refresh: scheduleCheck,
+    refresh: (f) => scheduleCheck(f),
     refreshAssets,
     getAssets: () => assets,
     assetURL,
