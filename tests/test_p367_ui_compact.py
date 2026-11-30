@@ -31,7 +31,8 @@ def test_窄横屏默认列表且表单不再被挤成零宽():
     assert "grid-template-columns: minmax(200px, 1fr) minmax(340px, min(560px, 62vw))" in strip
     assert "m-graph-on .scene-page .scene-body" in strip
     assert "return window.innerWidth >= 1000;" in layout
-    assert "var byForm = fw ? Math.min(230, fw - 190) : window.innerWidth * .34;" in layout
+    assert "var prevCap = (window.innerHeight <= 520 && window.innerWidth >= 700) ? 200 : 230;" in layout
+    assert "var byForm = fw ? Math.min(prevCap, fw - 190) : window.innerWidth * .34;" in layout
 
 
 def test_素材分类不拉伸且照片墙收紧():

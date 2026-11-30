@@ -52,7 +52,9 @@
     var rail = parseInt(DE.style.getPropertyValue("--m-rail"), 10) || railPx();
     var form = document.getElementById("sceneForm"), fw = form ? form.clientWidth : 0;
     // P367/P368：预览归表单自己管，正文至少留 190px；表单变宽后预览封顶 230，多出来的给控件
-    var byForm = fw ? Math.min(230, fw - 190) : window.innerWidth * .34;
+    // P385：矮横屏（844×390 一类）优先表单，舞台封顶从 230 收到 200，右侧台词框 256→286；平板/竖屏仍按 230
+    var prevCap = (window.innerHeight <= 520 && window.innerWidth >= 700) ? 200 : 230;
+    var byForm = fw ? Math.min(prevCap, fw - 190) : window.innerWidth * .34;
     var byBody = window.innerWidth - rail - 290, byHigh = Math.round((window.innerHeight - 150) * 100 / padPct());
     return Math.max(150, Math.min(460, byForm, byBody, byHigh));
   }

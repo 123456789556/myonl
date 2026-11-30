@@ -212,7 +212,7 @@ python tools/pack_apk.py --game dist/single/你的作品.html
 
 ## 测试与门禁
 
-全量测试当前为 **2143 passed, 9 skipped，退出码 0**（2026-12-01 本机复跑）。界面另有 26 条机器探针，覆盖手机 390×844、横屏 844×390 和桌面 1440×900；CI 在修改 `editor/**`、`web/**` 时运行，失败会指出条目并保留截图。`tests.yml` 另有两个独立 job：`engine/` 覆盖率低于 80% 即红、`pyright engine` 有任何类型错误即红。真机矩阵工具是 `tools/android_matrix.py`，口径见 `docs/P353-真机矩阵-清单.md`；它只采证据，不把模拟器或 Chromium 视口当真机。
+全量测试当前为 **2145 passed, 9 skipped，退出码 0**（2026-12-01 本机复跑）。界面另有 26 条机器探针，覆盖手机 390×844、横屏 844×390 和桌面 1440×900；CI 在修改 `editor/**`、`web/**` 时运行，失败会指出条目并保留截图。`tests.yml` 另有两个独立 job：`engine/` 覆盖率低于 80% 即红、`pyright engine` 有任何类型错误即红。真机矩阵工具是 `tools/android_matrix.py`，口径见 `docs/P353-真机矩阵-清单.md`；它只采证据，不把模拟器或 Chromium 视口当真机。
 
 ```powershell
 python -m pytest -q -m "not slow"
@@ -220,7 +220,7 @@ python -m pytest -q
 python -m pytest -q -m slow
 ```
 
-- 测试分层：`unit` / `ui` / `integration` / `slow`；覆盖率门禁 80%（`tools/check_coverage.ps1`，2026-12-01 实测 82.08%）
+- 测试分层：`unit` / `ui` / `integration` / `slow`；覆盖率门禁 80%（`tools/check_coverage.ps1`，2026-12-01 实测 82.05%）
 - 类型检查棘轮：`tools/check_types.ps1`，只拦截新增问题
 - 环境和提交约定见 [贡献指南](docs/贡献指南.md)，模块结构见 [架构说明](docs/架构说明.md)
 

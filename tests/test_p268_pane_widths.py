@@ -28,8 +28,9 @@ def test_two_widths_have_own_keys_and_bounds():
     assert 'try { v = parseInt(localStorage.getItem(PREV) || "", 10) || 0; } catch (e) {}' in LAYOUT
     assert "return v > 0 ? v : Math.round(window.innerWidth * .34);" in LAYOUT
     assert "function railMax() { return Math.max(150, Math.min(320, window.innerWidth - 460)); }" in LAYOUT
-    # 正文列下限 190（P368：表单自己 472 时预览封顶 230，控件拿剩下的 242）
-    assert "var byForm = fw ? Math.min(230, fw - 190) : window.innerWidth * .34;" in LAYOUT
+    # 正文列下限 190；P385 起矮横屏把舞台封顶收到 200，平板/竖屏仍是 230
+    assert 'var prevCap = (window.innerHeight <= 520 && window.innerWidth >= 700) ? 200 : 230;' in LAYOUT
+    assert "var byForm = fw ? Math.min(prevCap, fw - 190) : window.innerWidth * .34;" in LAYOUT
     assert "var byBody = window.innerWidth - rail - 290, byHigh = Math.round((window.innerHeight - 150) * 100 / padPct());" in LAYOUT
     assert "return Math.max(150, Math.min(460, byForm, byBody, byHigh));" in LAYOUT
     assert 'DE.style.setProperty("--m-prev", Math.min(Math.max(prevPx(), 170), prevMax()) + "px");' in LAYOUT

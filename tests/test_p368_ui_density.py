@@ -40,7 +40,8 @@ def test_ui_design_preview_is_phone_not_half_screen():
 
 
 def test_wide_form_gives_extra_width_to_controls_not_preview():
-    assert "Math.min(230, fw - 190)" in LAYOUT_JS
+    assert "Math.min(prevCap, fw - 190)" in LAYOUT_JS
+    assert "window.innerHeight <= 520 && window.innerWidth >= 700" in LAYOUT_JS
 
 
 def test_success_preview_bar_does_not_repeat_top_label():
