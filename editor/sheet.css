@@ -32,7 +32,6 @@ html.m-shell .m-dlg[data-kind="info"].on .m-dlg-card {
 html.m-shell .m-dlg[data-kind="info"] .m-dlg-t {
   text-align: left;
   font-size: 15px;
-  padding-right: 44px;
 }
 html.m-shell .m-dlg[data-kind="info"] .m-dlg-m {
   margin-top: 6px;
@@ -67,20 +66,3 @@ html.m-shell .m-dlg[data-kind="info"] .m-dlg-b {
   height: 44px;
   border-radius: 8px;
 }
-html.m-shell .m-dlg-x {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 44px;
-  height: 44px;
-  border: 0;
-  background: transparent;
-  color: var(--subtext0, #9aa);
-  font-size: 18px;
-  line-height: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-.m-dlg-x { display: none; }

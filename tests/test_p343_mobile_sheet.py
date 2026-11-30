@@ -49,4 +49,9 @@ def test_sheet_route_and_link_are_wired():
     assert '("GET", "/sheet.css"): "_serve_editor_css"' in EDITOR
     assert '/sheet.css?v=p343' in INDEX
     assert 'wrap.dataset.kind = cfg.kind || "confirm"' in DIALOG
-    assert 'class="m-dlg-x"' in DIALOG
+
+
+def test_info_sheet_has_no_close_x_and_scrim_closes():
+    assert "m-dlg-x" not in SHEET
+    assert "m-dlg-x" not in DIALOG
+    assert "if (e.target === wrap)" in DIALOG
