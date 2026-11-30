@@ -67,17 +67,16 @@ html.kb-open .m-sheet-body { bottom: var(--kb-h, 0px) !important; }
 /* 5｜横屏点「预览」什么都不发生：@media (max-height:520px) 里把 .right-pane 整个
    display:none 了（注释写着「走底部第四个 tab 的整页预览」），可第四个 tab 打开
      的恰恰就是 .right-pane —— 于是这个入口在横屏是死的。
-   横屏时要预览就把它当整页浮层放出来，让开左侧 60px 竖栏和顶部安全带。 */
+   横屏时要预览就把它当整页浮层铺满，只吃左右安全区。 */
 @media (max-height: 520px) and (min-width: 640px) {
   .main.mobile-preview-open .right-pane {
     display: flex !important;
     position: fixed !important;
-    left: 60px !important; right: 0 !important; top: 0 !important; bottom: 0 !important;
+    left: 0 !important; right: 0 !important; top: 0 !important; bottom: 0 !important;
     width: auto !important; max-width: none !important; height: auto !important;
     z-index: 350 !important;
     background: var(--base) !important;
-    padding-top: var(--safe-top, 0px) !important;
-    padding-right: var(--safe-right, 0px) !important;
+    padding: var(--safe-top, 0px) var(--safe-right, 0px) 0 var(--safe-left, 0px) !important;
   }
   .main.mobile-preview-open .right-pane .preview-wrap { flex: 1 1 auto; min-height: 0; }
 }
