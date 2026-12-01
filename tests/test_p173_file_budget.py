@@ -48,7 +48,7 @@ FILE_BUDGET: dict[str, int] = {
 
     "editor/editor_pro.js": 2184,    # P331 +14：桌面整部作品检查/预览读根剧本，并在整部预览时不跟随章节光标行
     "editor/editor_uidesign.js": 1230,  # P399 拆出预览引擎到 uidesign_stage 后 1518→1230
-    "editor/editor_uidesign_stage.js": 289,  # P403 预览加真实台词条与比例标签，275→289
+    "editor/editor_uidesign_stage.js": 299,  # P403 预览加真实台词条、比例标签与快捷栏图例，275→299
     "editor/editor_uidesign_copy.js": 44,  # P400 读第一屏台词；P402 再读首屏 @bg
     "editor/gal_offline.js": 2212,   # P341 +10：素材备注写进 meta（info 带 note / setNote 只改写字符，不碰 dataUrl、不让试玩缓存失效）。P340 +29：同一份剧本/素材连续试玩复用上次成品；素材版本号区分「内容变了」和「只改备注」。P339 +9：整库/单作品备份带素材 meta，导入按 meta 还原；导出页记录上次整库备份时间。P338 +180：导入先认文件头再真解码（图片/音视频/字体分开判）、素材记录带 meta 并新增 MYONLAssets.info、/api/import 与 /api/assets/meta 补校验与摘要；P337 +23：lib-delta 增量合并，1960→1983；P330 +10：保存/新建/预览/APK/网页版构建改走 MYONLFiles（多剧本 rootText 展开 @include，导出前抓 include 错误）。P325 +50：视频导入抽一帧 240 边当预览封面（videoThumb），游玩仍用原片；列表不再解码整段视频。另加 MYONLIncludes 多文件 @include 递归展开（手机一次选多个 .gal 导入）。P307 +8：引用口径/缺口提示整块搬进新文件 editor/offline_refs.js（-100 余行），这里只剩接线：/api/thumb 认 folder、/api/home 改按引用计数、导出条挂缺口行；拆完仍多 8 行，已无可顺手删的等价行。P299 +5：成品报告与 APK 提示带上小游戏条数（buildPackHtml 多返回 minigames）；   # P298 手机端也补上小游戏注册表（mgNameOk/mgEntryProblem/mgOf/mgRows/mgSave/mgConfig + GET·POST /api/minigames + 打 APK 与导出网页两处 config 带上它，+79，1775→1854）；P288 手机适配层 /api/config 如实返回 browser 退化（storage_mode/writable/fallback_reason，+6，1769→1775）；P279 示范案例重做 5 幕 15 句 2 分支汇合、删 @music（随包无音频体，留着预览弹红条），1770→1769（-1）；P197d 两条写正文的路都拍快照并等快照提交（+18，1745→1763）；P184b 入库不缩、另存缩略图 +24；P188 +40 补 POST /api/import；P190 +3 /api/new 收 text 种子
     "editor/editor_scene.js": 1157,  # P285 舞台预览段（背景/视频/角色贴片 + 拖动定位）整块拆到 editor_scene_stage.js，1282→1152（-130）；P279 场景列表改成一幕一行摘要 + 素材收进唯一 .sf-asset 区块，结构改造未涨行（1282→1282）；P274 场景页「底板」条 +8（背景/视频/音乐搬出折叠 + 补间默认值，1266→1274）；P273 演出面板钩子 +59
@@ -76,7 +76,7 @@ FILE_BUDGET: dict[str, int] = {
     "editor/css/50-scene.css": 270,
     "editor/css/mobile/00-shell.css": 318,
     "editor/css/mobile/10-editor.css": 278,
-    "editor/css/mobile/20-home.css": 510,   # P395 +62：外观二级页改「大预览 + 2 列胶囊」；P403 +5 预览台词条
+    "editor/css/mobile/20-home.css": 511,   # P395 +62：外观二级页改「大预览 + 2 列胶囊」；P403 +5 预览台词条，+1 快捷栏图例
     "editor/css/mobile/30-export.css": 356,   # P396 +16：舞台默认回 16:9（去 36%/168 两处裁切）、竖屏幕名并一行、导出横屏三列；P384 +5 收到 102 底账
     "editor/css/mobile/40-scene.css": 378,
     "engine/editor.py": 1858,    # P351：预览/检查/补全与工程生命周期按路由拆到 editor_preview_api.py / project_api.py，2282→1858；P349：素材 API 切到 editor_asset_api.py、发行出口切到 editor_release_api.py，3148→2282；P330 +1：/files_store.js 路由。P324 小游戏「测试这一条」：/minigame/ 前缀路由 + _serve_minigame_file（+1，3143→3144）；P298 GET/POST /api/minigames 两条路由 + _get_minigames/_set_minigames（只碰 minigames 键，+30，3097→3127）；P288 _probe_dir_writable 运行时真写探测 + /api/config 增 storage_mode/writable/fallback_reason（+30，3067→3097）；P290 把复制/改名/选目录三个处理体抬到 engine/project_api.py（3078 实测，cap 未涨）；P285 加 /editor_scene_stage.js 路由与 _serve_scene_stage_js（+4，3063→3067）；P199a 加 /editor_lint.js /editor_find.js /i18n.js 三条路由与 serve 方法（+15，3043→3058）

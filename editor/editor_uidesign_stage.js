@@ -216,9 +216,16 @@
     el.querySelector("span").textContent = c.text || "";
     op.textContent = opts.length ? "选项：" + opts.join(" / ") : "";
     op.style.display = opts.length ? "" : "none";
+    const qb = el.querySelector(".qb");
+    if (qb) {
+      const on = S.scene() === "quickbar";
+      qb.textContent = on ? "快捷栏：存档 / 读档 / 记录 / 自动 / 跳过 / 设置" : "";
+      qb.style.display = on ? "" : "none";
+    }
   }
 
   function aim() {
+    caption();
     S.to = geom();
     if (!S.cur) { S.cur = Object.assign({}, S.to); draw(); return; }
     if (!S.raf) { S.last = performance.now(); S.raf = requestAnimationFrame(tick); }
@@ -260,7 +267,7 @@
       '<div class="uid-preview-stage"><div class="uid-preview-stage-tip">画面预览</div>' +
       '<canvas id="uidStageCanvas"></canvas>' +
       '<div class="uid-preview-caption" id="uidPreviewCaption"><div class="uid-cap-main">' +
-      '<b></b><span></span></div><div class="opts"></div></div></div>');
+      '<b></b><span></span></div><div class="opts"></div><div class="qb"></div></div></div>');
     S.cv = $("uidStageCanvas");
     if (!S.cv) return;
     S.wrap = S.cv.parentElement;
@@ -272,6 +279,9 @@
       const on = S.wrap.classList.toggle("big");
       if (on) document.body.appendChild(S.wrap);
       else S.host.appendChild(S.wrap);
+    });
+    document.querySelectorAll(".uid-tab").forEach(function (t) {
+      t.addEventListener("click", function () { setTimeout(caption, 0); });
     });
     S.fields.forEach(function (f) {
       const el = $(f.id);

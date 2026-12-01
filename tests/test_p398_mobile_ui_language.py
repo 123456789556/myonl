@@ -95,5 +95,7 @@ def test_preview_has_a_readable_caption_and_ratio_tag() -> None:
     css = (ROOT / "editor" / "css" / "mobile" / "20-home.css").read_text(encoding="utf-8")
     assert "uidPreviewCaption" in stage
     assert '"选项：" + opts.join' in stage
+    assert "快捷栏：存档 / 读档 / 记录 / 自动 / 跳过 / 设置" in stage
     assert '" · 16:9"' in stage
     assert ".uid-preview-caption" in css
+    assert "max-height: 68vh" in css

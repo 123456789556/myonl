@@ -116,6 +116,7 @@
 .uid-preview-caption { max-width: 360px; margin: 8px auto 0; font-size: 12px; line-height: 1.5; color: var(--text); text-align: left; }
 .uid-preview-caption b { color: var(--blue-ink); font-weight: 600; margin-right: 6px; }
 .uid-preview-caption .opts { margin-top: 2px; font-size: 11px; color: var(--subtext0); }
+.uid-preview-caption .qb { margin-top: 2px; font-size: 10px; color: var(--subtext0); }
 .uid-preview-stage.big .uid-preview-caption { color: #e6e9f0; }
 .uid-preview-stage.big .uid-preview-caption .opts { color: #aeb6c8; }
 :root[data-theme="light"] .uid-preview-stage { background: var(--deep-bg); border-color: var(--surface0); }
@@ -167,7 +168,7 @@
   margin: 0 !important;
 }
 .uid-preview-stage.big canvas {
-  width: auto !important; height: auto !important; max-width: 92vw; max-height: 80vh;
+  width: auto !important; height: auto !important; max-width: 92vw; max-height: 68vh;
   box-shadow: none;
 }
 /* P74：设置里的「手机连接 / 插线推送 / AI 助手」三块（editor_link.js 建的 DOM） */
