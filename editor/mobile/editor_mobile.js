@@ -113,6 +113,7 @@
     panel.style.display = "block";
     makeValuesEditable(body);
     makeRowsCollapsible(body);
+    buildXYPad(body);
     // 搬完再切分组：引擎的定位/预览都按容器尺寸算，搬动之后算才准
     tabBtn.click();
     sub.classList.add("on");
@@ -232,6 +233,127 @@
     });
   }
 
+  // 对话框的「横向/纵向偏移」原来两枚胶囊各拖一条滑杆，手机上既不知道正数往哪边，
+  // 也没法一眼看出现在偏到哪。改成一个方向盘：拖圆点同时改 X/Y，旁边保留可直填的数字。
+  // 只在手机二级页建；桌面仍用原来的两条滑杆。
+  function buildXYPad(body) {
+    var rx = document.getElementById("uidOffsetX");
+    var ry = document.getElementById("uidOffsetY");
+    if (!rx || !ry) return;
+    var panel = rx.closest(".uid-panel");
+    if (!panel) return;
+    var rowX = rx.closest(".ui-dl.row"), rowY = ry.closest(".ui-dl.row");
+    if (panel.dataset.xyBuilt === "1") {
+      if (rowX) rowX.style.setProperty("display", "none", "important");
+      if (rowY) rowY.style.setProperty("display", "none", "important");
+      if (panel.__xySync) panel.__xySync();
+      return;
+    }
+
+    if (rowX) rowX.style.setProperty("display", "none", "important");
+    if (rowY) rowY.style.setProperty("display", "none", "important");
+
+    var box = document.createElement("div");
+    box.className = "m-xy-box";
+    box.innerHTML =
+      '<div class="m-xy-head"><span>对话框位置</span>' +
+        '<button class="m-xy-reset" type="button">归中</button></div>' +
+      '<div class="m-xy">' +
+        '<div class="m-xy-pad" role="group" tabindex="0" aria-label="拖动圆点调整对话框位置">' +
+          '<i class="m-xy-h"></i><i class="m-xy-v"></i><i class="m-xy-dot"></i>' +
+        '</div>' +
+        '<div class="m-xy-side">' +
+          '<div class="m-xy-row"><span>左右</span>' +
+            '<input class="m-xy-in" type="text" inputmode="numeric" aria-label="左右位置" spellcheck="false">' +
+            '<em></em></div>' +
+          '<div class="m-xy-row"><span>上下</span>' +
+            '<input class="m-xy-in" type="text" inputmode="numeric" aria-label="上下位置" spellcheck="false">' +
+            '<em></em></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="m-xy-hint">拖圆点移动；也可直接改数字</div>';
+    var grid = body.querySelector(".m-cap-grid");
+    if (grid) grid.parentNode.insertBefore(box, grid);
+    else body.insertBefore(box, body.firstChild);
+
+    var pad = box.querySelector(".m-xy-pad");
+    var dot = box.querySelector(".m-xy-dot");
+    var xIn = box.querySelectorAll(".m-xy-in")[0];
+    var yIn = box.querySelectorAll(".m-xy-in")[1];
+    var xDir = box.querySelectorAll(".m-xy-row em")[0];
+    var yDir = box.querySelectorAll(".m-xy-row em")[1];
+    var reset = box.querySelector(".m-xy-reset");
+    var lastX = 0, lastY = 0;
+
+    function dirText(v, neg, pos) {
+      if (!v) return "居中";
+      return v > 0 ? pos + " " + v : neg + " " + (-v);
+    }
+    function clampTo(range, n) {
+      var min = Number(range.min || 0), max = Number(range.max || 0), step = Number(range.step || 1);
+      if (!isFinite(n)) n = 0;
+      n = Math.max(min, Math.min(max, n));
+      if (step > 0) n = min + Math.round((n - min) / step) * step;
+      return Math.max(min, Math.min(max, n));
+    }
+    function sync() {
+      var x = Number(rx.value) || 0, y = Number(ry.value) || 0;
+      var xMax = Math.abs(Number(rx.max)) || 200, yMax = Math.abs(Number(ry.max)) || 160;
+      lastX = x; lastY = y;
+      dot.style.left = (50 + (x / xMax) * 40) + "%";
+      dot.style.top = (50 + (y / yMax) * 40) + "%";
+      xIn.value = String(x); yIn.value = String(y);
+      xDir.textContent = dirText(x, "左", "右");
+      yDir.textContent = dirText(y, "上", "下");
+      reset.disabled = !x && !y;
+    }
+    function apply(nx, ny) {
+      var x = clampTo(rx, nx), y = clampTo(ry, ny);
+      rx.value = String(x); ry.value = String(y);
+      rx.dispatchEvent(new Event("input", {bubbles: true}));
+      ry.dispatchEvent(new Event("input", {bubbles: true}));
+      sync();
+    }
+    function move(ev) {
+      var r = pad.getBoundingClientRect();
+      var nx = ((ev.clientX - (r.left + r.width / 2)) / (r.width * 0.5)) * 200;
+      var ny = ((ev.clientY - (r.top + r.height / 2)) / (r.height * 0.5)) * 160;
+      apply(nx, ny);
+    }
+
+    var dragging = false;
+    pad.addEventListener("pointerdown", function (ev) {
+      ev.preventDefault(); dragging = true;
+      pad.classList.add("m-xy-drag");
+      try { pad.setPointerCapture(ev.pointerId); } catch (e) {}
+      move(ev);
+    });
+    pad.addEventListener("pointermove", function (ev) {
+      if (!dragging) return;
+      ev.preventDefault(); move(ev);
+    });
+    function stop() { dragging = false; pad.classList.remove("m-xy-drag"); }
+    pad.addEventListener("pointerup", stop);
+    pad.addEventListener("pointercancel", stop);
+    pad.addEventListener("keydown", function (ev) {
+      var d = 2;
+      if (ev.key === "ArrowLeft") apply(lastX - d, lastY);
+      else if (ev.key === "ArrowRight") apply(lastX + d, lastY);
+      else if (ev.key === "ArrowUp") apply(lastX, lastY - d);
+      else if (ev.key === "ArrowDown") apply(lastX, lastY + d);
+      else return;
+      ev.preventDefault();
+    });
+    xIn.addEventListener("change", function () { apply(Number(xIn.value), lastY); });
+    yIn.addEventListener("change", function () { apply(lastX, Number(yIn.value)); });
+    xIn.addEventListener("blur", function () { apply(Number(xIn.value), lastY); });
+    yIn.addEventListener("blur", function () { apply(lastX, Number(yIn.value)); });
+    reset.addEventListener("click", function () { if (!reset.disabled) apply(0, 0); });
+    panel.dataset.xyBuilt = "1";
+    panel.__xySync = sync;
+    sync();
+  }
+
   function closeGroup() {
     if (!subEl) return;
     var panel = subEl.querySelector(".m-subbody .uid-panel");
@@ -246,6 +368,11 @@
       if (form) form.appendChild(panel);
       panel.style.display = "none";
       delete panel.dataset.mHome;
+      ["uidOffsetX", "uidOffsetY"].forEach(function (id) {
+        var r = panel.querySelector("#" + id);
+        var row = r && r.closest(".ui-dl.row");
+        if (row) row.style.removeProperty("display");
+      });
     }
     subEl.classList.remove("on");
     document.body.classList.remove("m-sub-open");

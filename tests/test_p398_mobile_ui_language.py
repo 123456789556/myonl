@@ -106,3 +106,17 @@ def test_preview_zoom_opens_from_canvas_and_closes_from_backdrop() -> None:
     assert 'ev.target.tagName !== "CANVAS"' in stage
     assert "if (ev.target !== S.wrap) return;" in stage
 
+
+def test_mobile_dialog_position_uses_a_two_axis_pad() -> None:
+    mobile = (ROOT / "editor" / "mobile" / "editor_mobile.js").read_text(encoding="utf-8")
+    css = (ROOT / "editor" / "css" / "mobile" / "20-home.css").read_text(encoding="utf-8")
+    assert "function buildXYPad" in mobile
+    assert "buildXYPad(body)" in mobile
+    assert 'class="m-xy-pad"' in mobile
+    assert "pointermove" in mobile
+    assert ".m-xy-pad" in css
+    assert ".m-xy-reset" in css
+    html = (ROOT / "editor" / "index.html").read_text(encoding="utf-8")
+    assert "左右偏移（负左 / 正右）" in html
+    assert "上下偏移（负上 / 正下）" in html
+
