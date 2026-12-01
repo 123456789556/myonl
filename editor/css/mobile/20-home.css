@@ -353,10 +353,12 @@
   .center-page .modal-wide, .center-page .modal { width: 100% !important; max-width: 100% !important; box-sizing: border-box; }
   .m-grouplist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; }
   .m-gr-val { max-width: 46%; }
-  /* P391：给右侧 98 宽预览留 112px，否则 700 横屏第二列箭头被预览压住；800+ 再换 3 列，行宽 399→214 */
-  .m-grouplist { max-width: calc(100% - 112px); }
+  /* P391：给右侧 98 宽预览留 112px，否则 700 横屏第二列箭头被预览压住；800+ 再换 3 列，行宽 399→214
+     P392：列表和预览之间原来还空着 58px，现在只留 26px；800+ 不再钉死 3 列，
+     按 200px 一格自动铺 —— 844 仍是 3 列（行宽 214→225），1024×500 自动 4 列（287→211）。 */
+  .m-grouplist { max-width: calc(100% - 118px); }
   @media (min-width:800px) {
-    .m-grouplist { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 12px; max-width: calc(100% - 150px); }
+    .m-grouplist { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); column-gap: 12px; max-width: calc(100% - 118px); }
     .m-gr-val { max-width: 56%; }
   }
   .center-page .cp-head, .center-page .modal-hint { max-width: 100%; }
