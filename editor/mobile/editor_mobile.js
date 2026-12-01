@@ -111,10 +111,52 @@
     panel.dataset.mHome = "1";
     body.appendChild(panel);
     panel.style.display = "block";
+    makeValuesEditable(body);
     // 搬完再切分组：引擎的定位/预览都按容器尺寸算，搬动之后算才准
     tabBtn.click();
     sub.classList.add("on");
     document.body.classList.add("m-sub-open");
+  }
+
+  // 滑杆旁的数字原来只是显示，手机上想精确到 26 或 185 只能慢慢拖。
+  // 点数字本身改成可直接输入：回车/失焦时按 min/max/step 夹一次，再回灌滑杆。
+  function makeValuesEditable(body) {
+    Array.prototype.forEach.call(body.querySelectorAll("input[type=range]"), function (range) {
+      var id = range.id;
+      if (!id) return;
+      var val = document.getElementById(id + "Val");
+      if (!val || val.dataset.editable === "1") return;
+      val.dataset.editable = "1";
+      val.setAttribute("contenteditable", "true");
+      val.setAttribute("inputmode", "numeric");
+      val.setAttribute("role", "spinbutton");
+      val.setAttribute("spellcheck", "false");
+      val.setAttribute("aria-label", "可直接输入数值");
+      val.addEventListener("focus", function () {
+        var sel = window.getSelection && window.getSelection();
+        if (!sel) return;
+        var r = document.createRange();
+        r.selectNodeContents(val);
+        sel.removeAllRanges();
+        sel.addRange(r);
+      });
+      val.addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter") { ev.preventDefault(); val.blur(); }
+      });
+      val.addEventListener("blur", function () {
+        var min = Number(range.min || 0);
+        var max = Number(range.max || 100);
+        var step = Number(range.step || 1);
+        var n = Number(String(val.textContent || "").replace(/[^\d.-]/g, ""));
+        if (!isFinite(n)) n = Number(range.value) || min;
+        n = Math.max(min, Math.min(max, n));
+        if (step > 0) n = min + Math.round((n - min) / step) * step;
+        n = Math.max(min, Math.min(max, n));
+        range.value = String(n);
+        range.dispatchEvent(new Event("input", {bubbles: true}));
+        val.textContent = String(n);
+      });
+    });
   }
 
   function closeGroup() {

@@ -365,7 +365,8 @@
   /* 横屏二级页：滑杆在左（限宽，手指够得到），预览在右。846 宽拉一条 10px 精度的滑杆是折磨 */
   .m-subbody { display: flex; gap: 44px; align-items: flex-start; justify-content: center; padding: 10px 14px calc(66px + env(safe-area-inset-bottom)); /* P393：底 66 让最后一项滚到 22 高状态栏之上 */ }
   .m-subbody .uid-panel { order: 1; flex: 1 1 auto; max-width: 470px !important; }
-  .m-subbody .ui-design-preview { order: 2; flex: 0 0 232px; max-height: none; }
+  .m-subbody .ui-design-preview { order: 2; position: static !important; flex: 0 1 120px; min-width: 98px; width: auto !important; max-height: none; zoom: 1; }
+  .m-subbody .uid-preview-stage canvas { width: 100% !important; height: auto !important; }
   /* 导航回到底部后，原来给左侧竖条让位的三处补偿（statusbar 60px / menubar 68px）全部取消：
      它们叠在一起正是横屏顶栏按钮被挤到左边缘、正文像被压住的原因。 */
   /* 390 高的横屏里，420px 宽的引导卡盖掉正文中段：收窄贴右下，正文左侧基本露出 */
@@ -404,8 +405,13 @@
   }
   .m-subbody .ui-dl.row > .uid-val {
     grid-column: 2; justify-self: end;
-    font-size: 13px; color: var(--sky); padding: 0 8px; line-height: 20px;
+    font-size: 13px; color: var(--sky); padding: 0 8px; line-height: 28px;
     background: rgba(14, 99, 156, .14); border-radius: 8px;
+  }
+  .m-subbody .ui-dl.row > .uid-val[contenteditable] { min-width: 44px; text-align: center; cursor: text; }
+  .m-subbody .ui-dl.row > .uid-val:focus {
+    outline: 1px solid var(--sky); outline-offset: 1px;
+    border-radius: 999px; background: rgba(14, 99, 156, .24);
   }
   .m-subbody .ui-dl.row > input[type=range] { grid-column: 1 / -1; width: 100%; margin: 8px 0 0; }
 
