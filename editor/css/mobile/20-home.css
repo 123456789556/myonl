@@ -160,6 +160,7 @@
 .uid-preview-stage { cursor: zoom-in; }
 .uid-preview-stage.big {
   position: fixed; inset: 0; z-index: 2000; cursor: zoom-out;
+  margin: 0 !important;  /* 基础 .uid-preview-stage 的 margin-top:12px 会把整屏压出 12px 米色缝 */
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 10px; background: #080a0e !important; border-color: transparent !important; padding: 16px;
 }
