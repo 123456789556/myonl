@@ -72,3 +72,11 @@ def test_preview_uses_project_copy_not_fake_bars() -> None:
     assert 'UIDCopy.get()' in stage
     assert '"选项 " +' not in stage
     assert html.index('/editor_uidesign_copy.js') < html.index('/editor_uidesign_stage.js')
+
+
+def test_preview_alpha_is_the_real_value_not_a_fake_floor() -> None:
+    stage = (ROOT / "editor" / "editor_uidesign_stage.js").read_text(encoding="utf-8")
+    assert "0.55 + 0.45 * v.panelA" not in stage
+    assert "0.35 + 0.55 * v.qbA" not in stage
+    assert "v.panelA.toFixed(2)" in stage
+    assert "v.qbA.toFixed(2)" in stage

@@ -115,7 +115,7 @@
     vig.addColorStop(1, "rgba(6,8,12,.72)");
     g.fillStyle = vig;
     g.fillRect(0, 0, W, H);
-    g.fillStyle = "rgba(18,22,32," + (0.55 + 0.45 * v.panelA).toFixed(2) + ")";
+    g.fillStyle = "rgba(18,22,32," + v.panelA.toFixed(2) + ")";
     round(g, v.px, v.py, v.pw, v.ph, v.panelR);
     g.fill();
     g.strokeStyle = "rgba(255,255,255,.10)";
@@ -165,7 +165,7 @@
     const qr = Math.max(0, Math.min(v.qbR, v.qbH / 2));
     for (let i = 0; i < 6; i++) {
       const qx = v.qbX + i * (v.qbW + v.qbGap);
-      g.fillStyle = "rgba(28,34,48," + (0.35 + 0.55 * v.qbA).toFixed(2) + ")";
+      g.fillStyle = "rgba(28,34,48," + v.qbA.toFixed(2) + ")";
       round(g, qx, v.qbY, v.qbW, v.qbH, qr);
       g.fill();
       g.fillStyle = "rgba(226,232,245,.55)";
