@@ -80,3 +80,11 @@ def test_preview_alpha_is_the_real_value_not_a_fake_floor() -> None:
     assert "0.35 + 0.55 * v.qbA" not in stage
     assert "v.panelA.toFixed(2)" in stage
     assert "v.qbA.toFixed(2)" in stage
+
+
+def test_preview_background_follows_the_scripts_first_bg() -> None:
+    copy = (ROOT / "editor" / "editor_uidesign_copy.js").read_text(encoding="utf-8")
+    stage = (ROOT / "editor" / "editor_uidesign_stage.js").read_text(encoding="utf-8")
+    assert r"/^@bg\s+(\S+)/" in copy
+    assert "bg: bg" in copy
+    assert "list.indexOf(want)" in stage

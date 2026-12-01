@@ -1,13 +1,15 @@
 /* 外观预览的台词来源：读当前作品根剧本的第一屏，不再画假灰条。 */
 (function () {
   "use strict";
-  const FALLBACK = {speaker: "旁白", text: "台词会显示在这里。", opts: []};
+  const FALLBACK = {speaker: "旁白", text: "台词会显示在这里。", opts: [], bg: ""};
   let cur = null, tried = false;
 
   function parse(raw) {
     const rows = String(raw || "").split(/\r?\n/);
-    let last = null, at = -1;
+    let last = null, at = -1, bg = "";
     for (let i = 0; i < rows.length; i++) {
+      const b = rows[i].trim().match(/^@bg\s+(\S+)/);
+      if (b) bg = b[1];
       const m = rows[i].match(/^@\[([^\]]*)\]\s*(.+)$/);
       if (m) last = {speaker: m[1].trim() || "旁白", text: m[2].trim()};
       if (/^@choice\s*:/.test(rows[i].trim())) { at = i; break; }
@@ -20,13 +22,13 @@
         if (m) opts.push(m[1].trim());
       }
     }
-    return {speaker: last.speaker, text: last.text, opts: opts};
+    return {speaker: last.speaker, text: last.text, opts: opts, bg: bg};
   }
 
   function load() {
-    if (tried) return;
+    if (tried) return Promise.resolve();
     tried = true;
-    fetch("/api/script", {cache: "no-store"}).then(function (r) { return r.json(); }).then(function (r) {
+    return fetch("/api/script", {cache: "no-store"}).then(function (r) { return r.json(); }).then(function (r) {
       const c = parse(r && r.text);
       if (c) cur = c;
     }).catch(function () {});
@@ -38,6 +40,5 @@
     while (s.length && g.measureText(s + "…").width > w) s = s.slice(0, -1);
     return s + "…";
   }
-
   window.UIDCopy = {load: load, get: function () { return cur || FALLBACK; }, parse: parse, cut: cut};
 })();

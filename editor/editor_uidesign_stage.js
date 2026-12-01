@@ -225,13 +225,16 @@
     draw();
     S.raf = done ? 0 : requestAnimationFrame(tick);
   }
-
-  function loadBg() {
+  function loadBg(wait) {
     if (S.tried) return;
     S.tried = true;
-    fetch("/api/assets").then(function (r) { return r.json(); }).then(function (r) {
-      const list = ((r || {}).assets || {}).images || [];
-      const pick = list.filter(function (n) { return /^bg/i.test(n); })[0] || list[0];
+    Promise.resolve(wait).then(function () {
+      return fetch("/api/assets");
+    }).then(function (r) { return r.json(); }).then(function (r) {
+      const list = ((r || {}).assets || {}).images || [],
+        want = window.UIDCopy ? UIDCopy.get().bg : "";
+      const pick = list.indexOf(want) >= 0 ? want
+        : list.filter(function (n) { return /^bg/i.test(n); })[0] || list[0];
       if (!pick) return;
       const im = new Image();
       im.onload = function () { S.img = im; draw(); };
@@ -264,12 +267,9 @@
     const cvSel = $("uidCanvas");
     if (cvSel) cvSel.addEventListener("change", function () { fit(); S.cur = null; aim(); });
     fit();
-    loadBg();
-    if (window.UIDCopy) UIDCopy.load();
+    if (window.UIDCopy) UIDCopy.load().then(function () { loadBg(); draw(); }); else loadBg();
     aim();
   }
 
   window.UIDStage = {init: init, aim: aim, fit: fit};
 })();
-
-
