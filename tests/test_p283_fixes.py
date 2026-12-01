@@ -31,9 +31,10 @@ def test_演出卡命令原文随输入刷新():
     assert 'host.matches && host.matches(".sf-perf")' in src, "read() 要认「传进来就是一张卡」这种用法"
 
 
-def test_舞台封顶落在padding上而不是wrap的max_height():
+def test_舞台默认16比9不再封170():
     src = (ROOT / "editor/ui-fix.css").read_text(encoding="utf-8")
-    assert "padding-bottom: min(var(--sf-pad, 36%), 170px)" in src, "封顶没落到 padding 上，768 竖屏还会溢出去压台词"
+    assert "padding-bottom: var(--sf-pad, 56.25%)" in src, "P396：默认必须回 16:9，不能再用 36% 的宽扁兜底"
+    assert "min(var(--sf-pad" not in src, "170px 封顶会把 364 宽的舞台压回 2.14:1，画面继续被裁"
     banned = "#scenePage .sf-stage-wrap { width: 100%; max-width: 100%; box-sizing: border-box; max-height: 170px; }"
     assert banned not in src, "wrap 的 max-height 又回来了 —— 它管不住 padding 撑出来的高度"
 

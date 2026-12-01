@@ -788,6 +788,9 @@
   // P217：用户「它是安卓版的那种平板，什么屏幕比例也要去参考」——安卓平板主流是 16:10
   // （1280×800 / 1920×1200 / 2560×1600 都是它），原来三档里一档都没有。
   var RATIO_PAD = { "16:9": "56.25%", "20:9": "45%", "16:10": "62.5%", "4:3": "75%" };
+  // 一级默认就是 16:9：没进过设置页时也必须有值，否则 CSS 的 36% 兜底会把
+  // 364 宽的舞台压成 133 高，人物下半身直接被裁掉（P396）。
+  try { document.documentElement.style.setProperty("--sf-pad", RATIO_PAD["16:9"]); } catch (e) {}
   try {
     var _rp = RATIO_PAD[localStorage.getItem("myonl_preview_ratio")];
     if (_rp) document.documentElement.style.setProperty("--sf-pad", _rp);

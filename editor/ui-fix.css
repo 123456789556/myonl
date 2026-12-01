@@ -276,7 +276,7 @@ html.kb-open .m-sheet-body { bottom: var(--kb-h, 0px) !important; }
   /* 宽度必须显式给：这一列是 flex，`.sf-stage` 用 padding-bottom 百分比撑高度，
      宽度一塌高度就跟着变 0 —— 竖屏实测 wrap 是 0×96，画面那块直接消失。 */
   #scenePage .sf-stage-wrap { width: 100%; max-width: 100%; box-sizing: border-box; }
-  #scenePage .sf-stage { max-height: none; padding-bottom: min(var(--sf-pad, 36%), 170px); }  /* P283：170 的顶落到 padding 上——max-height 管不住 padding，768 竖屏舞台 186 比 wrap 170 多出 16px 压住「台词」小标 */
+  #scenePage .sf-stage { max-height: none; padding-bottom: var(--sf-pad, 56.25%); }  /* P396：默认 16:9，不再封 170px——封顶会把画面又压成宽扁裁切 */
   #scenePage .sf-stage-hint { display: none; }
   /* 还没选背景时舞台是空的（hint 又被藏了），整块会塌成一个点：
      台词卡顶上突然什么都没有，看不出这里本来该有画面。撑一块占位并把话说清楚。 */

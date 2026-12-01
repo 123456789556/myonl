@@ -172,6 +172,10 @@
   /* 表单：标签单独一行、控件满宽满高 —— 手指点得到 */
   .scene-page .scene-form { padding: 12px 13px calc(76px + env(safe-area-inset-bottom)); font-size: 14px; }
   .scene-page .sf-scene { font-size: 15px; padding-bottom: 8px; }
+  /* P396：竖屏也把「场景 / 开场」并成一行，不再让两个词各占一层。 */
+  .scene-page .sf-scene { display: flex; align-items: baseline; gap: 8px; padding-bottom: 4px; }
+  .scene-page .sf-scene .sf-label { display: inline-block; margin: 0; flex: 0 0 auto; white-space: nowrap; }
+  .scene-page .sf-scene b { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .scene-page .sf-row { display: block; }
   .scene-page .sf-label { display: block; width: auto; margin-bottom: 6px; font-size: 12.5px; opacity: .7; }
   .scene-page .sf-row select, .scene-page .sf-row input { width: 100%; max-width: none !important; height: 44px; font-size: 14px; }
@@ -180,7 +184,7 @@
   .scene-page .sf-stage-wrap { margin: 10px 0 4px; }
   /* 预览比例可在设置里切（16:9 / 20:9 全面屏 / 4:3 老手机），
      用同一段剧本看它在不同屏上什么处境，而不是只能看固定 16:9。 */
-  .scene-page .sf-stage { height: 0; padding-bottom: var(--sf-pad, 36%); position: relative; border-radius: 8px; overflow: hidden; }
+  .scene-page .sf-stage { height: 0; padding-bottom: var(--sf-pad, 56.25%); position: relative; border-radius: 8px; overflow: hidden; }
   .scene-page .sf-stage-hint { font-size: 11.5px; }
   .scene-page .sf-cast, .scene-page .sf-say, .scene-page .sf-opt { flex-wrap: wrap; gap: 6px; padding: 8px; border-radius: 8px; align-items: flex-start; }
   .scene-page .sf-cast select, .scene-page .sf-say select, .scene-page .sf-say textarea,
@@ -338,3 +342,15 @@ html.m-shell .menubar #mGraphBar { margin-left: auto; margin-right: 8px; }
 }
 
 
+
+/* P396：横屏导出页不再一条条铺满 728 宽、一屏只看得到「备份」标题。
+   三列排：主动作、备份、导入各占一组，844×390 第一屏能看到主动作和大部分备份。 */
+@media (max-height: 520px) and (min-width: 700px) {
+  .m-exp-page .m-lib-body {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px 10px; align-content: start; padding-top: 12px;
+  }
+  .m-exp-page .m-lib-body > .m-exp-sec { grid-column: 1 / -1; margin: 6px 0 0; }
+  .m-exp-page .m-exp-row { margin: 0; padding: 8px 10px; }
+  .m-exp-page .m-exp-b span { font-size: 11px; }
+}

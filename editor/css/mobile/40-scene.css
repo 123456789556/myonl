@@ -301,11 +301,6 @@ body.m-home-open .ob-card { display: none !important; }
     bottom: 8px;
     padding: 10px 14px;
   }
-  .scene-page .sf-stage {
-    height: 168px;
-    padding-bottom: 0;
-    aspect-ratio: auto;
-  }
   .scene-page .sf-stage-empty {
     position: absolute; inset: 0;
     display: flex; align-items: center; justify-content: center;

@@ -903,8 +903,13 @@
 
   function close() { if (el) { el.remove(); el = null; } var t = document.querySelector('.m-tab[data-tab="script"]'); if (t) t.click(); }
 
+  function projName() {
+    try { return sessionStorage.getItem("myonl:projName") || ""; } catch (e) { return ""; }
+  }
+
   function paint(size) {
-    var sizeTxt = size < 0 ? "" : ("素材约 " + fmtMB(size));
+    var proj = projName();
+    var sizeTxt = (proj ? proj : "") + (proj && size >= 0 ? " · " : "") + (size < 0 ? "" : ("素材约 " + fmtMB(size)));
     var rows = ROWS.map(function (r, i) {
       var sec = "";
       if (i === 0) sec = '<div class="m-exp-sec">分享与导出</div>';
@@ -913,7 +918,6 @@
       if (i === 10) sec = '<div class="m-exp-sec">小游戏（可选）</div>';
       return sec +
         '<button type="button" class="m-exp-row" data-act="' + r[0] + '">' +
-          '<span class="m-exp-ic">' + r[3] + '</span>' +
           '<span class="m-exp-b"><b>' + r[1] + '</b><span>' + r[2] + '</span></span>' +
           '<em>›</em></button>';
     }).join("");
@@ -943,7 +947,8 @@
       var s = el && el.querySelector("#mExpSize");
       if (!s) return;
       if (n < 0) return;
-      s.textContent = "素材约 " + fmtMB(n);
+      var proj = projName();
+      s.textContent = (proj ? proj + " · " : "") + "素材约 " + fmtMB(n);
       s.style.display = "";
     });
   }

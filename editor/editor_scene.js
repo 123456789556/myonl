@@ -179,6 +179,8 @@
     return m;
   }
 
+  // 新建工程的第一个 label 叫 start，写给人看时叫「开场」；改回真名只在源码里。
+  function sceneName(name) { return name === "start" ? "开场" : name; }
   function allCharacters() {
     var txt = getText();
     var names = {}, re = /^@character\s+(\S+)/gm, mm;
@@ -192,7 +194,8 @@
     var html = '<option value="">' + esc(emptyLabel || "（无）") + "</option>";
     var seen = {};
     if (selected && list.indexOf(selected) < 0) {
-      html += '<option value="' + esc(selected) + '" selected>' + esc(selected) + "（当前）</option>";
+      // 当前值不在候选里时只把它补成第一项；「（当前）」是内部状态，不给人看（P396）。
+      html += '<option value="' + esc(selected) + '" selected>' + esc(selected) + "</option>";
       seen[selected] = 1;
     }
     list.forEach(function (x) { if (!seen[x]) html += '<option value="' + esc(x) + '"' + (x === selected ? " selected" : "") + ">" + esc(x) + "</option>"; });
@@ -269,7 +272,7 @@
       var hasSay = /^(?:@\s+\S|@\[)/m.test(seg);
       var kind = isVideo ? "video" : (hasSay ? "talk" : (hasShow ? "pic" : "talk"));
       if (sceneFilter !== "all" && sceneFilter !== kind) return;
-      if (q && sc.name.toLowerCase().indexOf(q) < 0) return;
+      if (q && sc.name.toLowerCase().indexOf(q) < 0 && sceneName(sc.name).indexOf(q) < 0) return;
       var ch = chapterOf(sc, chapters);
       if (ch !== group) {
         flushGroup();
@@ -297,7 +300,7 @@
       segLines.forEach(function (l) { if (/^\s*>\s*.+?\s*->\s*\S+\s*$/.test(l)) branchN++; });
       var bgM = /^@bg\s+(\S+)/m.exec(seg);
       if (bgM) lastBg = /^(无|none|off)$/i.test(bgM[1]) ? "" : bgM[1];  // 背景是延续的：这一幕没改 @bg 就沿用上一幕
-      rows.push({ type: "scene", i: i, h: ROW_H, name: sc.name, asset: hasAsset, bg: lastBg, line: firstSay, branches: branchN });
+      rows.push({ type: "scene", i: i, h: ROW_H, name: sceneName(sc.name), asset: hasAsset, bg: lastBg, line: firstSay, branches: branchN });
     });
     flushGroup();
     return rows;
@@ -509,7 +512,7 @@
     var images = assetList("images"), audios = assetList("audio");
     var videos = assetList("videos");
     var h = [];
-    h.push('<div class="sf-scene"><span class="sf-label">场景</span><b>' + esc(model.name) + "</b></div>");
+    h.push('<div class="sf-scene"><span class="sf-label">场景</span><b>' + esc(sceneName(model.name)) + "</b></div>");
     h.push('<div class="sf-stage-wrap"><div class="sf-stage" id="sfStage"></div><div class="sf-stage-hint">拖动角色调整位置 · 双击复位 · 也可用下面的位置下拉</div></div>');
     // 一级：台词流先看见，演出入口跟台词同层；素材/角色/图层/选项/跳转全收进二级一条折叠。
     h.push(window.MYONLStrip.render(model, pool, { esc: esc, optsHtml: optsHtml }));
