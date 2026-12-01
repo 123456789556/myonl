@@ -86,16 +86,16 @@
 
   function ensureSub() {
     if (subEl) return subEl;
-    subEl = document.createElement("section");
-    subEl.className = "m-subpage";
+    subEl = document.createElement("section");    subEl.className = "m-subpage";
     subEl.innerHTML =
       '<div class="m-subhead">' +
         '<button type="button" class="m-back" aria-label="返回">&#8249;</button>' +
-        '<span class="m-subtitle"></span>' +
+        '<span class="m-subtitle"></span><button type="button" class="m-sub-save">保存</button>' +
       '</div>' +
       '<div class="m-subbody"></div>';
     document.body.appendChild(subEl);
     subEl.querySelector(".m-back").addEventListener("click", closeGroup);
+    subEl.querySelector(".m-sub-save").addEventListener("click", function () { var b = document.getElementById("uidSave"); if (b) b.click(); });
     return subEl;
   }
 

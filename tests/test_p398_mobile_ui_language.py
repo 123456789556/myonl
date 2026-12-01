@@ -32,3 +32,16 @@ def test_alpha_is_shown_as_percent_but_stored_raw() -> None:
 
 def test_ui_page_title_is_not_dev_jargon() -> None:
     assert 'intercept("uiDesignModal", "界面外观")' in PRO.read_text(encoding="utf-8")
+
+
+def test_mobile_shell_never_keeps_desktop_split_button() -> None:
+    pro = PRO.read_text(encoding="utf-8")
+    assert 'classList.contains("m-shell") || window.innerWidth < 720' in pro
+
+
+def test_mobile_subpage_has_visible_save_button() -> None:
+    mobile = MOBILE.read_text(encoding="utf-8")
+    assert 'class="m-sub-save">保存</button>' in mobile
+    assert 'document.getElementById("uidSave")' in mobile
+    css = (ROOT / "editor" / "css" / "mobile" / "20-home.css").read_text(encoding="utf-8")
+    assert ".m-sub-save" in css

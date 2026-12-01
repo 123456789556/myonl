@@ -1309,13 +1309,11 @@
     try {
       const payload = uidGetConfig();
       const resp = await postJSON("/api/ui-design", payload);
-      if (!resp.ok) { $("uidErr").textContent = resp.message || "保存失败"; return; }
+      if (!resp.ok) { const msg = resp.message || "保存失败"; $("uidErr").textContent = msg; toast(msg); return; }
       $("uidPathHint").textContent = "已保存：" + (resp.path || "") +
         (resp.settings_path ? "；界面开关 → " + resp.settings_path : "");
       toast("UI 设计已写入项目配置");
-    } catch (e) {
-      $("uidErr").textContent = "保存请求失败：" + e;
-    }
+    } catch (e) { $("uidErr").textContent = "保存请求失败：" + e; toast("保存请求失败"); }
   }
 
   function uidResetDefaults() {
