@@ -70,6 +70,15 @@
     // 1.5 设置 / 教程抽屉开着 → 先关抽屉。返回键逐层退：抽屉 → 作品列表 → 退出应用
     if (sheet) { sheet.remove(); sheet = null; return true; }
     if (tutSheet) { tutSheet.remove(); tutSheet = null; return true; }
+    // 1.6 外观分组二级页开着 → 先退分组；外观整页开着 → 先关整页，而不是一路退回工作台
+    if (document.querySelector(".m-subpage.on") && window.MYONLMobile) {
+      try { MYONLMobile.closeGroup(); return true; } catch (e) {}
+    }
+    var uidPage = document.querySelector(".center-page.uid-page.open");
+    if (uidPage) {
+      var uidBack = document.querySelector("#cpClose");
+      if (uidBack) { uidBack.click(); return true; }
+    }
     // 2. 正在编辑某个作品 → 回工作台，而不是把应用退掉
     try {
       if (sessionStorage.getItem(EDIT_KEY) === "1") {

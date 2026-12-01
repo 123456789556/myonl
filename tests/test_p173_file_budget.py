@@ -46,8 +46,8 @@ FILE_BUDGET: dict[str, int] = {
     "editor/editor_inspector.js": 498,  # P352：属性检查器 + 自动补全；只碰源码行与表单字段
     "editor/editor_editor_state.js": 195,  # P352：撤销栈 + 面包屑 + 行号
 
-    "editor/editor_pro.js": 2186,    # P331 +14：桌面整部作品检查/预览读根剧本，并在整部预览时不跟随章节光标行
-    "editor/editor_uidesign.js": 1460,  # P407 +192：电脑端外观效果优先 + 双端预览拉伸 + 窄列/横屏自适应 + 高度夹紧
+    "editor/editor_pro.js": 2201,    # P407d +15：占位 span 补回 + 存 modal 引用，修外观二次打开灰屏；P331 +14：桌面整部作品检查/预览读根剧本，并在整部预览时不跟随章节光标行
+    "editor/editor_uidesign.js": 1467,  # P407d +7：预览默认 260、拖拽按高度夹紧、先开页再等接口；P407 +192：电脑端外观效果优先 + 双端预览拉伸 + 窄列/横屏自适应 + 高度夹紧
     "editor/editor_uidesign_stage.js": 305,  # P403 预览加真实台词条、比例标签与快捷栏图例，275→305
     "editor/editor_uidesign_copy.js": 44,  # P400 读第一屏台词；P402 再读首屏 @bg
     "editor/gal_offline.js": 2212,   # P341 +10：素材备注写进 meta（info 带 note / setNote 只改写字符，不碰 dataUrl、不让试玩缓存失效）。P340 +29：同一份剧本/素材连续试玩复用上次成品；素材版本号区分「内容变了」和「只改备注」。P339 +9：整库/单作品备份带素材 meta，导入按 meta 还原；导出页记录上次整库备份时间。P338 +180：导入先认文件头再真解码（图片/音视频/字体分开判）、素材记录带 meta 并新增 MYONLAssets.info、/api/import 与 /api/assets/meta 补校验与摘要；P337 +23：lib-delta 增量合并，1960→1983；P330 +10：保存/新建/预览/APK/网页版构建改走 MYONLFiles（多剧本 rootText 展开 @include，导出前抓 include 错误）。P325 +50：视频导入抽一帧 240 边当预览封面（videoThumb），游玩仍用原片；列表不再解码整段视频。另加 MYONLIncludes 多文件 @include 递归展开（手机一次选多个 .gal 导入）。P307 +8：引用口径/缺口提示整块搬进新文件 editor/offline_refs.js（-100 余行），这里只剩接线：/api/thumb 认 folder、/api/home 改按引用计数、导出条挂缺口行；拆完仍多 8 行，已无可顺手删的等价行。P299 +5：成品报告与 APK 提示带上小游戏条数（buildPackHtml 多返回 minigames）；   # P298 手机端也补上小游戏注册表（mgNameOk/mgEntryProblem/mgOf/mgRows/mgSave/mgConfig + GET·POST /api/minigames + 打 APK 与导出网页两处 config 带上它，+79，1775→1854）；P288 手机适配层 /api/config 如实返回 browser 退化（storage_mode/writable/fallback_reason，+6，1769→1775）；P279 示范案例重做 5 幕 15 句 2 分支汇合、删 @music（随包无音频体，留着预览弹红条），1770→1769（-1）；P197d 两条写正文的路都拍快照并等快照提交（+18，1745→1763）；P184b 入库不缩、另存缩略图 +24；P188 +40 补 POST /api/import；P190 +3 /api/new 收 text 种子
@@ -76,7 +76,7 @@ FILE_BUDGET: dict[str, int] = {
     "editor/css/50-scene.css": 270,
     "editor/css/mobile/00-shell.css": 318,
     "editor/css/mobile/10-editor.css": 278,
-    "editor/css/mobile/20-home.css": 599,   # P407 +45：横屏一级页 2×5 卡片 + 预览左缘缩放 + 360 高压缩；P395 大预览/胶囊等前序改动保留
+    "editor/css/mobile/20-home.css": 611,   # P407d +12：预览 260/常驻握把/浮窗上移/高度上限；P407 +45：横屏一级页 2×5 卡片 + 预览左缘缩放 + 360 高压缩；P395 大预览/胶囊等前序改动保留
     "editor/css/mobile/30-export.css": 356,   # P396 +16：舞台默认回 16:9（去 36%/168 两处裁切）、竖屏幕名并一行、导出横屏三列；P384 +5 收到 102 底账
     "editor/css/mobile/40-scene.css": 378,
     "engine/editor.py": 1869,    # P406 +11：外观预览接首屏背景与真实台词（签名 + 路由透传 + 背景绘制）

@@ -65,6 +65,6 @@ def test_拖窄后其余区块跟着重排():
 def test_横屏一级页卡片与预览左缘缩放():
     assert 'id="mPreviewGrip"' in HTML
     assert "uidInitMobilePreviewGrip();" in UI
-    assert "var(--m-pv-w, 180px)" in MOBILE
-    assert "calc(100% - var(--m-pv-w, 180px) - 10px)" in MOBILE
+    assert "var(--m-pv-w, 260px)" in MOBILE
+    assert "calc(100% - var(--m-pv-w, 260px) - 10px)" in MOBILE
     assert "grid-template-columns: repeat(2, minmax(0, 1fr))" in MOBILE

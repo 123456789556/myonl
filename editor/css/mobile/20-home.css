@@ -143,14 +143,14 @@
    左边参数列、右边缩略手机，滚左边也不影响右边对照。 */
 @media (max-height: 520px) {
   .ui-design-body { flex-direction: column !important; }
-  /* 横屏编辑页撕不出两栏：缩略手机改成右上浮窗（88x190），点一下能放大 */
+  /* 横屏编辑页撕不出两栏：缩略手机改成右上浮窗，点一下能放大 */
   .ui-design-preview {
-    position: fixed !important; right: 8px; top: 92px;
+    position: fixed !important; right: 8px; top: calc(56px + env(safe-area-inset-top, 0px) + 6px) !important;
     width: 98px !important; margin: 0 !important; padding: 0 !important;
     background: transparent !important; z-index: 40;
   }
   .ui-design-preview.uid-preview-landscape { width: 180px !important; }
-  body.uid-canvas-landscape .m-grouplist { max-width: calc(100% - var(--m-pv-w, 180px) - 10px); }
+  body.uid-canvas-landscape .m-grouplist { max-width: calc(100% - var(--m-pv-w, 260px) - 10px); }
   .uid-preview-stage-tip { display: block !important; font-size: 10px; color: var(--subtext0); margin: 0 0 3px; text-align: left; }
   .uid-preview-stage { width: 100% !important; box-sizing: border-box; margin: 0 0 6px !important; padding: 4px; background: rgba(11,13,18,.72); }
   .uid-preview-stage canvas {
@@ -368,7 +368,7 @@
      列表最大宽度跟着预览宽度走，卡片自动变宽/变窄，不再出现第三列空位。 */
   .m-grouplist {
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px;
-    max-width: calc(100% - var(--m-pv-w, 180px) - 10px); margin: 0; align-content: start;
+    max-width: calc(100% - var(--m-pv-w, 260px) - 10px); margin: 0; align-content: start;
   }
   .m-group-row {
     display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto;
@@ -382,16 +382,26 @@
     text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .m-gr-arrow { flex: 0 0 auto; color: var(--overlay0); font-size: 14px; line-height: 1; }
-  /* 右侧预览：默认 180，拖左缘 140–290；只在一级页出现，进二级页就收起 */
-  body.uid-canvas-landscape .center-page .ui-design-preview { width: var(--m-pv-w, 180px) !important; }
+  /* 右侧预览：默认 260，拖左缘 180–330；只在一级页出现，进二级页就收起。
+     P407d：默认从 180 提到 260，预览里的台词/选项不再挤成三行。 */
+  body.uid-canvas-landscape .center-page .ui-design-preview { width: var(--m-pv-w, 260px) !important; }
   .m-preview-grip {
-    position: absolute; left: -10px; top: 0; bottom: 0; z-index: 5; width: 20px;
+    position: absolute; left: -12px; top: 0; bottom: 0; z-index: 5; width: 24px;
     display: block; cursor: ew-resize; touch-action: none; -webkit-tap-highlight-color: transparent;
   }
+  /* 常驻纸色握把：6×44 的小纸片 + 三道细刻线，不靠 hover 也能看见；
+     不再是一条几乎看不见的 2×34 灰线。 */
   .m-preview-grip::after {
-    content: ""; position: absolute; left: 9px; top: 50%; width: 2px; height: 34px; margin-top: -17px;
-    border-radius: 1px; background: var(--surface1); opacity: .55;
+    content: ""; position: absolute; left: 7px; top: 50%; width: 7px; height: 44px; margin-top: -22px;
+    border: 1px solid var(--surface1); border-radius: 4px;
+    background-color: var(--card-bg);
+    background-image: repeating-linear-gradient(180deg, transparent 0 9px, var(--surface1) 9px 10px);
+    opacity: .95;
   }
+  .m-preview-grip:active::after { background-color: var(--surface1); }
+  /* 预览拉宽也要留出底栏：260 宽时整块 218 高，330 宽会到 257；
+     700×360 状态下 330 会被状态栏切掉。按可视高反算上限，最宽 330。 */
+  .ui-design-preview { max-width: min(330px, calc((100dvh - 206px) * 16 / 9)) !important; }
   .m-subbody .ui-design-preview .m-preview-grip { display: none; }
   @media (min-width:800px) {
     .m-subpage .m-subhead { width: auto; }
@@ -596,4 +606,6 @@
 @media (max-height: 370px) and (min-width: 640px) {
   html.m-shell .m-group-row { height: 40px !important; min-height: 40px !important; }
   .m-grouplist { gap: 3px 8px; }
+  /* 640×360 五排卡刚好顶到状态栏，再收 4px 上垫，底边留出一条缝 */
+  html.m-shell .center-page.uid-page .cp-body { padding-top: 8px !important; }
 }

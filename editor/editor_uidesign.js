@@ -547,6 +547,10 @@
     $("uidPathHint").textContent = "";
     const hint = $("uidPreviewHint");
     if (hint) { hint.style.display = ""; hint.textContent = "加载中…"; }
+    // P407d：先把整页开出来再读接口。旧逻辑等 fetch 完才 display:flex，
+    // 接口慢的时候编辑器没有任何反应，看起来就是灰屏/假死。
+    const modal = $("uiDesignModal");
+    if (modal) modal.style.display = "flex";
     if (window.UIDCopy && UIDCopy.load) { try { await UIDCopy.load(); } catch (e) {} }
     try {
       const resp = await fetch("/api/ui-design");
@@ -559,7 +563,7 @@
       document.querySelectorAll(".ui-dl.row > span:first-child").forEach(function (s) {
         s.textContent = s.textContent.replace(/（[a-z0-9_.]+）/gi, "").replace(/（[a-z0-9_.]+，/gi, "（");
       });
-      $("uiDesignModal").style.display = "flex";
+      if (modal) modal.style.display = "flex";
       uidLoadImageNames();
       uidBuildDesktopOnce();
       // 打开时回到对话框分组，预览对话框场景
@@ -568,7 +572,7 @@
       uidPreview();
     } catch (e) {
       $("uidErr").textContent = "读取 UI 配置失败：" + e;
-      $("uiDesignModal").style.display = "flex";
+      if (modal) modal.style.display = "flex";
     }
   }
 
@@ -1164,7 +1168,10 @@
     });
     grip.addEventListener("pointermove", (e) => {
       if (!uidMpvFrom) return;
-      const w = Math.round(Math.min(290, Math.max(140, uidMpvFrom.w + uidMpvFrom.x - e.clientX)));
+      // 上限同时受视口高度约束：700×360 拉 330 宽，预览会顶到状态栏；
+      // 按 (高 - 206) * 16/9 反算，最宽 330，和 CSS 的 max-width 同一口径。
+      const maxW = Math.min(330, Math.round((window.innerHeight - 206) * 16 / 9));
+      const w = Math.round(Math.min(maxW, Math.max(180, uidMpvFrom.w + uidMpvFrom.x - e.clientX)));
       document.body.style.setProperty("--m-pv-w", w + "px");
     });
     const end = (e) => {

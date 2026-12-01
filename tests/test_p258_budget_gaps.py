@@ -30,7 +30,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # 记账日期：2026-11-22（P258）。数字 = 当天实测行数。
 HOT_FILES: dict[str, int] = {
     "web/myonl-player.js": 4721,          # P357 +1：选项事件按 available 过滤；全不可选时 forced 不暂停。P336 +141：标题页三出口（设置/读档/退出）+ 650ms 入场 + 阅读底色深/浅（对话、选项、幕/字幕渐变都换，不能只换字色）+ 顶安全区探针 + 全局短提示（没有存档/网页退不了必须看得见，原先 notice 只在存档面板 footer 里画）；全是播放器闭包内的成品壳，拆出去要跨闭包传 30 多个状态，本轮不拆，故净增。P335 行数不变：init 同一行带 save、done 传 save；P325 +37：@plug 改 JS 注册表（MYONLRegisterPlugin + toast/shake/flash 三条内置效果，未知插件只提示一次）；@minigame init 多带 args；不删原有逻辑，净增 37。P296 配色统一：+6 行只加一块 SYS 常量（底/面板/线/墨/次/暗/强调）并把外壳与卡面的散写色改成引用它，没有新逻辑；P295 小游戏层重做（+95，4428→4523）；P294 结果写回（+18，4410→4428）
-    "editor/mobile/editor_home.js": 1450, # P396 +3：启动时显式把 --sf-pad 设为 16:9，别再落到 CSS 的 36% 宽扁兜底。P395b 实测 1447。
+    "editor/mobile/editor_home.js": 1459, # P407d +9：安卓返回先退外观分组/再关整页，避免退回工作台；P396 +3：启动时显式把 --sf-pad 设为 16:9，别再落到 CSS 的 36% 宽扁兜底。P395b 实测 1447。
     "editor/mobile/editor_mobile.js": 963,  # P405 +127：对话框「横向/纵向偏移」两枚胶囊改成 128×128 二维方向盘（拖动映射到 offset_x/offset_y、侧栏直填、归中、方向键），旧滑杆行只在桌面保留、手机端隐藏；值域从控件 max 读取，居中时归中不可点。这是新增定位交互，不是搬行。P395b +2：只露中文短标签（button_width/icons 不再给用户看）、展开就地不跳行；净增 2，不是搬行。P395 +71：外观二级页参数收成 2 列胶囊，点开才出滑杆；展开项置顶、下拉也收 2 列胶囊。新交互，不是搬行。P394 +42：数字徽章 contenteditable
     "editor/mobile/editor_trash.js": 767,  # P406 +2：矮横屏菜单上下都塞不下时改贴卡片右侧，不再压住被点的卡。P341 +17：素材详情加备注，点「改备注」走 prompt 写回 meta；留空保存就是删备注。P338 +69：素材卡补一行「大小 · 尺寸/时长 · 加入时间」与点击详情（MYONLDialog.info），679→748。P309「⋯」菜单加一行「换封面」（+3，676→679）；P257 一天内 131→676
     "editor/mobile/editor_export.js": 1003,  # P330 +69：多剧本 .myonl/zip 导出导入带 files/active/root，目录与 zip 收集全部 .gal，导入后选中新作品，文案改成软件通用术语。P287 命名标记块 + 导入/复制接入共享后缀规则（myonlSafeName/myonlKey/myonlUniqueName，+16，652→668）
@@ -49,7 +49,7 @@ HOT_FILES: dict[str, int] = {
 
 # 区总量：允许区内互相搬行，区总不许涨。
 AREA_CAP: dict[str, int] = {
-    "editor/mobile": 6534,   # P406 +4：矮横屏浮层改贴卡片右侧（editor_trash）+ 顶栏三颗 44px、作品名改跟返回键走。P405 +127：对话框位置二维方向盘（拖动/直填/归中/键盘），新增定位交互。P396 +9：舞台默认 16:9 三项（home/export/ui-fix）+ 导出页作品名；P395b 实测 6394。
+    "editor/mobile": 6543,   # P407d +9：安卓返回逐层退（分组→外观页），home.js 新增 9 行；P406 +4：矮横屏浮层改贴卡片右侧（editor_trash）+ 顶栏三颗 44px、作品名改跟返回键走。P405 +127：对话框位置二维方向盘（拖动/直填/归中/键盘），新增定位交互。P396 +9：舞台默认 16:9 三项（home/export/ui-fix）+ 导出页作品名；P395b 实测 6394。
     "web": 5740,   # P358 +22：core 拆出 expr（-177）但新文件 +199，净增 22 行只为把求值器从 664 行 VM 里分开。P357 +209：core +208 是 expr 求值器，player +1 是选项 available/forced 过滤；这是补双内核语义缺口的新能力，不是搬行。P336 +141：player 标题壳、浅色阅读全套、全局短提示。P335 +10：core 小游戏内存档（按名字存、done 收 save、存档/读档/重开都带上）；player 行数不变。P300/P301 +30：player 8（小游戏 init 一帧）+ core 21（minigameInitVars 白名单与挂到 vm）+ 1；前 P296 +6 全部是 player 那块 SYS 常量（配色统一，无新功能）；P295 player +95 / core +4；P294 core +51 / player +18；P291 +8
 }
 

@@ -1970,21 +1970,30 @@
   }
 
   function remember(maskId) {
-    if (HOSTS[maskId]) return HOSTS[maskId];
+    if (HOSTS[maskId]) {
+      var old = HOSTS[maskId];
+      // P407d：占位 span 在第一次 closePage 时被 modal 换掉，DOM 上已经没了；
+      // 不补回来的话，下一次 openPage 在 mask 里找不到 modal，页不打开、遮罩却亮着，
+      // 表现就是「外观第二次打开变灰、点哪都没反应」。每次拿的时候补一次占位。
+      if (old.ph && !old.ph.parentNode) old.mask.appendChild(old.ph);
+      return old;
+    }
     var mask = $(maskId);
     if (!mask) return null;
     var ph = document.createElement("span");
     ph.className = "cp-ph";
     mask.appendChild(ph);
-    HOSTS[maskId] = { mask: mask, ph: ph };
+    HOSTS[maskId] = { mask: mask, ph: ph, modal: mask.querySelector(".modal") };
     return HOSTS[maskId];
   }
 
   function openPage(maskId, title) {
     var h = remember(maskId);
     if (!h) return;
-    var modal = h.mask.querySelector(".modal");
+    // modal 可能已经搬到 cpBody（第一次打开过），mask 里只剩占位，不能只按 mask 查
+    var modal = h.modal || h.mask.querySelector(".modal");
     if (!modal) return;
+    h.modal = modal;
     // P293：中间栏不够宽就别搬进去。1024×768 那栏 281 宽 → 设置页被压成 237×2937 的竖条；
     // 1280×800 是 437 宽 769 高塞进 634 高的容器，「保存/取消」掉到折线以下。整窗 <1360 时编辑区不足 560，
     // 就留在遮罩里居中（宽 min(860px, 100vw-80px)，高照 max-height 内滚）。
@@ -2002,8 +2011,14 @@
   function closePage() {
     if (!current) return;
     var h = HOSTS[current.maskId];
+    // 二级分组还开着就关整页：预览/参数面板被搬进 .m-subbody，必须先搬回原处，
+    // 否则下次打开外观页，预览不在、面板空白，像灰屏。
+    if (window.MYONLMobile && document.querySelector(".m-subpage.on")) {
+      try { MYONLMobile.closeGroup(); } catch (e) { /* 分组还没建好 */ }
+    }
     if (h && h.ph && h.ph.parentNode) h.ph.parentNode.replaceChild(current.modal, h.ph);
-    if (h) h.mask.style.display = "none";
+    else if (h) h.mask.appendChild(current.modal);
+    if (h) { h.modal = current.modal; h.mask.style.display = "none"; }
     page.classList.remove("open");
     page.classList.remove("uid-page");
     page.classList.remove("split");
