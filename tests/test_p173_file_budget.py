@@ -74,7 +74,7 @@ FILE_BUDGET: dict[str, int] = {
     "editor/css/50-scene.css": 270,
     "editor/css/mobile/00-shell.css": 318,
     "editor/css/mobile/10-editor.css": 278,
-    "editor/css/mobile/20-home.css": 427,   # P391 +6：横屏外观页给右侧预览留位，700 不再压住第二列箭头；800+ 换 3 列，行宽 399→214。P392 +2：列表与预览的 58px 空带收到 26px，800+ 改自动列数。P393/P394 +6：页头 45、副页底留状态栏、横屏副页预览回 120 宽行内、数字可编辑
+    "editor/css/mobile/20-home.css": 489,   # P395 +62：外观二级页改「大预览 + 2 列胶囊」，胶囊展开/下拉胶囊/状态栏让位/360 高再收一档
     "editor/css/mobile/30-export.css": 340,   # P384 +5：横屏场景页让出 22 高状态栏（10px 被压住），收到 102 底账
     "editor/css/mobile/40-scene.css": 378,
     "engine/editor.py": 1858,    # P351：预览/检查/补全与工程生命周期按路由拆到 editor_preview_api.py / project_api.py，2282→1858；P349：素材 API 切到 editor_asset_api.py、发行出口切到 editor_release_api.py，3148→2282；P330 +1：/files_store.js 路由。P324 小游戏「测试这一条」：/minigame/ 前缀路由 + _serve_minigame_file（+1，3143→3144）；P298 GET/POST /api/minigames 两条路由 + _get_minigames/_set_minigames（只碰 minigames 键，+30，3097→3127）；P288 _probe_dir_writable 运行时真写探测 + /api/config 增 storage_mode/writable/fallback_reason（+30，3067→3097）；P290 把复制/改名/选目录三个处理体抬到 engine/project_api.py（3078 实测，cap 未涨）；P285 加 /editor_scene_stage.js 路由与 _serve_scene_stage_js（+4，3063→3067）；P199a 加 /editor_lint.js /editor_find.js /i18n.js 三条路由与 serve 方法（+15，3043→3058）

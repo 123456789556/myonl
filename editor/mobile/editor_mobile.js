@@ -112,6 +112,7 @@
     body.appendChild(panel);
     panel.style.display = "block";
     makeValuesEditable(body);
+    makeRowsCollapsible(body);
     // 搬完再切分组：引擎的定位/预览都按容器尺寸算，搬动之后算才准
     tabBtn.click();
     sub.classList.add("on");
@@ -156,6 +157,76 @@
         range.dispatchEvent(new Event("input", {bubbles: true}));
         val.textContent = String(n);
       });
+    });
+  }
+
+  function makeRowsCollapsible(body) {
+    var grid = body.querySelector(".m-cap-grid");
+    Array.prototype.forEach.call(body.querySelectorAll(".ui-dl.row"), function (row) {
+      if (row.dataset.cap === "1") return;
+      var range = row.querySelector("input[type=range]");
+      if (!range) {
+        if (row.querySelector("select")) {
+          row.classList.add("m-sel");
+          var selLabel = row.querySelector("span:first-child");
+          if (selLabel) {
+            var selFull = String(selLabel.textContent || "").trim();
+            selLabel.textContent = selFull.replace(/[（(].*$/, "").trim() || selFull;
+            selLabel.dataset.full = selFull;
+          }
+          var selGrid = body.querySelector(".m-sel-grid");
+          if (!selGrid) {
+            selGrid = document.createElement("div");
+            selGrid.className = "m-sel-grid";
+            row.parentNode.insertBefore(selGrid, row);
+          }
+          selGrid.appendChild(row);
+        }
+        return;
+      }
+      if (!grid) {
+        grid = document.createElement("div");
+        grid.className = "m-cap-grid";
+        row.parentNode.insertBefore(grid, row);
+      }
+      row.dataset.cap = "1";
+      row.classList.add("m-cap");
+      row.setAttribute("role", "button");
+      row.setAttribute("aria-expanded", "false");
+      var labelEl = row.querySelector("span:first-child");
+      if (labelEl) {
+        var full = String(labelEl.textContent || "").trim();
+        var short = full.replace(/[（(].*$/, "").trim() || full;
+        labelEl.dataset.full = full;
+        labelEl.dataset.short = short;
+        labelEl.textContent = short;
+      }
+      var mark = document.createElement("span");
+      mark.className = "m-cap-mark";
+      mark.textContent = "▾";
+      row.appendChild(mark);
+      var valEl = row.querySelector(".uid-val");
+      if (valEl) valEl.setAttribute("contenteditable", "false");
+      row.addEventListener("click", function (ev) {
+        if (ev.target.closest("input, select, button")) return;
+        if (valEl && ev.target.closest(".uid-val") && row.classList.contains("m-open")) return;
+        var wasOpen = row.classList.contains("m-open");
+        Array.prototype.forEach.call(body.querySelectorAll(".m-cap.m-open"), function (other) {
+          other.classList.remove("m-open");
+          other.setAttribute("aria-expanded", "false");
+          var lab = other.querySelector("span:first-child");
+          if (lab && lab.dataset.short) lab.textContent = lab.dataset.short;
+          var ov = other.querySelector(".uid-val");
+          if (ov) ov.setAttribute("contenteditable", "false");
+        });
+        if (!wasOpen) {
+          row.classList.add("m-open");
+          row.setAttribute("aria-expanded", "true");
+          if (labelEl && labelEl.dataset.full) labelEl.textContent = labelEl.dataset.full;
+          if (valEl) valEl.setAttribute("contenteditable", "true");
+        }
+      });
+      grid.appendChild(row);
     });
   }
 
