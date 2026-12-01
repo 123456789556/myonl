@@ -166,14 +166,16 @@
       if (row.dataset.cap === "1") return;
       var range = row.querySelector("input[type=range]");
       if (!range) {
+        var plainLabel = row.querySelector("span:first-child");
+        if (plainLabel) {
+          var plainFull = String(plainLabel.textContent || "").trim();
+          var plainShort = plainFull.replace(/[（(].*$/, "").trim() || plainFull;
+          plainLabel.textContent = plainShort;
+          plainLabel.dataset.full = plainFull;
+          plainLabel.dataset.short = plainShort;
+        }
         if (row.querySelector("select")) {
           row.classList.add("m-sel");
-          var selLabel = row.querySelector("span:first-child");
-          if (selLabel) {
-            var selFull = String(selLabel.textContent || "").trim();
-            selLabel.textContent = selFull.replace(/[（(].*$/, "").trim() || selFull;
-            selLabel.dataset.full = selFull;
-          }
           var selGrid = body.querySelector(".m-sel-grid");
           if (!selGrid) {
             selGrid = document.createElement("div");
@@ -222,7 +224,7 @@
         if (!wasOpen) {
           row.classList.add("m-open");
           row.setAttribute("aria-expanded", "true");
-          if (labelEl && labelEl.dataset.full) labelEl.textContent = labelEl.dataset.full;
+          if (labelEl && labelEl.dataset.short) labelEl.textContent = labelEl.dataset.short;
           if (valEl) valEl.setAttribute("contenteditable", "true");
         }
       });

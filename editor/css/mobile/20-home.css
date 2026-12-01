@@ -361,13 +361,20 @@
   @media (min-width:800px) {
     .m-grouplist { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); column-gap: 12px; max-width: calc(100% - 118px); }
     .m-gr-val { max-width: 56%; }
+    /* 800+ 左侧 108px 空带放得下「‹ 快捷栏」；700 只有箭头，标题会压到预览 */
+    .m-subpage .m-subhead { width: auto; }
+    .m-subpage .m-subhead .m-subtitle {
+      display: block !important; position: absolute; left: 52px; top: 13px; white-space: nowrap;
+    }
   }
   .center-page .cp-head, .center-page .modal-hint { max-width: 100%; }
-  /* 横屏二级页：大预览在左，胶囊参数在右。原来 470 表单对 120 预览，左大右小，像两张不相干的图 */
+  /* 横屏二级页：大预览在左，胶囊参数在右。P395b：页头不再占 45 高，改成左上浮一个 44 返回钮，
+     预览从 142×308 放到 171×370，仍整只留在 390 屏内。 */
   .m-subbody { display: flex; gap: 24px; align-items: flex-start; justify-content: center; padding: 10px 14px calc(14px + env(safe-area-inset-bottom)); }
   .m-subbody .uid-panel { order: 2; flex: 0 1 360px; max-width: 360px !important; }
-  .m-subbody .ui-design-preview { order: 1; position: static !important; flex: 0 0 150px; min-width: 150px; width: 150px !important; max-height: none; zoom: 1; }
-  .m-subbody .uid-preview-stage canvas { width: 142px !important; height: 308px !important; }
+  .m-subbody .ui-design-preview { order: 1; position: static !important; flex: 0 0 171px; min-width: 171px; width: 171px !important; max-height: none; zoom: 1; }
+  .m-subbody .uid-preview-stage { padding: 0 !important; margin: 0 !important; background: transparent !important; border: 0 !important; }
+  .m-subbody .uid-preview-stage canvas { width: 171px !important; height: 370px !important; }
   /* 导航回到底部后，原来给左侧竖条让位的三处补偿（statusbar 60px / menubar 68px）全部取消：
      它们叠在一起正是横屏顶栏按钮被挤到左边缘、正文像被压住的原因。 */
   /* 390 高的横屏里，420px 宽的引导卡盖掉正文中段：收窄贴右下，正文左侧基本露出 */
@@ -378,6 +385,15 @@
     max-height: 66dvh !important; overflow: auto;
   }
   .m-subhead { height: 45px; } /* P393：42 比 44 的返回钮还矮 1.5px，钮顶被切；抬到 45 让 44 完整落进来 */
+  /* P395b：横屏副页把页头整条从版面上拿掉，只留左上 44 返回钮浮着。
+     45 高省下来给预览，171×370 才放得下；标题在分组列表里已经写过，不再重复占一行。 */
+  .m-subpage .m-subhead {
+    position: absolute; left: env(safe-area-inset-left, 0px); top: env(safe-area-inset-top, 0px);
+    width: 44px; height: 44px;
+    padding: 0; z-index: 6; background: none !important; border: 0 !important;
+  }
+  .m-subpage .m-subhead .m-subtitle { display: none; }
+  .m-subpage .m-subhead .m-back { width: 44px; height: 44px; }
   .m-sheet img { max-height: 34dvh; }
 }
 
@@ -414,8 +430,8 @@
     outline: 1px solid var(--sky); outline-offset: 1px;
     border-radius: 999px; background: rgba(14, 99, 156, .24);
   }
-  /* P395：竖屏预览从 93×166 提到 180×320，配置项收成胶囊后腾得出来 */
-  .m-subbody .uid-preview-stage canvas { width: 180px !important; height: 320px !important; }
+  /* P395b：竖屏预览从 180×320 再放到 200×432，接近半屏，参数胶囊仍能一屏看到大半 */
+  .m-subbody .uid-preview-stage canvas { width: 200px !important; height: 432px !important; }
   .m-subbody .ui-dl.row > input[type=range] { grid-column: 1 / -1; width: 100%; margin: 8px 0 0; }
 
   /* P395：参数不再一上来铺整条滑杆——收成一枚胶囊，点开才出现滑杆和数字。
@@ -434,7 +450,7 @@
     min-width: 40px; padding: 0 6px; font-size: 12px; line-height: 26px;
   }
   .m-subbody .ui-dl.row.m-cap.m-open {
-    grid-column: 1 / -1; order: -1;
+    grid-column: 1 / -1;
     border-radius: 14px; background: rgba(128, 128, 128, .16);
   }
   .m-subbody .ui-dl.row.m-cap.m-open > span:first-child { white-space: normal; overflow: visible; }
@@ -467,14 +483,14 @@
   }
   .m-subbody .ui-dl.row.m-cap.m-open .m-cap-mark { transform: rotate(180deg); }
 
-  /* 横屏最终尺寸压过上面的竖屏 180×320：142×308，塞进 390 高还不碰底 */
+  /* 横屏最终尺寸压过上面的竖屏 200×432：171×370，390 高去掉 10+10 呼吸刚好放下 */
   @media (max-height: 520px) {
-    .m-subbody .ui-design-preview .uid-preview-stage canvas { width: 142px !important; height: 308px !important; }
+    .m-subbody .ui-design-preview .uid-preview-stage canvas { width: 171px !important; height: 370px !important; }
   }
-  /* 360 高的小横屏：再收一档，预览仍然整只进屏 */
+  /* 360 高的小横屏：156×336，仍整只进屏 */
   @media (max-height: 380px) {
-    .m-subbody .ui-design-preview { flex-basis: 136px; min-width: 136px; width: 136px !important; }
-    .m-subbody .ui-design-preview .uid-preview-stage canvas { width: 128px !important; height: 278px !important; }
+    .m-subbody .ui-design-preview { flex-basis: 156px; min-width: 156px; width: 156px !important; }
+    .m-subbody .ui-design-preview .uid-preview-stage canvas { width: 156px !important; height: 336px !important; }
   }
 
   /* 分组列表：一行一张软卡，按下有渐变，手指知道点到了 */

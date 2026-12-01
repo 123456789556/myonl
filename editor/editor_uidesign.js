@@ -462,7 +462,7 @@
       quick.insertAdjacentHTML("beforeend",
         '<div class="ui-dl row"><span>按钮图标（icons）</span>' +
         '<input id="uidQbIcons" type="text" ' +
-        'placeholder="SAVE=ui_save;LOAD=ui_load（图片名，留空=文字）"></div>');
+        'placeholder="存档=图片名；读档=图片名（留空用文字）"></div>');
     }
     const global = $("uidPanelGlobal");
     if (global) {
