@@ -113,6 +113,11 @@
   border-radius: 8px; background: #0b0d12;
   box-shadow: none;
 }
+.uid-preview-caption { max-width: 360px; margin: 8px auto 0; font-size: 12px; line-height: 1.5; color: var(--text); text-align: left; }
+.uid-preview-caption b { color: var(--blue-ink); font-weight: 600; margin-right: 6px; }
+.uid-preview-caption .opts { margin-top: 2px; font-size: 11px; color: var(--subtext0); }
+.uid-preview-stage.big .uid-preview-caption { color: #e6e9f0; }
+.uid-preview-stage.big .uid-preview-caption .opts { color: #aeb6c8; }
 :root[data-theme="light"] .uid-preview-stage { background: var(--deep-bg); border-color: var(--surface0); }
 /* P71b：手机档让「整屏参照预览」吸在顶部 ——
    原来这块在窄屏是 display:none，作者调参数根本没有参照物；
@@ -144,7 +149,7 @@
   }
   .ui-design-preview.uid-preview-landscape { width: 180px !important; }
   body.uid-canvas-landscape .m-grouplist { max-width: calc(100% - 190px); }
-  .uid-preview-stage-tip { display: none !important; }
+  .uid-preview-stage-tip { display: block !important; font-size: 10px; color: var(--subtext0); margin: 0 0 3px; text-align: left; }
   .uid-preview-stage { width: 100% !important; box-sizing: border-box; margin: 0 0 6px !important; padding: 4px; background: rgba(11,13,18,.72); }
   .uid-preview-stage canvas {
     width: 88px !important; height: 190px !important; max-width: none !important;
@@ -155,7 +160,7 @@
 .uid-preview-stage.big {
   position: fixed; inset: 0; z-index: 2000; cursor: zoom-out;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 10px; background: rgba(8, 10, 14, .94); padding: 16px;
+  gap: 10px; background: #080a0e !important; border-color: transparent !important; padding: 16px;
 }
 .uid-preview-stage.big .uid-preview-stage-tip {
   display: block !important; color: #e6e9f0 !important; font-size: 12px !important;

@@ -88,3 +88,12 @@ def test_preview_background_follows_the_scripts_first_bg() -> None:
     assert r"/^@bg\s+(\S+)/" in copy
     assert "bg: bg" in copy
     assert "list.indexOf(want)" in stage
+
+
+def test_preview_has_a_readable_caption_and_ratio_tag() -> None:
+    stage = (ROOT / "editor" / "editor_uidesign_stage.js").read_text(encoding="utf-8")
+    css = (ROOT / "editor" / "css" / "mobile" / "20-home.css").read_text(encoding="utf-8")
+    assert "uidPreviewCaption" in stage
+    assert '"选项：" + opts.join' in stage
+    assert '" · 16:9"' in stage
+    assert ".uid-preview-caption" in css

@@ -40,7 +40,8 @@
       S.wrap.classList.toggle("uid-stage-landscape", vw > vh);
       S.wrap.classList.toggle("uid-stage-portrait", vh >= vw);
       const tip = S.wrap.querySelector(".uid-preview-stage-tip");
-      if (tip) tip.textContent = "画面预览 " + vw + "×" + vh;
+      if (tip) tip.textContent = "画面预览 " + vw + "×" + vh +
+        (vw * 9 === vh * 16 ? " · 16:9" : vh * 9 === vw * 16 ? " · 9:16" : "");
     }
     if (S.host) S.host.classList.toggle("uid-preview-landscape", vw > vh);
     document.body.classList.toggle("uid-canvas-landscape", vw > vh);
@@ -207,6 +208,16 @@
     }
   }
 
+  function caption() {
+    const el = $("uidPreviewCaption");
+    if (!el || !window.UIDCopy) return;
+    const c = UIDCopy.get(), op = el.querySelector(".opts"), opts = c.opts || [];
+    el.querySelector("b").textContent = c.speaker || "旁白";
+    el.querySelector("span").textContent = c.text || "";
+    op.textContent = opts.length ? "选项：" + opts.join(" / ") : "";
+    op.style.display = opts.length ? "" : "none";
+  }
+
   function aim() {
     S.to = geom();
     if (!S.cur) { S.cur = Object.assign({}, S.to); draw(); return; }
@@ -247,7 +258,9 @@
     if (!host || S.cv) return;
     host.insertAdjacentHTML("beforeend",
       '<div class="uid-preview-stage"><div class="uid-preview-stage-tip">画面预览</div>' +
-      '<canvas id="uidStageCanvas"></canvas></div>');
+      '<canvas id="uidStageCanvas"></canvas>' +
+      '<div class="uid-preview-caption" id="uidPreviewCaption"><div class="uid-cap-main">' +
+      '<b></b><span></span></div><div class="opts"></div></div></div>');
     S.cv = $("uidStageCanvas");
     if (!S.cv) return;
     S.wrap = S.cv.parentElement;
@@ -267,7 +280,8 @@
     const cvSel = $("uidCanvas");
     if (cvSel) cvSel.addEventListener("change", function () { fit(); S.cur = null; aim(); });
     fit();
-    if (window.UIDCopy) UIDCopy.load().then(function () { loadBg(); draw(); }); else loadBg();
+    caption();
+    if (window.UIDCopy) UIDCopy.load().then(function () { loadBg(); draw(); caption(); }); else loadBg();
     aim();
   }
 
