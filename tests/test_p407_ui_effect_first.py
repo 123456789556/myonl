@@ -52,9 +52,12 @@ def test_预览右缘可以拖拽拉伸():
 
 
 def test_拖窄后其余区块跟着重排():
-    assert 'classList.toggle("uid-col-s"' in UI
+    assert "w > 0 && w < 672" in UI
+    assert "(window.innerHeight - 320) * 16 / 9" in UI
     assert "uid-col-s .ui-design-tabs" in PANELS
+    assert "grid-template-columns: repeat(5, minmax(0, 1fr));" in PANELS
     assert "uid-col-s .uid-fx-list" in PANELS
+    assert ".uid-fx:last-child:nth-child(odd)" in PANELS
     assert "uid-col-s #uidPanelTheme" in PANELS
     assert "uid-col-s .uid-adv-body" in PANELS
 

@@ -110,8 +110,10 @@ html:not(.m-shell) .center-page.uid-page .uid-resizer {
 }
 @media (hover:hover) and (pointer:fine){html:not(.m-shell) .center-page.uid-page .uid-resizer:hover { color: var(--blue-ink); }}
 body.uid-resizing, body.uid-resizing * { cursor: ew-resize !important; user-select: none !important; }
-html:not(.m-shell) .center-page.uid-page .modal.uid-col-s .ui-design-tabs { flex-wrap: wrap; overflow: visible; row-gap: 0; }
+html:not(.m-shell) .center-page.uid-page .modal.uid-col-s .ui-design-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); column-gap: 2px; row-gap: 2px; overflow: visible; }
+html:not(.m-shell) .center-page.uid-page .modal.uid-col-s .uid-tab { width: 100%; min-width: 0; padding: 0 4px; }
 html:not(.m-shell) .center-page.uid-page .modal.uid-col-s .uid-fx-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html:not(.m-shell) .center-page.uid-page .modal.uid-col-s .uid-fx-list .uid-fx:last-child:nth-child(odd) { grid-column: 1 / -1; }
 html:not(.m-shell) .center-page.uid-page .modal.uid-col-s #uidPanelTheme { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 html:not(.m-shell) .center-page.uid-page .modal.uid-col-s .uid-adv-body { grid-template-columns: 1fr; }
 html:not(.m-shell) .center-page.uid-page .uid-preview-stage { display: none; }

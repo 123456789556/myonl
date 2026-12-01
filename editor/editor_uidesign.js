@@ -1106,7 +1106,7 @@
     const grip = $("uidResizer");
     const syncCol = () => {
       const w = wrap.getBoundingClientRect().width;
-      modal.classList.toggle("uid-col-s", w > 0 && w < 620);
+      modal.classList.toggle("uid-col-s", w > 0 && w < 672);
     };
     grip.addEventListener("pointerdown", (e) => {
       uidResizeFrom = { x: e.clientX, w: wrap.getBoundingClientRect().width };
@@ -1117,8 +1117,9 @@
     });
     grip.addEventListener("pointermove", (e) => {
       if (!uidResizeFrom) return;
-      const fit = Math.min(window.innerWidth - 56, 1180);
-      const w = Math.round(Math.min(fit, Math.max(520, uidResizeFrom.w + e.clientX - uidResizeFrom.x)));
+      const maxW = Math.min(window.innerWidth - 56, 1180, (window.innerHeight - 320) * 16 / 9);
+      const minW = Math.min(520, maxW);
+      const w = Math.round(Math.min(maxW, Math.max(minW, uidResizeFrom.w + e.clientX - uidResizeFrom.x)));
       modal.style.setProperty("--uid-w", w + "px");
       uidApplyZoom();
       syncCol();
