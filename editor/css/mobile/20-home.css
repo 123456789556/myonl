@@ -353,6 +353,12 @@
   .center-page .modal-wide, .center-page .modal { width: 100% !important; max-width: 100% !important; box-sizing: border-box; }
   .m-grouplist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; }
   .m-gr-val { max-width: 46%; }
+  /* P391：给右侧 98 宽预览留 112px，否则 700 横屏第二列箭头被预览压住；800+ 再换 3 列，行宽 399→214 */
+  .m-grouplist { max-width: calc(100% - 112px); }
+  @media (min-width:800px) {
+    .m-grouplist { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 12px; max-width: calc(100% - 150px); }
+    .m-gr-val { max-width: 56%; }
+  }
   .center-page .cp-head, .center-page .modal-hint { max-width: 100%; }
   /* 横屏二级页：滑杆在左（限宽，手指够得到），预览在右。846 宽拉一条 10px 精度的滑杆是折磨 */
   .m-subbody { display: flex; gap: 44px; align-items: flex-start; justify-content: center; padding: 10px 14px 20px; }
