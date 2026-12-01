@@ -757,7 +757,7 @@
         // 从「导出」模式切回「外观」：把藏起来的参数区放回来，标题改回
         var toLook = function () {
           var cp = document.querySelector(".center-page.open"); if (cp) cp.scrollTop = 0;
-          if (cp && cp.classList.contains("mode-export")) { cp.classList.remove("mode-export"); var t = cp.querySelector(".cp-title"); if (t) t.textContent = "UI 设计区"; }
+          if (cp && cp.classList.contains("mode-export")) { cp.classList.remove("mode-export"); var t = cp.querySelector(".cp-title"); if (t) t.textContent = "界面外观"; }
         };
         [260, 760].forEach(function (d) { setTimeout(toLook, d); });
         return;

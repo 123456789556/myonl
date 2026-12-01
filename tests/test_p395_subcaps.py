@@ -44,7 +44,7 @@ def test_胶囊由脚本包成网格且关闭态不抢数字编辑():
     assert 'labelEl.textContent = labelEl.dataset.full' not in MOBILE_JS
     # 文本输入行（按钮图标）也剥掉 (icons) 这类内部键，不再整串露给用户
     assert 'plainLabel.textContent = plainShort' in MOBILE_JS
-    assert 'placeholder="存档=图片名；读档=图片名（留空用文字）"' in (
+    assert 'placeholder="可留空；键=图片名"' in (
         ROOT / "editor" / "editor_uidesign.js").read_text(encoding="utf-8")
     assert 'valEl.setAttribute("contenteditable", "false")' in MOBILE_JS
     assert 'valEl.setAttribute("contenteditable", "true")' in MOBILE_JS

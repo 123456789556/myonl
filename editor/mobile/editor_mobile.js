@@ -125,7 +125,7 @@
     Array.prototype.forEach.call(body.querySelectorAll("input[type=range]"), function (range) {
       var id = range.id;
       if (!id) return;
-      var val = document.getElementById(id + "Val");
+      var val = document.getElementById(id + "Val"), pct = range.dataset.display === "percent";
       if (!val || val.dataset.editable === "1") return;
       val.dataset.editable = "1";
       val.setAttribute("contenteditable", "true");
@@ -149,13 +149,13 @@
         var max = Number(range.max || 100);
         var step = Number(range.step || 1);
         var n = Number(String(val.textContent || "").replace(/[^\d.-]/g, ""));
-        if (!isFinite(n)) n = Number(range.value) || min;
+        if (!isFinite(n)) n = Number(range.value) || min; if (pct) n = n * 255 / 100;
         n = Math.max(min, Math.min(max, n));
         if (step > 0) n = min + Math.round((n - min) / step) * step;
         n = Math.max(min, Math.min(max, n));
         range.value = String(n);
         range.dispatchEvent(new Event("input", {bubbles: true}));
-        val.textContent = String(n);
+        val.textContent = pct ? Math.round(n * 100 / 255) + "%" : String(n);
       });
     });
   }

@@ -432,7 +432,7 @@
   }
   /* P395b：竖屏预览从 180×320 再放到 200×432，接近半屏，参数胶囊仍能一屏看到大半 */
   .m-subbody .uid-preview-stage canvas { width: 200px !important; height: 432px !important; }
-  .m-subbody .ui-dl.row > input[type=range] { grid-column: 1 / -1; width: 100%; margin: 8px 0 0; }
+  .m-subbody .ui-dl.row > input[type=range] { grid-column: 1 / -1; width: 100%; margin: 8px 0 0; accent-color: var(--blue, #0e639c); }
 
   /* P395：参数不再一上来铺整条滑杆——收成一枚胶囊，点开才出现滑杆和数字。
      一页十行从“十张卡”变成“十枚胶囊”，预览才有地方站大。 */

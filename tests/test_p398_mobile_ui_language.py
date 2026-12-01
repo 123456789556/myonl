@@ -1,0 +1,34 @@
+"""P398：外观二级页把工程参数名换成作者看得懂的话，alpha 用百分比。"""
+
+from pathlib import Path
+
+import pytest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+pytestmark = [pytest.mark.unit]
+INDEX = ROOT / "editor" / "index.html"
+UIDESIGN = ROOT / "editor" / "editor_uidesign.js"
+MOBILE = ROOT / "editor" / "mobile" / "editor_mobile.js"
+PRO = ROOT / "editor" / "editor_pro.js"
+
+
+def test_quickbar_labels_are_plain_chinese() -> None:
+    html = INDEX.read_text(encoding="utf-8")
+    for label in ("按钮宽度", "按钮高度", "按钮间距", "左右边距", "上下边距",
+                  "背景不透明度", "圆角大小", "放在哪", "靠哪边"):
+        assert label in html, label
+    for old in ("按键宽（", "按键高（", "横向边距（", "纵向边距（", "底透明度（"):
+        assert old not in html, old
+
+
+def test_alpha_is_shown_as_percent_but_stored_raw() -> None:
+    js = UIDESIGN.read_text(encoding="utf-8")
+    assert 'el.dataset.display = "percent"' in js
+    assert "/ 255 * 100" in js
+    mobile = MOBILE.read_text(encoding="utf-8")
+    assert "pct ? Math.round(n * 100 / 255)" in mobile
+
+
+def test_ui_page_title_is_not_dev_jargon() -> None:
+    assert 'intercept("uiDesignModal", "界面外观")' in PRO.read_text(encoding="utf-8")

@@ -93,13 +93,14 @@
   // P53：皮肤控件——九宫格四边合成 panel_slice 数组，贴图/纹理是字符串键
   const UID_SKIN_SLICE_IDS = ["uidSliceL", "uidSliceT", "uidSliceR", "uidSliceB"];
   const UID_SKIN_STR_IDS = {"uidPanelImage": "panel_image", "uidPanelTexture": "panel_texture"};
-  function uidNum(id) { const el = $(id); return el ? Number(el.value) || 0 : 0; }
+  function uidNum(id) { const el = $(id); return el ? Number(el.value) || 0 : 0; }  // alpha 给人看用百分比，内部仍存 0–255
+  function uidValText(id, v) { const el = $(id); return el && el.dataset.display === "percent" ? Math.round((Number(v) || 0) / 255 * 100) + "%" : String(v); }
   function uidSetRange(id, v) {
     const el = $(id);
     if (!el) return;
     el.value = String(v == null ? 0 : v);
     const valEl = $(id + "Val");
-    if (valEl) valEl.textContent = el.value;
+    if (valEl) valEl.textContent = uidValText(id, el.value);
   }
 
   function rgbToHex(v) {    const arr = Array.isArray(v) && v.length >= 3 ? v : [255, 255, 255];
@@ -454,7 +455,6 @@
   }
   uidStageInit();
 
-
   // 入口 HTML 行数目标：快捷栏图标 / 字体文件 / 界面开关三块控件由 JS 注入
   function uidBuildExtraPanels() {
     const quick = $("uidPanelQuick");
@@ -462,7 +462,7 @@
       quick.insertAdjacentHTML("beforeend",
         '<div class="ui-dl row"><span>按钮图标（icons）</span>' +
         '<input id="uidQbIcons" type="text" ' +
-        'placeholder="存档=图片名；读档=图片名（留空用文字）"></div>');
+        'placeholder="可留空；键=图片名"></div>');
     }
     const global = $("uidPanelGlobal");
     if (global) {
@@ -556,7 +556,7 @@
       if (isString || el.tagName === "SELECT") { el.value = String(v == null ? "" : v); return; }
       el.value = Number(v);
       const valEl = $(id + "Val");
-      if (valEl) valEl.textContent = v;
+      if (valEl) valEl.textContent = uidValText(id, Number(v));
     };
     for (const f of UID_FIELDS) {
       const sec = data[f.section] || {};
@@ -1381,9 +1381,10 @@
   for (const f of UID_FIELDS) {
     const el = $(f.id);
     if (!el) continue;
+    if (/alpha/i.test(f.key) && String(el.max) === "255") { el.dataset.display = "percent"; const valEl = $(f.id + "Val"); if (valEl) valEl.textContent = uidValText(f.id, el.value); }
     el.addEventListener("input", () => {
       const valEl = $(f.id + "Val");
-      if (valEl && !f.isBool) valEl.textContent = el.value;
+      if (valEl && !f.isBool) valEl.textContent = uidValText(f.id, el.value);
       uidSchedulePreview();
     });
     el.addEventListener("change", () => {
