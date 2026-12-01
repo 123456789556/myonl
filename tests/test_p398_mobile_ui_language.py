@@ -45,3 +45,20 @@ def test_mobile_subpage_has_visible_save_button() -> None:
     assert 'document.getElementById("uidSave")' in mobile
     css = (ROOT / "editor" / "css" / "mobile" / "20-home.css").read_text(encoding="utf-8")
     assert ".m-sub-save" in css
+
+
+def test_preview_follows_real_canvas_size_not_a_fake_portrait_phone() -> None:
+    stage = (ROOT / "editor" / "editor_uidesign_stage.js").read_text(encoding="utf-8")
+    assert "canvasSize()" in stage
+    assert "uidCanvas" in stage
+    assert "--uid-ar" in stage
+    assert "uid-stage-landscape" in stage
+    assert "STAGE = {W: 300, H: 649" not in UIDESIGN.read_text(encoding="utf-8")
+    css = (ROOT / "editor" / "css" / "mobile" / "20-home.css").read_text(encoding="utf-8")
+    assert "aspect-ratio: var(--uid-ar" in css
+
+
+def test_stage_script_loads_before_uidesign() -> None:
+    html = INDEX.read_text(encoding="utf-8")
+    stage = html.index('/editor_uidesign_stage.js')
+    assert stage < html.index('/editor_uidesign.js')

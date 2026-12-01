@@ -528,7 +528,7 @@ class _EditorHandler(AssetApiMixin, ReleaseApiMixin, PreviewApiMixin, AssetShare
         # 场景视图（可视化编辑）：独立模块，源码/场景互不覆盖
         ("GET", "/editor_scene.js"): "_serve_scene_js",
         ("GET", "/editor_scene_stage.js"): "_serve_scene_stage_js",
-        ("GET", "/editor_strip.js"): "_serve_js", ("GET", "/editor_perf.js"): "_serve_js", ("GET", "/editor_setup.js"): "_serve_js",  # 预算不允许涨行，转发合并一行
+        ("GET", "/editor_strip.js"): "_serve_js", ("GET", "/editor_perf.js"): "_serve_js", ("GET", "/editor_setup.js"): "_serve_js", ("GET", "/editor_uidesign_stage.js"): "_serve_js",  # 预算不允许涨行，转发合并一行
         ("GET", "/editor_scene_strip.js"): "_serve_js", ("GET", "/editor_scene_strip.css"): "_serve_editor_css", ("GET", "/sheet.css"): "_serve_editor_css", ("GET", "/sheet.js"): "_serve_js",  # P326 手机分镜预演条；P343 详情底部抽屉；P345 拖动关闭
         ("GET", "/mg_pack.js"): "_serve_js",  # P327 小游戏整目录内联
         ("GET", "/zip_store.js"): "_serve_js",  # P328 工程目录 .zip

@@ -56,7 +56,7 @@ def test_场景预览不再用死黑底色():
 
 
 def test_非剧本说明收紧():
-    assert "手机预览" in UI
+    assert "画面预览" in (ROOT / "editor" / "editor_uidesign_stage.js").read_text(encoding="utf-8")
     assert "手机上的样子（当前作品背景" not in UI
     assert "点素材插入剧本；删掉后引用会断链。" in TRASH
     assert "沿用上一场景背景" not in STAGE

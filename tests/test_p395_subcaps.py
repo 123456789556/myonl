@@ -51,16 +51,18 @@ def test_胶囊由脚本包成网格且关闭态不抢数字编辑():
 
 
 def test_竖屏横屏都给大预览且不越界():
-    assert ".m-subbody .uid-preview-stage canvas { width: 200px !important; height: 432px !important; }" in CSS
-    assert ".m-subbody .ui-design-preview .uid-preview-stage canvas { width: 171px !important; height: 370px !important; }" in CSS
+    assert ".m-subbody .uid-preview-stage.uid-stage-portrait canvas { width: 200px !important; height: auto !important; }" in CSS
+    assert ".m-subbody .ui-design-preview .uid-preview-stage.uid-stage-portrait canvas { width: 171px !important; height: auto !important; }" in CSS
+    assert ".uid-preview-stage.uid-stage-landscape canvas { width: 100% !important; height: auto !important; }" in CSS
     assert "flex: 0 0 171px; min-width: 171px; width: 171px !important;" in CSS
     assert "flex-basis: 156px; min-width: 156px; width: 156px !important;" in CSS
     assert "body.m-sub-open .statusbar { display: none !important; }" in CSS
-    # P395b：横屏页头不再占 45 高，只左上浮 44 返回钮，预览才放得进 390 屏
+    # P399：横屏页头保留 44 返回钮和标题，正文整体下移 44，预览不再压标题
     assert "position: absolute; left: env(safe-area-inset-left, 0px); top: env(safe-area-inset-top, 0px);" in CSS
     assert "left: env(safe-area-inset-left, 0px); top: env(safe-area-inset-top, 0px);" in CSS
-    assert "display: block !important; position: absolute; left: 52px; top: 13px;" in CSS
-    assert ".m-subpage .m-subhead .m-subtitle { display: none; }" in CSS
+    assert "display: block; position: absolute; left: 52px; top: 13px;" in CSS
+    assert ".m-subpage .m-subhead .m-subtitle { display: none; }" not in CSS
+    assert ".m-subbody { padding-top: 44px; }" in CSS
 
 
 def test_下拉选项也收成两条一行的胶囊():

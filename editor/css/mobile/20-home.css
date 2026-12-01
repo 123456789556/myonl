@@ -108,7 +108,8 @@
 }
 .uid-preview-stage-tip { font-size: 11px; color: var(--subtext0); margin-bottom: 8px; }
 .uid-preview-stage canvas {
-  display: block; width: 100%; max-width: 300px; margin: 0 auto;
+  display: block; width: 100%; max-width: 360px; margin: 0 auto;
+  height: auto; aspect-ratio: var(--uid-ar, 300 / 649);
   border-radius: 8px; background: #0b0d12;
   box-shadow: none;
 }
@@ -123,7 +124,9 @@
   }
   .ui-design-preview .preview-img-wrap,
   .ui-design-preview .uid-preview-head { display: none !important; }
-  .uid-preview-stage { width: 170px; padding: 0; margin: 0 auto 6px; background: transparent !important; border: 0 !important; }
+  .uid-preview-stage.uid-stage-portrait { width: 170px; padding: 0; margin: 0 auto 6px; background: transparent !important; border: 0 !important; }
+  .uid-preview-stage.uid-stage-landscape { width: 100% !important; }
+  .uid-preview-stage.uid-stage-landscape canvas { width: 100% !important; height: auto !important; max-width: 100% !important; }
   .uid-preview-stage-tip { font-size: 10px; margin-bottom: 4px; }
   .uid-preview-stage canvas {
     width: 150px !important; height: 267px !important; max-width: none !important;
@@ -139,6 +142,8 @@
     width: 98px !important; margin: 0 !important; padding: 0 !important;
     background: transparent !important; z-index: 40;
   }
+  .ui-design-preview.uid-preview-landscape { width: 180px !important; }
+  body.uid-canvas-landscape .m-grouplist { max-width: calc(100% - 190px); }
   .uid-preview-stage-tip { display: none !important; }
   .uid-preview-stage { width: 100% !important; box-sizing: border-box; margin: 0 0 6px !important; padding: 4px; background: rgba(11,13,18,.72); }
   .uid-preview-stage canvas {
@@ -157,7 +162,7 @@
   margin: 0 !important;
 }
 .uid-preview-stage.big canvas {
-  width: auto !important; height: 80vh !important; max-width: none !important;
+  width: auto !important; height: auto !important; max-width: 92vw; max-height: 80vh;
   box-shadow: none;
 }
 /* P74：设置里的「手机连接 / 插线推送 / AI 助手」三块（editor_link.js 建的 DOM） */
@@ -336,11 +341,9 @@
 }
 
 /* 横屏（844×390 这类）：导航仍贴底横排。
-   P196：原来这里把 tab 栏竖到左侧 60px，正文让 60px、menubar 再补 68px、statusbar 补 60px。
-   真机上那条竖条把三个 tab 拉成一列铺满整屏高（flex:1 + top:0/bottom:0），
-   用户原话「手机上只有这三个」；几层补偿叠起来，正文看着像被灰罩压住。
+   P196：tab 栏不再竖到左侧；几层补偿叠起来，正文像被灰罩压住。
    一屏一个主角、导航永远在底部，跟竖屏同一套，不另造一套结构。
-   横屏真正的收益（分组两列、二级页左右分栏）留在下面。 */
+   横屏真正的收益（分组多列、二级页左右分栏）留在下面。 */
 @media (max-height: 520px) and (min-width: 640px) {
   .m-tabbar {
     top: auto !important; bottom: 0 !important; left: 0 !important; right: 0 !important;
@@ -354,14 +357,11 @@
   .center-page .modal-wide, .center-page .modal { width: 100% !important; max-width: 100% !important; box-sizing: border-box; }
   .m-grouplist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; }
   .m-gr-val { max-width: 46%; }
-  /* P391：给右侧 98 宽预览留 112px，否则 700 横屏第二列箭头被预览压住；800+ 再换 3 列，行宽 399→214
-     P392：列表和预览之间原来还空着 58px，现在只留 26px；800+ 不再钉死 3 列，
-     按 200px 一格自动铺 —— 844 仍是 3 列（行宽 214→225），1024×500 自动 4 列（287→211）。 */
+  /* P392：列表给右侧预览让位；800+ 按 200px 自动铺 */
   .m-grouplist { max-width: calc(100% - 118px); }
   @media (min-width:800px) {
     .m-grouplist { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); column-gap: 12px; max-width: calc(100% - 118px); }
     .m-gr-val { max-width: 56%; }
-    /* 800+ 左侧 108px 空带放得下「‹ 快捷栏」；700 只有箭头，标题会压到预览 */
     .m-subpage .m-subhead { width: auto; }
     .m-subpage .m-subhead .m-subtitle {
       display: block !important; position: absolute; left: 52px; top: 13px; white-space: nowrap;
@@ -373,8 +373,10 @@
   .m-subbody { display: flex; gap: 24px; align-items: flex-start; justify-content: center; padding: 10px 14px calc(14px + env(safe-area-inset-bottom)); }
   .m-subbody .uid-panel { order: 2; flex: 0 1 360px; max-width: 360px !important; }
   .m-subbody .ui-design-preview { order: 1; position: static !important; flex: 0 0 171px; min-width: 171px; width: 171px !important; max-height: none; zoom: 1; }
-  .m-subbody .uid-preview-stage { padding: 0 !important; margin: 0 !important; background: transparent !important; border: 0 !important; }
-  .m-subbody .uid-preview-stage canvas { width: 171px !important; height: 370px !important; }
+  .m-subbody .ui-design-preview.uid-preview-landscape { flex: 0 1 min(360px, 38vw); min-width: 220px; width: min(360px, 38vw) !important; }
+  .m-subbody .uid-preview-stage { width: 100% !important; }
+  .m-subbody .uid-preview-stage.uid-stage-landscape canvas { width: 100% !important; height: auto !important; }
+  .m-subbody .uid-preview-stage.uid-stage-portrait canvas { width: 171px !important; height: auto !important; }
   /* 导航回到底部后，原来给左侧竖条让位的三处补偿（statusbar 60px / menubar 68px）全部取消：
      它们叠在一起正是横屏顶栏按钮被挤到左边缘、正文像被压住的原因。 */
   /* 390 高的横屏里，420px 宽的引导卡盖掉正文中段：收窄贴右下，正文左侧基本露出 */
@@ -385,15 +387,15 @@
     max-height: 66dvh !important; overflow: auto;
   }
   .m-subhead { height: 45px; } /* P393：42 比 44 的返回钮还矮 1.5px，钮顶被切；抬到 45 让 44 完整落进来 */
-  /* P395b：横屏副页把页头整条从版面上拿掉，只留左上 44 返回钮浮着。
-     45 高省下来给预览，171×370 才放得下；标题在分组列表里已经写过，不再重复占一行。 */
   .m-subpage .m-subhead {
     position: absolute; left: env(safe-area-inset-left, 0px); top: env(safe-area-inset-top, 0px);
     width: 44px; height: 44px;
     padding: 0; z-index: 6; background: none !important; border: 0 !important;
   }
-  .m-subpage .m-subhead .m-subtitle { display: none; }
+  .m-subpage .m-subhead .m-subtitle { display: block; position: absolute; left: 52px; top: 13px; white-space: nowrap; }
+  .m-subpage .m-subhead .m-sub-save { position: fixed; right: 12px; top: env(safe-area-inset-top, 0px); }
   .m-subpage .m-subhead .m-back { width: 44px; height: 44px; }
+  .m-subbody { padding-top: 44px; }
   .m-sheet img { max-height: 34dvh; }
 }
 
@@ -430,8 +432,8 @@
     outline: 1px solid var(--sky); outline-offset: 1px;
     border-radius: 999px; background: rgba(14, 99, 156, .24);
   }
-  /* P395b：竖屏预览从 180×320 再放到 200×432，接近半屏，参数胶囊仍能一屏看到大半 */
-  .m-subbody .uid-preview-stage canvas { width: 200px !important; height: 432px !important; }
+  .m-subbody .uid-preview-stage.uid-stage-landscape canvas { width: 100% !important; height: auto !important; }
+  .m-subbody .uid-preview-stage.uid-stage-portrait canvas { width: 200px !important; height: auto !important; }
   .m-subbody .ui-dl.row > input[type=range] { grid-column: 1 / -1; width: 100%; margin: 8px 0 0; accent-color: var(--blue, #0e639c); }
 
   /* P395：参数不再一上来铺整条滑杆——收成一枚胶囊，点开才出现滑杆和数字。
@@ -483,14 +485,12 @@
   }
   .m-subbody .ui-dl.row.m-cap.m-open .m-cap-mark { transform: rotate(180deg); }
 
-  /* 横屏最终尺寸压过上面的竖屏 200×432：171×370，390 高去掉 10+10 呼吸刚好放下 */
   @media (max-height: 520px) {
-    .m-subbody .ui-design-preview .uid-preview-stage canvas { width: 171px !important; height: 370px !important; }
+    .m-subbody .ui-design-preview .uid-preview-stage.uid-stage-portrait canvas { width: 171px !important; height: auto !important; }
   }
-  /* 360 高的小横屏：156×336，仍整只进屏 */
   @media (max-height: 380px) {
     .m-subbody .ui-design-preview { flex-basis: 156px; min-width: 156px; width: 156px !important; }
-    .m-subbody .ui-design-preview .uid-preview-stage canvas { width: 156px !important; height: 336px !important; }
+    .m-subbody .ui-design-preview .uid-preview-stage.uid-stage-portrait canvas { width: 156px !important; height: auto !important; }
   }
 
   /* 分组列表：一行一张软卡，按下有渐变，手指知道点到了 */

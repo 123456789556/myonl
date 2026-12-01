@@ -28,7 +28,8 @@ def test_二级页把状态栏让给大预览():
 def test_横屏二级页大预览在左胶囊在右():
     assert "flex: 0 0 171px; min-width: 171px; width: 171px !important;" in CSS
     assert "flex: 0 1 360px; max-width: 360px !important;" in CSS
-    assert "width: 171px !important; height: 370px !important;" in CSS
+    assert "width: 171px !important; height: auto !important;" in CSS
+    assert ".uid-preview-stage.uid-stage-landscape canvas { width: 100% !important; height: auto !important; }" in CSS
     assert ".m-subpage .m-subhead .m-back { width: 44px; height: 44px; }" in CSS
 
 
