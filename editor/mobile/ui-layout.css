@@ -11,7 +11,7 @@ html.m-shell .menubar {
 /* P302：下拉菜单也是 .menubar 的子项，被下面的 44px 钉成一行高，10 项只看得到第一项；排除它 */
 html.m-shell .menubar > *:not(.menu-dropdown), html.m-shell .menubar .menu-item,
 html.m-shell .m-top-preview, html.m-shell #mHomeBack, html.m-shell #mFullscreen {
-  flex: 0 0 auto !important; white-space: nowrap !important; height: 38px !important;
+  flex: 0 0 auto !important; white-space: nowrap !important; height: 44px !important;
 }
 /* P302：手机上「菜单」贴着右边缘，下拉按左边距夹会跟宽度实测抢帧（实测左夹 174、
    宽度下一帧涨到 216，右边界又顶到 390）。改成钉右边、左边自适应，永远留 8px */
@@ -23,7 +23,7 @@ html.m-shell .menubar #mHomeBack, html.m-shell .menubar .menu-item { background:
    收完还是超（作品名一长就顶出去：390 宽实测最右到 435）：间距 8→4，作品名限宽省略 */
 html.m-shell #mFullscreen, html.m-shell #mToolsToggle, html.m-shell .menubar #mTopFind { display: none !important; }
 html.m-shell .menubar { gap: 4px !important; padding-left: 6px !important; padding-right: 6px !important; }
-html.m-shell .menubar .m-title2 { position: absolute; left: 50%; transform: translateX(-50%); max-width: 36vw; overflow: hidden; text-overflow: ellipsis; line-height: 38px !important; }
+html.m-shell .menubar .m-title2 { position: static; transform: none; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 44px !important; }
 /* P387：700+ 矮横屏右组从 435 起，36vw 的长标题会压过去（700 实测叠 27px）；取 min(36vw, 100vw-546)，两侧各留 8。 */
 @media (min-width:700px) and (max-height:520px) { html.m-shell .menubar .m-title2 { max-width: min(36vw, calc(100vw - 546px)); } }
 /* P388：竖屏 360/390 的长标题会盖到「预览」（360 叠 12px、390 叠 2px）；取 min(36vw, 100vw-258)，留 2。 */

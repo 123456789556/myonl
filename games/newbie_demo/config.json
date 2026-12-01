@@ -1,6 +1,12 @@
 {
   "_说明": "MYONL 只读配置：只写要覆盖的键，其余走引擎默认值。完整可配项见 engine/config.py 的 DEFAULTS。",
   "window_title": "示范案例 · 末班车",
+  "font": {
+    "body": 36
+  },
+  "line_height": {
+    "body": 1.45
+  },
   "theme": {
     "primary": [
       79,

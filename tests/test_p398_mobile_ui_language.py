@@ -120,3 +120,15 @@ def test_mobile_dialog_position_uses_a_two_axis_pad() -> None:
     assert "左右偏移（负左 / 正右）" in html
     assert "上下偏移（负上 / 正下）" in html
 
+
+def test_uidesign_preview_uses_font_body_instead_of_hardcoded_28() -> None:
+    """预览里的台词字号必须跟「正文字号」控件走。
+
+    P405 之后发现预览把 28 写死：用户把 font.body 调到 36/40，预览还是一样大，
+    等于预览在撒谎。这条只锁字符串，行为由 tools/ui_probe/probe_xy_pad.py 以外的
+    真浏览器截图复核。
+    """
+    stage = (ROOT / "editor" / "editor_uidesign_stage.js").read_text(encoding="utf-8")
+    assert 'num("uidFontBody", 28)' in stage
+    assert "Math.round(28 * sc)" not in stage
+

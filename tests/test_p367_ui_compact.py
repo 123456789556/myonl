@@ -19,9 +19,9 @@ TRASH = (ROOT / "editor" / "mobile" / "editor_trash.js").read_text(encoding="utf
 UI = (ROOT / "editor" / "editor_uidesign.js").read_text(encoding="utf-8")
 
 
-def test_顶栏标题垂直居中且块更矮():
-    assert "height: 38px !important" in LAYOUT
-    assert "line-height: 38px !important" in LAYOUT
+def test_顶栏标题垂直居中且触控达标():
+    assert "height: 44px !important" in LAYOUT
+    assert "line-height: 44px !important" in LAYOUT
     assert "border-radius: 4px !important" in LAYOUT
 
 

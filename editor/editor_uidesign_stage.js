@@ -132,7 +132,7 @@
     g.textAlign = "left";
     g.textBaseline = "middle";
     g.fillText(c.speaker, v.px + 26 * sc, v.py - chipH + 6 * sc + chipH / 2);
-    g.font = "400 " + Math.round(28 * sc) + "px system-ui, sans-serif";
+    g.font = "400 " + Math.round(num("uidFontBody", 28) * sc) + "px system-ui, sans-serif";
     g.fillStyle = "rgba(236,240,250,.92)";
     g.fillText(UIDCopy.cut(g, c.text, v.pw - 28 * sc), v.px + 14 * sc, v.py + v.ph * 0.46);
     // 选项：贴着对话框顶往上排，只画当前剧本真有的选项

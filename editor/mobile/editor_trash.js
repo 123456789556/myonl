@@ -157,7 +157,11 @@
       left = Math.max(M, Math.min(vw - w - M, (ar ? ar.right : r.right) - w));
       if (vh - r.bottom - M >= h + 8) top = r.bottom + 8;
       else if (r.top - M >= h + 8) top = r.top - h - 8;
-      else top = Math.max(M, Math.min(vh - h - M, r.bottom + 8));
+      else if (vw - (ar ? ar.right : r.right) - M >= w + 8) {
+        // 矮横屏：卡片上下都塞不下整张浮层，就别再压在卡上——贴到卡片右侧
+        left = (ar ? ar.right : r.right) + 8;
+        top = Math.max(M, Math.min(vh - h - M, r.top));
+      } else top = Math.max(M, Math.min(vh - h - M, r.bottom + 8));
     } else {
       left = Math.max(M, Math.min(vw - w - M, (vw - w) / 2));
       top = Math.max(M, vh - h - 96);

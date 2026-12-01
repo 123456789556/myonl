@@ -359,7 +359,10 @@ def _ui_design_png(assets_root: str, ui_patch: dict, dlg_patch: dict,
                    scene: str = "dialog",
                    theme_patch: dict | None = None,
                    font_file: str = "",
-                   interface_patch: dict | None = None) -> bytes:
+                   interface_patch: dict | None = None,
+                   preview_speaker: str = "林晚",
+                   preview_text: str = "",
+                   preview_bg: str = "") -> bytes:
     """渲染一帧 UI 设计预览：纯色背景 + 一句台词 + 对话框（带指定几何/像素化）。
 
     复用 Renderer 的真实绘制路径；玩家级覆盖（ui_geometry）与 P51 引擎默认
@@ -410,11 +413,14 @@ def _ui_design_png(assets_root: str, ui_patch: dict, dlg_patch: dict,
         if interface_patch and "quickbar_enabled" in interface_patch:
             ren.settings["quickbar_enabled"] = _as_switch(
                 interface_patch.get("quickbar_enabled"))
-        # 画一帧稳定的 UI 预览：深色纯底 + 名字 + 台词
+        # 画一帧稳定的 UI 预览：首屏背景（有就用真实画面）+ 名字 + 台词
         ren._screen.fill((30, 32, 44))
-        text = "这是 UI 设计预览：调整圆角、位置与大小，右侧实时显示。"
-        hist = [{"char": "林晚", "text": text}]
-        chars = {"林晚": {"color": (255, 196, 120), "kind": "default"}}
+        if preview_bg:
+            ren._draw_background(str(preview_bg).strip()[:120], target=ren._screen)
+        text = str(preview_text or "").strip()[:120] or "这是 UI 设计预览：调整圆角、位置与大小，右侧实时显示。"
+        speaker = str(preview_speaker or "").strip()[:24] or "林晚"
+        hist = [{"char": speaker, "text": text}]
+        chars = {speaker: {"color": (255, 196, 120), "kind": "default"}}
         ren._tw_text = text
         ren._tw_shown = float(len(text))
         ren._draw_dialog(hist, chars, pending=False)
@@ -1322,12 +1328,17 @@ class _EditorHandler(AssetApiMixin, ReleaseApiMixin, PreviewApiMixin, AssetShare
         font_file = font_file.strip() if isinstance(font_file, str) else ""
         interface_patch = data.get("interface")
         interface_patch = interface_patch if isinstance(interface_patch, dict) else {}
+        preview_speaker = str(data.get("preview_speaker") or "")
+        preview_text = str(data.get("preview_text") or "")
+        preview_bg = str(data.get("preview_bg") or "")
         try:
             with _preview_lock:
                 png = _ui_design_png(self._current_project_root(), ui_patch, dlg_patch,
                                      font_patch, lh_patch, scene=scene,
                                      theme_patch=theme_patch, font_file=font_file,
-                                     interface_patch=interface_patch)
+                                     interface_patch=interface_patch,
+                                     preview_speaker=preview_speaker, preview_text=preview_text,
+                                     preview_bg=preview_bg)
         except Exception as e:
             self._send_json(500, {"ok": False, "message": f"UI 预览渲染失败：{e}"})
             return

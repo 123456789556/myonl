@@ -374,10 +374,11 @@
       const sx = box.width / r.cw;
       const sy = box.height / r.ch;
       sel.classList.add("on");
-      sel.style.left = (r.left * sx) + "px";
-      sel.style.top = (r.top * sy) + "px";
-      sel.style.width = (r.w * sx) + "px";
-      sel.style.height = (r.h * sy) + "px";
+      // 选择框比面板外扩 6px：手柄压在面板边缘会盖住第一行台词，外扩后只框住不挡字
+      sel.style.left = (r.left * sx - 6) + "px";
+      sel.style.top = (r.top * sy - 6) + "px";
+      sel.style.width = (r.w * sx + 12) + "px";
+      sel.style.height = (r.h * sy + 12) + "px";
     }
   }
 
@@ -472,6 +473,12 @@
   async function uidPreview() {
     const payload = uidGetConfig();
     payload.scene = uidScene;
+    const copy = window.UIDCopy ? UIDCopy.get() : null;
+    if (copy) {
+      payload.preview_speaker = copy.speaker;
+      payload.preview_text = copy.text;
+      if (copy.bg) payload.preview_bg = copy.bg;
+    }
     $("uidErr").textContent = "";
     try {
       const resp = await fetch("/api/ui-design/preview", {
@@ -539,6 +546,7 @@
     $("uidPathHint").textContent = "";
     const hint = $("uidPreviewHint");
     if (hint) { hint.style.display = ""; hint.textContent = "加载中…"; }
+    if (window.UIDCopy && UIDCopy.load) { try { await UIDCopy.load(); } catch (e) {} }
     try {
       const resp = await fetch("/api/ui-design");
       const data = await resp.json();
@@ -546,6 +554,10 @@
       uidThemeDefaults = data.theme_defaults || {};
       uidThemeCleared = new Set();
       uidApplyLoaded(data);
+      // 参数名说人话：去掉配置键（radius / name_y …），保留「0=全宽」这类中文说明
+      document.querySelectorAll(".ui-dl.row > span:first-child").forEach(function (s) {
+        s.textContent = s.textContent.replace(/（[a-z0-9_.]+）/gi, "").replace(/（[a-z0-9_.]+，/gi, "（");
+      });
       $("uiDesignModal").style.display = "flex";
       uidLoadImageNames();
       // 打开时回到对话框分组，预览对话框场景
@@ -1012,6 +1024,9 @@
 
   function closeUIDesign() {
     closeZoom();
+    const page = document.querySelector(".center-page.uid-page");
+    const cpClose = $("cpClose");
+    if (page && page.classList.contains("open") && cpClose) { cpClose.click(); return; }
     $("uiDesignModal").style.display = "none";
     clearTimeout(uidTimer);
   }

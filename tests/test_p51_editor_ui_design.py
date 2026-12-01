@@ -284,3 +284,24 @@ def test_ui_design_界面开关前端接线():
     # 桌宠已整体移除：旧控件不能再出现
     assert "uidIfIfacePet" not in js
     assert "pet_enabled" not in js
+
+
+def test_ui_design_预览接首屏背景(tmp_path):
+    """P406：传 preview_bg 时预览用真实首屏背景；缺图回落占位且不抛错。"""
+    from PIL import Image
+    root = _make_project(tmp_path)
+    os.makedirs(os.path.join(root, "images"), exist_ok=True)
+    im = Image.new("RGB", (64, 36))
+    for x in range(64):
+        for y in range(36):
+            im.putpixel((x, y), (20 + x, 30 + y, 80 + x))
+    im.save(os.path.join(root, "images", "bg_test.png"))
+    plain = E._ui_design_png(root, {}, {}, preview_speaker="小满",
+                             preview_text="那要是等到了呢？")
+    withbg = E._ui_design_png(root, {}, {}, preview_speaker="小满",
+                               preview_text="那要是等到了呢？", preview_bg="bg_test")
+    assert withbg[:8] == b"\x89PNG\r\n\x1a\n"
+    assert withbg != plain                       # 背景真的画进去了
+    # 背景名不存在 → 走占位渐变，不抛异常
+    missing = E._ui_design_png(root, {}, {}, preview_bg="bg_not_found")
+    assert missing[:8] == b"\x89PNG\r\n\x1a\n"

@@ -264,10 +264,10 @@
         '</div>' +
         '<div class="m-xy-side">' +
           '<div class="m-xy-row"><span>左右</span>' +
-            '<input class="m-xy-in" type="text" inputmode="numeric" aria-label="左右位置" spellcheck="false">' +
+            '<input class="m-xy-in" type="text" inputmode="text" aria-label="左右位置" spellcheck="false">' +
             '<em></em></div>' +
           '<div class="m-xy-row"><span>上下</span>' +
-            '<input class="m-xy-in" type="text" inputmode="numeric" aria-label="上下位置" spellcheck="false">' +
+            '<input class="m-xy-in" type="text" inputmode="text" aria-label="上下位置" spellcheck="false">' +
             '<em></em></div>' +
         '</div>' +
       '</div>' +

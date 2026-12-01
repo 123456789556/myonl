@@ -1988,9 +1988,10 @@
     // P293：中间栏不够宽就别搬进去。1024×768 那栏 281 宽 → 设置页被压成 237×2937 的竖条；
     // 1280×800 是 437 宽 769 高塞进 634 高的容器，「保存/取消」掉到折线以下。整窗 <1360 时编辑区不足 560，
     // 就留在遮罩里居中（宽 min(860px, 100vw-80px)，高照 max-height 内滚）。
-    if (!document.documentElement.classList.contains("m-shell") && window.innerWidth < 1360) return;
+    if (!document.documentElement.classList.contains("m-shell") && window.innerWidth < 1360 && maskId !== "uiDesignModal") return;
     if (modal.parentNode !== host) host.appendChild(modal);
     titleEl.textContent = title;
+    if (maskId === "uiDesignModal") page.classList.add("uid-page");
     page.classList.add("open");
     host.scrollTop = 0;
     fit();
@@ -2004,6 +2005,7 @@
     if (h && h.ph && h.ph.parentNode) h.ph.parentNode.replaceChild(current.modal, h.ph);
     if (h) h.mask.style.display = "none";
     page.classList.remove("open");
+    page.classList.remove("uid-page");
     page.classList.remove("split");
     var splitBtn = $("cpSplit");
     if (splitBtn) splitBtn.classList.remove("on");

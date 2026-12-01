@@ -18,8 +18,8 @@ CSS = (ROOT / "editor" / "mobile" / "ui-layout.css").read_text(encoding="utf-8")
 def test_长标题只在矮横屏封宽():
     assert "@media (min-width:700px) and (max-height:520px)" in CSS
     assert "html.m-shell .menubar .m-title2 { max-width: min(36vw, calc(100vw - 546px)); }" in CSS
-    # 原来那条 36vw 还在，竖屏与高屏不换算式
-    assert "html.m-shell .menubar .m-title2 { position: absolute; left: 50%; transform: translateX(-50%); max-width: 36vw;" in CSS
+    # P406：标题不再绝对居中，改为跟在「‹ 作品」后面（间距 12px），长标题仍按区间封宽
+    assert "html.m-shell .menubar .m-title2 { position: static; transform: none; flex: 0 1 auto; min-width: 0;" in CSS
 
 
 def test_封宽给右组留出八像素():

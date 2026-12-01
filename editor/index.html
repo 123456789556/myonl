@@ -419,20 +419,28 @@
   </div>
   <!-- P51/P52：游戏内 UI 设计区（六组：对话框/名字框/选项/快捷栏/菜单/设置页 → 写回项目 config.json） -->
   <div class="modal-mask" id="uiDesignModal" style="display:none">
-    <div class="modal modal-wide" style="max-height:88vh;overflow:auto">
-      <div class="modal-title">游戏内 UI 设计</div>
-      <div class="modal-hint" style="margin-top:0">调整游戏内各分组 UI 的几何、间距与配色，右侧实时预览（按当前分组渲染）。保存后写回当前项目的 <b>config.json</b>（只改这里列出的键，其余配置原样保留）；「界面开关」写入 <b>settings.json</b> 作为玩家默认值。</div>
-      <div class="ui-design-tabs" id="uidTabs">
-        <button class="uid-tab active" data-scene="dialog" data-panel="uidPanelDlg">对话框</button>
-        <button class="uid-tab" data-scene="dialog" data-panel="uidPanelName">名字框</button><button class="uid-tab" data-scene="dialog" data-panel="uidPanelSkin">对话框皮肤</button>
-        <button class="uid-tab" data-scene="choices" data-panel="uidPanelChoice">选项按钮</button>
-        <button class="uid-tab" data-scene="quickbar" data-panel="uidPanelQuick">快捷栏</button>
-        <button class="uid-tab" data-scene="menu" data-panel="uidPanelMenu">游戏内菜单</button>
-        <button class="uid-tab" data-scene="settings" data-panel="uidPanelSet">设置页</button>
-        <button class="uid-tab" data-scene="settings" data-panel="uidPanelTheme">配色</button>
-        <button class="uid-tab" data-scene="quickbar" data-panel="uidPanelIface">界面开关</button>
-        <button class="uid-tab" data-scene="dialog" data-panel="uidPanelGlobal">全局</button>
+    <div class="modal modal-wide">
+      <div class="uid-page-head">
+        <button type="button" class="uid-back" id="uidClose" title="返回编辑器" aria-label="返回编辑器">&#8249;</button>
+        <div class="uid-page-title"><b>界面外观</b><span>当前作品</span></div>
+        <div class="uid-page-actions">
+          <button type="button" class="uid-ghost" id="uidReset" title="恢复引擎默认 UI 尺寸">恢复默认</button>
+          <button type="button" class="uid-ghost" id="uidExport" title="把当前对话框设计导出成成品 PNG">导出对话框图</button>
+          <button type="button" id="uidSave">保存</button>
+        </div>
       </div>
+      <aside class="ui-design-tabs" id="uidTabs">
+          <button class="uid-tab active" data-scene="dialog" data-panel="uidPanelDlg" data-hint="位置 · 大小">对话框</button>
+          <button class="uid-tab" data-scene="dialog" data-panel="uidPanelName" data-hint="显示方式">名字框</button>
+          <button class="uid-tab" data-scene="dialog" data-panel="uidPanelSkin" data-hint="换外观">对话框皮肤</button>
+          <button class="uid-tab" data-scene="choices" data-panel="uidPanelChoice" data-hint="按钮样式">选项按钮</button>
+          <button class="uid-tab" data-scene="quickbar" data-panel="uidPanelQuick" data-hint="存读档 / 自动">快捷栏</button>
+          <button class="uid-tab" data-scene="menu" data-panel="uidPanelMenu" data-hint="菜单样式">游戏内菜单</button>
+          <button class="uid-tab" data-scene="settings" data-panel="uidPanelSet" data-hint="音量 / 文字速度">设置页</button>
+          <button class="uid-tab" data-scene="settings" data-panel="uidPanelTheme" data-hint="主色 / 文字色">配色</button>
+          <button class="uid-tab" data-scene="quickbar" data-panel="uidPanelIface" data-hint="显示哪些">界面开关</button>
+          <button class="uid-tab" data-scene="dialog" data-panel="uidPanelGlobal" data-hint="字体 / 缩放">全局</button>
+        </aside>
       <div class="ui-design-body">
         <div class="ui-design-form">
           <!-- 对话框 -->
@@ -529,16 +537,11 @@
             <div class="ui-dl row"><span>正文行距（line_height.body）</span>
               <input id="uidLineHeight" type="range" min="1" max="2.4" step="0.05"><span class="uid-val" id="uidLineHeightVal">1.6</span></div>
           </div>
-          <div class="modal-actions" style="margin-top:12px">
-            <button class="icon-btn" id="uidReset" title="Reset to Default · 恢复引擎默认 UI 尺寸">恢复引擎默认</button>
-            <button class="icon-btn" id="uidClose" title="Close · 关闭 UI 设计面板">关闭</button><button class="icon-btn" id="uidExport" title="把当前对话框设计导出成成品 PNG，写进项目 images/">导出 textbox.png</button>
-            <button id="uidSave">保存到项目配置</button>
-          </div>
           <div class="modal-err" id="uidErr"></div>
           <div class="modal-hint" id="uidPathHint"></div>
         </div>
         <div class="ui-design-preview">
-          <div class="uid-preview-head"><span>实时预览（按当前分组渲染，与引擎同帧）</span><button type="button" class="icon-btn" id="uidZoom" title="放大预览（Esc 关闭）">⤢ 放大</button></div>
+          <div class="uid-preview-head"><span>实时预览 · 与引擎同帧</span><button type="button" class="icon-btn" id="uidZoom" title="放大预览（Esc 关闭）">⤢ 放大</button></div>
           <div class="preview-img-wrap" id="uidPreviewWrap"><div class="preview-placeholder" id="uidPreviewHint">调节参数后自动预览</div></div>
         </div>
       </div>
