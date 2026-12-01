@@ -275,10 +275,16 @@
     S.fields = fields || [];
     S.scene = getScene || S.scene;
     S.wrap.addEventListener("click", function (ev) {
-      if (!S.wrap.classList.contains("big") && ev.target === S.wrap) ev.stopPropagation();
-      const on = S.wrap.classList.toggle("big");
-      if (on) document.body.appendChild(S.wrap);
-      else S.host.appendChild(S.wrap);
+      if (S.wrap.classList.contains("big")) {
+        if (ev.target !== S.wrap) return;
+        S.wrap.classList.remove("big");
+        S.host.appendChild(S.wrap);
+        return;
+      }
+      if (ev.target !== S.wrap && ev.target.tagName !== "CANVAS") return;
+      ev.stopPropagation();
+      S.wrap.classList.add("big");
+      document.body.appendChild(S.wrap);
     });
     document.querySelectorAll(".uid-tab").forEach(function (t) {
       t.addEventListener("click", function () { setTimeout(caption, 0); });

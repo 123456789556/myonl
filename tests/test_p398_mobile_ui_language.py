@@ -99,3 +99,10 @@ def test_preview_has_a_readable_caption_and_ratio_tag() -> None:
     assert '" · 16:9"' in stage
     assert ".uid-preview-caption" in css
     assert "max-height: 68vh" in css
+
+
+def test_preview_zoom_opens_from_canvas_and_closes_from_backdrop() -> None:
+    stage = (ROOT / "editor" / "editor_uidesign_stage.js").read_text(encoding="utf-8")
+    assert 'ev.target.tagName !== "CANVAS"' in stage
+    assert "if (ev.target !== S.wrap) return;" in stage
+

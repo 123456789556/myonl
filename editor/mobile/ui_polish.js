@@ -74,7 +74,7 @@
     // 样式表压不过它，用内联 important 把保存状态放出来——手机上看不见保存状态等于没有。
     if (narrow()) sb.style.setProperty("display", "inline-flex", "important");
     else sb.style.removeProperty("display");
-    var dirty = !!(window.__proDirty && window.__proDirty());
+    var dirty = !!(window.__proDirty && window.__proDirty()) || !!window.__uiDesignDirty;
     if (wasDirty && !dirty) lastSaveAt = Date.now();
     wasDirty = dirty;
     if (dirty) {
@@ -96,6 +96,7 @@
   document.addEventListener("click", function (e) {
     var sb = e.target && e.target.closest ? e.target.closest("#sbSave") : null;
     if (!sb) return;
+    if (window.__uiDesignDirty) { var u = $("uidSave"); if (u) u.click(); return; }
     if (window.__proDirty && window.__proDirty()) { var b = $("btnSave"); if (b) b.click(); }
   });
 

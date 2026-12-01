@@ -1025,6 +1025,7 @@
       $("uidPathHint").textContent = "已保存：" + (resp.path || "") +
         (resp.settings_path ? "；界面开关 → " + resp.settings_path : "");
       toast("外观已保存");
+      markUIDDirty(false);
     } catch (e) { $("uidErr").textContent = "保存请求失败：" + e; toast("保存请求失败"); }
   }
 
@@ -1056,12 +1057,34 @@
     }
     uidThemeCleared = new Set(THEME_FIELDS.map((f) => f.key));
     uidSchedulePreview();
+    markUIDDirty(true);
   }
 
   $("btnUIDesign").addEventListener("click", openUIDesign);
   $("uidClose").addEventListener("click", closeUIDesign);
   $("uidSave").addEventListener("click", saveUIDesign);
   $("uidReset").addEventListener("click", uidResetDefaults);
+  // 外观值改了但没保存时，手机状态栏不许继续写「✓ 已保存」。
+  // 只置一个外观自己的脏标记，不碰剧本文件的 __proDirty；保存成功清掉。
+  function markUIDDirty(on) {
+    window.__uiDesignDirty = !!on;
+    if (typeof window.__statusSaveSync === "function") window.__statusSaveSync();
+  }
+  const uidModalEl = $("uiDesignModal");
+  if (uidModalEl) {
+    uidModalEl.addEventListener("input", () => markUIDDirty(true));
+    uidModalEl.addEventListener("change", () => markUIDDirty(true));
+  }
+  // 手机把预览和参数面板搬出了 #uiDesignModal（openGroup 搬 DOM 到副页），
+  // 挂在弹窗上的委托收不到，改挂 document，只认 uid* 控件。
+  document.addEventListener("input", (e) => {
+    const t = e.target;
+    if (t && t.id && /^uid[A-Z]/.test(t.id)) markUIDDirty(true);
+  });
+  document.addEventListener("change", (e) => {
+    const t = e.target;
+    if (t && t.id && /^uid[A-Z]/.test(t.id)) markUIDDirty(true);
+  });
   const uidCanvasEl = $("uidCanvas");
   if (uidCanvasEl) uidCanvasEl.addEventListener("change", uidSchedulePreview);
   ["uidFontFile", "uidQbIcons", "uidIfIfaceQb"].forEach((id) => {
