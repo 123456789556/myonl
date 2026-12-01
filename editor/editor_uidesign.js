@@ -535,7 +535,8 @@
     tabEl.classList.add("active");
     const panel = $(tabEl.dataset.panel);
     document.querySelectorAll(".uid-panel").forEach(p => { p.style.display = "none"; });
-    if (panel) panel.style.display = "block";
+    if (panel) panel.style.display = panel.id === "uidPanelTheme" &&
+      !document.documentElement.classList.contains("m-shell") ? "grid" : "block";
     uidScene = tabEl.dataset.scene;
     uidPositionStage();
     uidSchedulePreview();
@@ -560,6 +561,7 @@
       });
       $("uiDesignModal").style.display = "flex";
       uidLoadImageNames();
+      uidBuildDesktopOnce();
       // 打开时回到对话框分组，预览对话框场景
       const firstTab = document.querySelector("#uidTabs .uid-tab");
       if (firstTab) uidSelectTab(firstTab);
@@ -639,7 +641,7 @@
     const hint = $("uidPathHint");
     if (!hint || $("uidExportWeb")) return;
     hint.insertAdjacentHTML("afterend",
-      '<div class="uid-web"><div class="modal-hint" style="margin-top:0">手机端：把当前工程编成静态网页包，' +
+      '<details class="uid-more"><summary>导出与迁移</summary><div class="uid-web"><div class="modal-hint" style="margin-top:0">手机端：把当前工程编成静态网页包，' +
       "竖屏横屏都能跑（转屏自动重排），整包可上传 itch.io 或任意静态托管。可迁移包：导成 Ren'Py 工程或通用 " +
       'JSON，随时能带走、换引擎。</div>' +
       '<div class="ui-dl row"><span>手机版（H5）</span>' +
@@ -651,7 +653,7 @@
       '<div class="ui-dl row"><span>可迁移包</span>' +
       '<button type="button" class="btn" id="uidExportPortable">导出 Ren' +
       "'Py + JSON</button>" +
-      '<span class="uid-val" id="uidExportPortableMsg"></span></div></div>');
+      '<span class="uid-val" id="uidExportPortableMsg"></span></div></div></details>');
     const btn = $("uidExportWeb");
     if (btn) btn.addEventListener("click", uidExportWeb);
     const btn3 = $("uidExportSingle");
@@ -990,6 +992,194 @@
   }
   uidBuildSkinPanel();
 
+  // P407：电脑端外观页按「给效果、不给参数」重排。
+  // 每个分组先给能直接看懂的样式卡；数字滑杆全部收进「更多高级设置」，默认收起。
+  const UID_FX_DESC = {
+    极简无框: "透明窄条，字清楚",
+    玻璃卡片: "半透明深色，圆角",
+    贴图九宫格: "用自己的 PNG 贴图",
+    纸张纹理: "叠一层纸纹",
+    电影字幕: "底部渐变字幕",
+  };
+  const UID_EFFECTS = {
+    uidPanelDlg: UID_PRESETS.map((p, i) => ({
+      name: p.name, desc: UID_FX_DESC[p.name] || "直接套用这组外观", preset: i,
+    })),
+    uidPanelName: [
+      {name: "贴顶", desc: "名字靠近面板上沿", set: {uidNameY: 8, uidNameGap: 4}},
+      {name: "标准", desc: "留一点呼吸", set: {uidNameY: 12, uidNameGap: 8}},
+      {name: "留白", desc: "名字和正文拉开", set: {uidNameY: 18, uidNameGap: 12}},
+    ],
+    uidPanelChoice: [
+      {name: "紧凑", desc: "窄一些，选项多也放得下", set: {uidChoiceW: 360, uidChoiceH: 44, uidChoiceGap: 28, uidChoiceRadius: 6, uidChoiceRowGap: 8}},
+      {name: "标准", desc: "默认比例", set: {uidChoiceW: 420, uidChoiceH: 52, uidChoiceGap: 40, uidChoiceRadius: 8, uidChoiceRowGap: 12}},
+      {name: "宽松", desc: "按钮更大，点击更稳", set: {uidChoiceW: 520, uidChoiceH: 60, uidChoiceGap: 64, uidChoiceRadius: 12, uidChoiceRowGap: 16}},
+    ],
+    uidPanelQuick: [
+      {name: "贴底靠右", desc: "存档、快进放右下角", set: {uidQbPos: "bottom", uidQbAlign: "right"}},
+      {name: "贴底靠左", desc: "不挡右下角的人物", set: {uidQbPos: "bottom", uidQbAlign: "left"}},
+      {name: "对话框上方", desc: "跟台词一起看", set: {uidQbPos: "above_dialog", uidQbAlign: "right"}},
+    ],
+    uidPanelMenu: [
+      {name: "紧凑", desc: "菜单窄一点", set: {uidMenuW: 320, uidMenuH: 48, uidMenuTop: 260, uidMenuRadius: 10}},
+      {name: "标准", desc: "默认比例", set: {uidMenuW: 380, uidMenuH: 54, uidMenuTop: 240, uidMenuRadius: 12}},
+      {name: "宽松", desc: "字大、间距松", set: {uidMenuW: 460, uidMenuH: 64, uidMenuTop: 200, uidMenuRadius: 16}},
+    ],
+    uidPanelSet: [
+      {name: "紧凑", desc: "一屏能看到更多项", set: {uidSetW: 540, uidSetH: 60, uidSetNav: 160, uidSetTop: 220}},
+      {name: "标准", desc: "默认比例", set: {uidSetW: 620, uidSetH: 72, uidSetNav: 180, uidSetTop: 210}},
+    ],
+    uidPanelGlobal: [
+      {name: "平滑圆角", desc: "现代界面，边缘干净", set: {uidPixelated: "false", uidPixelScale: 4, uidCorner: 10}},
+      {name: "像素块", desc: "复古像素风，边缘硬", set: {uidPixelated: "true", uidPixelScale: 4, uidCorner: 0}},
+    ],
+  };
+  const UID_FX_PANELS = Object.keys(UID_EFFECTS);
+
+  function uidClearFx(panel) {
+    panel.querySelectorAll(".uid-fx.active").forEach((b) => b.classList.remove("active"));
+  }
+
+  function uidApplyFx(panel, fx, btn) {
+    if (fx.preset != null) {
+      uidApplyPreset(UID_PRESETS[fx.preset] || UID_PRESETS[0]);
+    } else {
+      for (const [id, val] of Object.entries(fx.set || {})) {
+        const el = $(id);
+        if (!el) continue;
+        if (el.type === "range") uidSetRange(id, val);
+        else el.value = String(val);
+      }
+      uidPositionStage();
+      uidSchedulePreview();
+      toast("已套用：" + fx.name);
+    }
+    uidClearFx(panel);
+    btn.classList.add("active");
+  }
+
+  function uidBuildEffects() {
+    UID_FX_PANELS.forEach((panelId) => {
+      const panel = $(panelId);
+      if (!panel) return;
+      const list = UID_EFFECTS[panelId] || [];
+      if (!list.length) return;
+      const wrap = document.createElement("div");
+      wrap.className = "uid-effects";
+      wrap.innerHTML = '<div class="uid-fx-head">常用样式<small>点一下，预览立即变</small></div>' +
+        '<div class="uid-fx-list">' + list.map((fx) =>
+          '<button type="button" class="uid-fx"><b>' + fx.name + "</b><span>" +
+          fx.desc + "</span></button>").join("") + "</div>";
+      panel.insertBefore(wrap, panel.firstChild);
+      wrap.querySelectorAll(".uid-fx").forEach((btn, i) => {
+        btn.addEventListener("click", () => uidApplyFx(panel, list[i], btn));
+      });
+      panel.addEventListener("input", () => uidClearFx(panel));
+      panel.addEventListener("change", () => uidClearFx(panel));
+    });
+  }
+
+  function uidBuildAdvanced() {
+    document.querySelectorAll(".ui-design-form > .uid-panel").forEach((panel) => {
+      if (panel.id === "uidPanelTheme" || panel.id === "uidPanelIface") return;
+      const rows = Array.from(panel.children).filter(
+        (el) => el.classList && el.classList.contains("ui-dl") && el.classList.contains("row"));
+      if (!rows.length) return;
+      const more = document.createElement("details");
+      more.className = "uid-advanced";
+      more.innerHTML = "<summary>更多高级设置<span>" + rows.length +
+        " 项</span></summary><div class=\"uid-adv-body\"></div>";
+      const body = more.querySelector(".uid-adv-body");
+      rows.forEach((row) => body.appendChild(row));
+      panel.appendChild(more);
+    });
+  }
+  let uidDeskBuilt = false;
+  let uidResizeFrom = null;
+  function uidInitPreviewResizer() {
+    const wrap = $("uidPreviewWrap");
+    const modal = document.querySelector(".center-page.uid-page .modal") ||
+      document.querySelector("#uiDesignModal .modal");
+    if (!wrap || !modal || $("uidResizer")) return;
+    wrap.insertAdjacentHTML("beforeend",
+      '<div class="uid-resizer" id="uidResizer" title="拖动右边拉伸预览 · 双击还原">⤡</div>');
+    const grip = $("uidResizer");
+    const syncCol = () => {
+      const w = wrap.getBoundingClientRect().width;
+      modal.classList.toggle("uid-col-s", w > 0 && w < 620);
+    };
+    grip.addEventListener("pointerdown", (e) => {
+      uidResizeFrom = { x: e.clientX, w: wrap.getBoundingClientRect().width };
+      grip.setPointerCapture(e.pointerId);
+      document.body.classList.add("uid-resizing");
+      e.preventDefault();
+      e.stopPropagation();
+    });
+    grip.addEventListener("pointermove", (e) => {
+      if (!uidResizeFrom) return;
+      const fit = Math.min(window.innerWidth - 56, 1180);
+      const w = Math.round(Math.min(fit, Math.max(520, uidResizeFrom.w + e.clientX - uidResizeFrom.x)));
+      modal.style.setProperty("--uid-w", w + "px");
+      uidApplyZoom();
+      syncCol();
+    });
+    const end = (e) => {
+      if (!uidResizeFrom) return;
+      uidResizeFrom = null;
+      document.body.classList.remove("uid-resizing");
+      try { grip.releasePointerCapture(e.pointerId); } catch (err) { /* 已释放 */ }
+    };
+    grip.addEventListener("pointerup", end);
+    grip.addEventListener("pointercancel", end);
+    grip.addEventListener("dblclick", (e) => {
+      modal.style.removeProperty("--uid-w");
+      uidApplyZoom();
+      syncCol();
+      e.stopPropagation();
+    });
+    grip.addEventListener("click", (e) => e.stopPropagation());
+    window.addEventListener("resize", syncCol);
+    syncCol();
+  }
+  function uidBuildDesktopOnce() {
+    if (uidDeskBuilt || document.documentElement.classList.contains("m-shell")) return;
+    uidDeskBuilt = true;
+    uidBuildEffects();
+    uidBuildAdvanced();
+    uidInitPreviewResizer();
+  }
+  // 横屏一级页：右侧预览拖左缘改宽度，列表 max-width 跟着走，卡片自动变宽变窄
+  let uidMpvFrom = null;
+  function uidInitMobilePreviewGrip() {
+    const grip = $("mPreviewGrip");
+    const pv = document.querySelector(".ui-design-preview");
+    if (!grip || !pv || grip.dataset.bound === "1") return;
+    grip.dataset.bound = "1";
+    grip.addEventListener("pointerdown", (e) => {
+      uidMpvFrom = { x: e.clientX, w: pv.getBoundingClientRect().width };
+      grip.setPointerCapture(e.pointerId);
+      e.preventDefault();
+      e.stopPropagation();
+    });
+    grip.addEventListener("pointermove", (e) => {
+      if (!uidMpvFrom) return;
+      const w = Math.round(Math.min(290, Math.max(140, uidMpvFrom.w + uidMpvFrom.x - e.clientX)));
+      document.body.style.setProperty("--m-pv-w", w + "px");
+    });
+    const end = (e) => {
+      if (!uidMpvFrom) return;
+      uidMpvFrom = null;
+      try { grip.releasePointerCapture(e.pointerId); } catch (err) { /* 已释放 */ }
+    };
+    grip.addEventListener("pointerup", end);
+    grip.addEventListener("pointercancel", end);
+    grip.addEventListener("dblclick", (e) => {
+      document.body.style.removeProperty("--m-pv-w");
+      e.stopPropagation();
+    });
+    grip.addEventListener("click", (e) => e.stopPropagation());
+  }
+
   // P53：导出成品面板 PNG（写进项目 images/，可直接当 panel_image 回填，
   // 也能拿去给其它引擎/工具用——产出的是资产，不是配置）
   async function uidExportTextbox() {
@@ -1076,6 +1266,7 @@
   }
 
   $("btnUIDesign").addEventListener("click", openUIDesign);
+  uidInitMobilePreviewGrip();
   $("uidClose").addEventListener("click", closeUIDesign);
   $("uidSave").addEventListener("click", saveUIDesign);
   $("uidReset").addEventListener("click", uidResetDefaults);

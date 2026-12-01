@@ -77,9 +77,10 @@ def test_拆分前后总行数不变():
     P395b 二次收口：800+ 补回「快捷栏」标题、返回钮让开安全区、展开不再跳第一行，移动组件 +6 行（1813 → 1819）。
     P396 舞台回真 16:9（去 170 封顶与横屏 168 写死）、竖屏幕名并一行、导出横屏三列，移动组件 +11 行（1819 → 1830）。
     P403 预览台词条、快捷栏图例与放大层修复，P405 位置方向盘，移动组件 +49 行（1830 → 1879）。
-    P406 电脑端外观页从中间栏弹窗改整页（左分组、大预览、下方参数卡），桌面组件 +31 行（1822 → 1853）。"""
-    assert sum(_lines(CSS / n) for n in DESKTOP) == 1853
-    assert sum(_lines(CSS / n) for n in MOBILE) == 1879
+    P406 电脑端外观页从中间栏弹窗改整页（左分组、大预览、下方参数卡），桌面组件 +31 行（1822 → 1853）。
+    P407 外观页改成效果优先（预览在上、分组横排、样式卡、高级设置折叠、配色色板、预览右缘拉伸与窄列自适应），桌面组件 +51 行（1853 → 1904）；横屏一级页改 2×5 卡片并支持预览左缘缩放，移动组件 +45 行（1879 → 1924）。"""
+    assert sum(_lines(CSS / n) for n in DESKTOP) == 1904
+    assert sum(_lines(CSS / n) for n in MOBILE) == 1924
 
 
 def test_旧读取口径仍能拿到全部规则():
@@ -105,3 +106,4 @@ def test_组件顺序保持原文件的层叠先后():
     assert css.index(":root") < css.index(".main {") < css.index(".modal-label")
     assert css.index(".menubar {") < css.index(".act-btn svg") < css.index(".scene-page .cp-head")
     assert css.index(".ui-design-preview .preview-img-wrap") < css.index(".m-home-sub")
+

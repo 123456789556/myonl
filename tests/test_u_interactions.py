@@ -370,9 +370,9 @@ def test_ui设计区预览放大与间距():
         assert token in html, f"index.html 缺 {token}"
     for token in ("openZoom", "closeZoom", "lastPreviewUrl", "uidZoomMask"):
         assert token in js, f"editor_uidesign.js 缺 {token}"
-    # 参数行统一间距 + 预览棋盘底 + 放大遮罩样式
+    # 参数行统一间距 + 预览棋盘底 + 放大遮罩样式；P407 预览改到顶部通栏
     for token in (".ui-dl.row + .ui-dl.row", ".uid-zoom-mask",
-                  ".ui-design-preview { grid-column: 2; grid-row: 1; width: 100%; max-width: 740px; min-width: 0;"):
+                  ".ui-design-preview { order: 2; width: var(--uid-col); max-width: 100%; min-width: 0;"):
         assert token in css, f"editor.css 缺 {token}"
 
 
