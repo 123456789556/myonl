@@ -102,6 +102,7 @@
   function draw() {
     if (!S.g || !S.cur) return;
     const g = S.g, W = S.vw, H = S.vh, v = S.cur, sc = S.s;
+    const c = window.UIDCopy ? UIDCopy.get() : {speaker: "旁白", text: "台词会显示在这里。", opts: []};
     g.clearRect(0, 0, W, H);
     const base = g.createRadialGradient(W / 2, H * 0.35, 10, W / 2, H * 0.5, H);
     base.addColorStop(0, "#232a44");
@@ -114,9 +115,6 @@
     vig.addColorStop(1, "rgba(6,8,12,.72)");
     g.fillStyle = vig;
     g.fillRect(0, 0, W, H);
-
-    // 不再画立绘占位：一块灰胶囊既不是角色，也会被误读成画面坏了
-    // 对话框：引擎同款 18px 内缩、height-8、名字牌 + 两行假台词
     g.fillStyle = "rgba(18,22,32," + (0.55 + 0.45 * v.panelA).toFixed(2) + ")";
     round(g, v.px, v.py, v.pw, v.ph, v.panelR);
     g.fill();
@@ -124,24 +122,23 @@
     g.lineWidth = 1;
     g.stroke();
     const chipH = 26 * sc;
+    g.font = "500 " + Math.round(11 * sc) + "px system-ui, sans-serif";
+    const chipW = Math.max(74 * sc, g.measureText(c.speaker).width + 26 * sc);
     g.fillStyle = "rgba(14,99,156,.85)";
-    round(g, v.px + 14 * sc, v.py - chipH + 6 * sc, 74 * sc, chipH, 8 * sc);
+    round(g, v.px + 14 * sc, v.py - chipH + 6 * sc, chipW, chipH, 8 * sc);
     g.fill();
     g.fillStyle = "#fff";
-    g.font = "500 " + Math.round(11 * sc) + "px system-ui, sans-serif";
     g.textAlign = "left";
     g.textBaseline = "middle";
-    g.fillText("角色", v.px + 26 * sc, v.py - chipH + 6 * sc + chipH / 2);
-    g.fillStyle = "rgba(226,232,245,.72)";
-    const lineY = v.py + v.ph * 0.34;
-    const lineW = v.pw - 28 * sc;
-    g.fillRect(v.px + 14 * sc, lineY, lineW * 0.86, 9 * sc);
-    g.fillRect(v.px + 14 * sc, lineY + 20 * sc, lineW * 0.62, 9 * sc);
-
-    // 选项：贴着对话框顶往上排，宽度/行高按 720p 基准 × ui_scale
+    g.fillText(c.speaker, v.px + 26 * sc, v.py - chipH + 6 * sc + chipH / 2);
+    g.font = "400 " + Math.round(28 * sc) + "px system-ui, sans-serif";
+    g.fillStyle = "rgba(236,240,250,.92)";
+    g.fillText(UIDCopy.cut(g, c.text, v.pw - 28 * sc), v.px + 14 * sc, v.py + v.ph * 0.46);
+    // 选项：贴着对话框顶往上排，只画当前剧本真有的选项
+    const opts = c.opts || [], hasOpts = opts.length > 0;
     const bx = (W - v.bw) / 2;
     const chBg = hex(str("uidChoiceBg")), chFg = hex(str("uidChoiceFg")) || "#f4f6ff";
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < opts.length && i < 2; i++) {
       const y = v.by + i * v.bh;
       if (chBg) g.fillStyle = chBg;
       else {
@@ -161,7 +158,7 @@
       g.font = "500 " + Math.max(9, Math.round(v.fs * 0.92)) + "px system-ui, sans-serif";
       g.textAlign = "center";
       g.textBaseline = "middle";
-      g.fillText("选项 " + (i + 1), bx + v.bw / 2, y + (v.bh - 6 * sc) / 2);
+      g.fillText(UIDCopy.cut(g, opts[i], v.bw - 24 * sc), bx + v.bw / 2, y + (v.bh - 6 * sc) / 2);
     }
 
     // 快捷栏：6 枚，按 position / align 真排，不再固定右下
@@ -197,7 +194,7 @@
       : S.scene() === "dialog" ? "dialog" : S.scene() === "quickbar" ? "qb" : "";
     g.lineWidth = 1.4 * sc;
     g.strokeStyle = "rgba(14,99,156,.95)";
-    if (hot === "choice") {
+    if (hot === "choice" && hasOpts) {
       round(g, bx - 6 * sc, v.by - 6 * sc, v.bw + 12 * sc, v.bh * 2 + 12 * sc, 6 * sc);
       g.stroke();
     } else if (hot === "dialog") {
@@ -268,8 +265,11 @@
     if (cvSel) cvSel.addEventListener("change", function () { fit(); S.cur = null; aim(); });
     fit();
     loadBg();
+    if (window.UIDCopy) UIDCopy.load();
     aim();
   }
 
   window.UIDStage = {init: init, aim: aim, fit: fit};
 })();
+
+

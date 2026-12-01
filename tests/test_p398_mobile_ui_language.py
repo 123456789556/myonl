@@ -62,3 +62,13 @@ def test_stage_script_loads_before_uidesign() -> None:
     html = INDEX.read_text(encoding="utf-8")
     stage = html.index('/editor_uidesign_stage.js')
     assert stage < html.index('/editor_uidesign.js')
+
+
+def test_preview_uses_project_copy_not_fake_bars() -> None:
+    copy = (ROOT / "editor" / "editor_uidesign_copy.js").read_text(encoding="utf-8")
+    stage = (ROOT / "editor" / "editor_uidesign_stage.js").read_text(encoding="utf-8")
+    html = INDEX.read_text(encoding="utf-8")
+    assert '/api/script' in copy
+    assert 'UIDCopy.get()' in stage
+    assert '"选项 " +' not in stage
+    assert html.index('/editor_uidesign_copy.js') < html.index('/editor_uidesign_stage.js')
