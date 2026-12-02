@@ -282,7 +282,11 @@ def cmd_scene_patch(args) -> dict:
     if args.file:
         patch = Path(args.file).expanduser().read_text(encoding="utf-8")
     else:
-        patch = sys.stdin.read()
+        # Windows 控制台默认 cp1252 时，sys.stdin 的文本层会按 cp1252 解码。
+        # 上游按 UTF-8 送进来的中文 diff 会被解成乱码，hunk 对不上。
+        # 这里直接读字节再按 UTF-8 解，绕开控制台编码。
+        raw = sys.stdin.buffer.read() if hasattr(sys.stdin, "buffer") else sys.stdin.read()
+        patch = raw.decode("utf-8-sig") if isinstance(raw, bytes) else raw
     hunks = _parse_patch(patch)
     _, lines = _read_script(p)
     start, end = _find_scene(lines, args.scene)

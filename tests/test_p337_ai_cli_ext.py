@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -17,10 +18,12 @@ CLI = REPO / "tools" / "myonl_cli.py"
 MCP = REPO / "tools" / "myonl_mcp.py"
 
 
-def _run(*args: str, stdin: str | None = None) -> tuple[dict, int, str]:
+def _run(*args: str, stdin: str | None = None,
+         env: dict[str, str] | None = None) -> tuple[dict, int, str]:
     proc = subprocess.run(
         [sys.executable, str(CLI), *args], input=stdin, capture_output=True,
-        text=True, encoding="utf-8", cwd=str(REPO))
+        text=True, encoding="utf-8", cwd=str(REPO),
+        env={**os.environ, **(env or {})})
     out = proc.stdout.strip()
     return (json.loads(out) if out else {}), proc.returncode, proc.stdout + proc.stderr
 
@@ -64,7 +67,8 @@ def test_scene_patch_applies_unified_diff_within_one_scene(tmp_path):
             "+@ 林晚 中间插入。\n"
             " @ 林晚 第二句。\n")
     data, code, _ = _run("scene", "patch", "--project", str(p), "--scene", "教室",
-                         "--stdin", stdin=diff)
+                         "--stdin", stdin=diff,
+                         env={"PYTHONIOENCODING": "cp1252"})
     assert code == 0 and data["ok"] and data["added"] == 3 and data["removed"] == 2
     text = (p / "script.gal").read_text(encoding="utf-8")
     assert "中间插入" in text
