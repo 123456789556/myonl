@@ -1,7 +1,7 @@
 # MYONL · 手机上的视觉小说编辑器
 
 [![tests](https://github.com/123456789556/myonl/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/123456789556/myonl/actions/workflows/tests.yml)
-[![release](https://img.shields.io/badge/release-001.000.000.002-blue)](https://github.com/123456789556/myonl/releases/tag/v001.000.000.002)
+[![release](https://img.shields.io/badge/release-latest-blue)](https://github.com/123456789556/myonl/releases/latest)
 
 安卓 7.0+ / Windows 10+ / 网页。离线写、离线导出、无账号。代码 MIT。
 
@@ -9,16 +9,26 @@
 
 ## 下载
 
-最新 Release：[`v001.000.000.002`](https://github.com/123456789556/myonl/releases/tag/v001.000.000.002)
+最新 Release：[`v001.000.000.007`](https://github.com/123456789556/myonl/releases/tag/v001.000.000.007)
 
 | 文件 | 平台 | 说明 |
 |---|---|---|
-| `MYONL-001.000.000.002.apk` | 安卓 7.0+ 手机 / 平板 | 在 Release 页下载，允许「未知来源」后安装 |
-| `MYONL-001.000.000.002-editor-win.zip` | Windows 10/11 | 在 Release 页下载，解压后双击 `editor.exe`，不需要 Python |
+| `MYONL-001.000.000.007.apk` | 安卓 7.0+ 手机 / 平板 | 在 Release 页下载，允许「未知来源」后安装 |
+| `MYONL-001.000.000.007-editor-win.zip` | Windows 10/11 | 在 Release 页下载，解压后双击 `editor.exe`，不需要 Python |
 
 两个包版本号一致。手机端可以完成新建、写剧本、放素材、预览、导出和打 APK；电脑端补充大屏编辑、键盘操作、批量素材和 exe。
 
 手机作品可以导出成 `.myonl`（剧本 + 图片/音频/真视频，一个文件），两端都能导入继续改；电脑端导出/导入同样带真视频，落在工程 `videos/` 下。桌面播放器仍按静态背景兜底（SDL 不解码 mp4），但改稿、再导出网页版或 APK 不会丢视频。
+
+## 最近更新
+
+`001.000.000.007`（2026-12-02）把外观页和手机端稳定性收口：
+
+- 外观预览按作品真实 16:9 画布显示，读当前剧本第一屏的背景、台词和选项，不再拿假灰条占位；对话框位置改成可拖、可填、可归中的二维方向盘。
+- 手机横竖屏重排：横屏表单让宽、标题不再压按钮、保存状态回到状态栏；素材详情改为可下拉关闭的底部抽屉，导出页只留一个主操作。
+- 灰屏和卡退路径补了硬边界：外观、台词、预览接口超时即报错；连续拖动只认最新一帧；安卓保存/分享移出 UI 线程，返回键有 900ms 兜底，退出时销毁 WebView。
+
+以前接口不响应时页面会一直等，连续拖预览会被旧响应盖回去，手机上保存几十 MB 文本还可能把主线程卡死。这一版把这几条都能当场看见地改掉了。完整记录见 [CHANGELOG](docs/CHANGELOG.md)。
 
 版本号只有一个来源：`engine/_version.py`。CI 会校验 git tag 与它一致，不一致不会发布。
 
@@ -164,7 +174,7 @@ python tools/pack_apk.py --game dist/single/你的作品.html
 
 ## 截图
 
-以下截图使用 2026-11-29 的当前界面。
+以下首页、剧本页和主题截图使用 2026-11-29 的界面；外观页截图是 2026-12-02 实测。
 
 竖屏四种尺寸（360×800 / 390×844 / 412×915 / 360×640）：
 
@@ -194,6 +204,16 @@ python tools/pack_apk.py --game dist/single/你的作品.html
 |:---:|:---:|
 | <img src="docs/images/m-game.jpg" width="240" alt="竖屏手机上运行成品"> | <img src="docs/images/m-menu.jpg" width="240" alt="手机端游戏菜单"> |
 
+外观页（2026-12-02 实测；两端各自布局，不共用同一套宽度规则）：
+
+| 手机 844×390 · 默认预览 260 | 手机 640×360 · 拉满 274 |
+|:---:|:---:|
+| <img src="docs/images/appearance-mobile-844.png" width="360" alt="手机横屏外观页默认预览"> | <img src="docs/images/appearance-mobile-640.png" width="360" alt="手机 640 横屏外观页拉满预览"> |
+
+| 桌面 1440×900 · 预览 860 | 桌面 1024×640 · 预览 569 |
+|:---:|:---:|
+| <img src="docs/images/appearance-desktop-1440.png" width="600" alt="桌面 1440 外观页"> | <img src="docs/images/appearance-desktop-1024.png" width="600" alt="桌面 1024 外观页"> |
+
 ## 数据
 
 - 作品和素材保存在当前设备，不上传。换设备需要自己导出。
@@ -204,7 +224,7 @@ python tools/pack_apk.py --game dist/single/你的作品.html
 
 ## 版本
 
-安装最新版即可，存档不会丢。版本号为四段补零格式（`001.000.000.002`），git tag 与 `engine/_version.py` 必须一致。发版记录见 [docs/CHANGELOG.md](docs/CHANGELOG.md)。
+安装最新版即可，存档不会丢。版本号为四段补零格式（`001.000.000.007`），git tag 与 `engine/_version.py` 必须一致。发版记录见 [docs/CHANGELOG.md](docs/CHANGELOG.md)。
 
 ---
 
@@ -212,7 +232,7 @@ python tools/pack_apk.py --game dist/single/你的作品.html
 
 ## 测试与门禁
 
-全量测试当前为 **2199 passed, 9 skipped，退出码 0**（2026-12-01 本机复跑）。界面另有 26 条机器探针，覆盖手机 390×844、横屏 844×390 和桌面 1440×900；CI 在修改 `editor/**`、`web/**` 时运行，失败会指出条目并保留截图。方向盘另有一条独立行为探针 `tools/ui_probe/probe_xy_pad.py`，单独起浏览器锁拖动值与旧滑杆隐藏，不和 26 条串联探针抢页面状态。`tests.yml` 另有两个独立 job：`engine/` 覆盖率低于 80% 即红、`pyright engine` 有任何类型错误即红。真机矩阵工具是 `tools/android_matrix.py`，口径见 `docs/P353-真机矩阵-清单.md`；它只采证据，不把模拟器或 Chromium 视口当真机。
+全量测试当前为 **2210 passed, 9 skipped，退出码 0**（2026-12-02 本机复跑）。界面另有 26 条机器探针，覆盖手机 390×844、横屏 844×390 和桌面 1440×900；CI 在修改 `editor/**`、`web/**` 时运行，失败会指出条目并保留截图。方向盘另有一条独立行为探针 `tools/ui_probe/probe_xy_pad.py`，单独起浏览器锁拖动值与旧滑杆隐藏，不和 26 条串联探针抢页面状态。`tests.yml` 另有两个独立 job：`engine/` 覆盖率低于 80% 即红、`pyright engine` 有任何类型错误即红。真机矩阵工具是 `tools/android_matrix.py`，口径见 `docs/P353-真机矩阵-清单.md`；它只采证据，不把模拟器或 Chromium 视口当真机。
 
 ```powershell
 python -m pytest -q -m "not slow"
@@ -220,7 +240,7 @@ python -m pytest -q
 python -m pytest -q -m slow
 ```
 
-- 测试分层：`unit` / `ui` / `integration` / `slow`；覆盖率门禁 80%（`tools/check_coverage.ps1`，2026-12-01 实测 82.06%）
+- 测试分层：`unit` / `ui` / `integration` / `slow`；覆盖率门禁 80%（`tools/check_coverage.ps1`，2026-12-02 实测 82.06%）
 - 类型检查棘轮：`tools/check_types.ps1`，只拦截新增问题
 - 环境和提交约定见 [贡献指南](docs/贡献指南.md)，模块结构见 [架构说明](docs/架构说明.md)
 
@@ -229,7 +249,7 @@ python -m pytest -q -m slow
 - 剧本由 `engine/parser.js` 解析，与电脑端 `engine/parser.py` 逐字段一致：`tools/pack_diff.py` 对 `games/` 下工程做全字段对拍，`tools/dual_kernel_fuzz.py` 再加随机组合剧本的 IR + 事件轨迹对拍。成品由 `engine/pack.js` 拼成单文件 HTML。
 - 图片原样保存，列表另存 240 边长缩略图；桌面单文件导出会把超过 300 KB 的大图缩到 1600 边内，手机 `pack.js` 不缩图（浏览器里没有 PIL），只给体积提示。音频原样保存。导入时先认真文件头/真解码，后缀对但内容坏的文件不落库；素材卡点开能看大小、尺寸或时长、加入时间。
 - 多文件：手机「剧本文件」页管理 `.gal` 文件，主剧本用 `@include` 接入；检查、预览、导出按展开后的全文处理。单文件文本里直接写 `@include` 会报错，因为它需要指向工程中的真实文件。
-- 手机命中区：作品卡「⋯」菜单七行与外观页分组入口都按 44px 高排；横屏一级页右侧预览默认 260px，可拖 180–330px，700×360 会按高度夹到约 274px，不顶状态栏；外观页连开两次不再灰屏，不再被全局 `button{height:28px}` 裁掉内边距；外观页预览盒跟随 342px 画布自动增高，切页回到第一组。导出首屏只让「网页版 HTML」一个实心主动作，ZIP/APK 次一级，备份与导入压成单行；素材页头只留「＋ 导入」与「⋯」，旧的 8 个无字小图标在手机壳隐藏，素材卡不再挂文件字节与分辨率。
+- 手机命中区：作品卡「⋯」菜单七行与外观页分组入口都按 44px 高排；横屏一级页右侧预览默认 260px，可拖 180–330px，700×360 会按高度夹到约 274px，不顶状态栏；外观页连开两次不再灰屏，不再被全局 `button{height:28px}` 裁掉内边距；外观页预览盒跟随 342px 画布自动增高，切页回到第一组。P407e 再收三处：640/700 横屏拉满预览时摘要字号降到 10.5px，「音量 / 文字速度」不再出省略号；桌面右缘和手机左缘握把支持方向键微调、Home 还原、读屏能读到实际像素；保存改为「成功才收页」，失败停在页面上显示错误，不再点下就关掉。P407f 把两端握把的事件骨架收成 `bindUidGrip` 一套，只保留方向、宽度算法和落点变量三处差异，后续不会再出现一端补了键盘、另一端忘补的分叉；横屏一级页尾部三块同条件 media 也并成一处，避免层叠顺序靠文件末尾反复追加。导出首屏只让「网页版 HTML」一个实心主动作，ZIP/APK 次一级，备份与导入压成单行；素材页头只留「＋ 导入」与「⋯」，旧的 8 个无字小图标在手机壳隐藏，素材卡不再挂文件字节与分辨率。
 - 混合模式首页（Python 后端 8765）底栏「素材」不再弹「素材库没加载」：没有手机独立素材库全局时，会退出工作台并打开当前工程素材页；只有桌面布局才直接开抽屉。
 - APK 中安装的是编辑器，打开后进入「我的作品」，可以新建、编辑、放素材、保存到本机、导出成品，也可以在手机上打成 APK。
 - `@plug` 可以写，也能演内置的 `toast` / `shake` / `flash`；其他名字可用 `MYONLRegisterPlugin` 注册，没注册提示一次后跳过。桌面 Python `plugins/*.py` 不进成品。`@minigame` 手机端也能编、也能演：导出页有「本地 HTML」「本地文件夹」「外链」三条入口，支持多参数、变量回写和小游戏自己的 `save`（≤64 KB）；单 html ≤256 KB、整个作品内联合计 ≤2 MB。`@anim` 已开放。
@@ -261,12 +281,12 @@ python -m pytest -q -m slow
 
 `@bg` / `@choice` / `@jump` 规则仍有两份实现：Python 和 JS。这仍是维护风险，但不再是只靠 32 条手写 op 名单守着：`check_directive_parity.py` 管指令名单，`pack_diff.py` 管真实工程的 IR 全字段，`dual_kernel_fuzz.py` 管随机组合剧本的解析 IR、Runtime/VM 事件轨迹和结束状态。任何一端改规则，这三层会直接报出第一处分叉。
 
-保留两套后端的原因是：Python 后端有 2199 条测试覆盖，JS 后端目前有 100 份随机组合对拍 + 关键语义回归，测试密度仍不等价。要合并成一套，需要先建立同等密度的 JS 测试。
+保留两套后端的原因是：Python 后端有 2210 条测试覆盖，JS 后端目前有 100 份随机组合对拍 + 关键语义回归，测试密度仍不等价。要合并成一套，需要先建立同等密度的 JS 测试。
 
-体积与内存（2026-12-01 实测）：
+体积与内存（2026-12-02 单文件实测）：
 
 - `android/template.apk`：约 2.1 MiB，WebView 壳，`lib/` 下没有 `.so`
-- `dist/web/editor-single.html`：1,683,407 字节（1.61 MiB，内联 49 个脚本 / 9 个样式；同目录还有 `myonl-expr.js` / `myonl-core.js` / `myonl-layout.js` / `myonl-player.js` 四个运行时脚本，构建时同步）
+- `dist/web/editor-single.html`：1,748,901 字节（1.67 MiB，内联 51 个脚本 / 9 个样式；同目录还有 `myonl-expr.js` / `myonl-core.js` / `myonl-layout.js` / `myonl-player.js` 四个运行时脚本，构建时同步）
 - 打包器带内存预算门禁；位图缓存上限 160 MB
 
 ## 源码开发
@@ -346,7 +366,7 @@ python -c "from engine.webpack import build_single; build_single(r'games\我的�
 - 手机端：[手机端编游戏](docs/mobile/手机端编游戏.md)
 - 电脑端：[打包使用指南](docs/desktop/打包使用指南.md) · [插件开发指南](docs/desktop/插件开发指南.md) · [开发者使用指南](docs/desktop/开发者使用指南.md)
 - 通用：[快速上手](docs/快速上手.md) · [引擎规格](docs/engine_spec.md) · [素材导入指南](docs/素材导入指南.md) · [存档与升级](docs/存档与升级.md)
-- 其他：[架构说明](docs/架构说明.md) · [贡献指南](docs/贡献指南.md) · [产品说明书](docs/产品说明书.md) · [版本规则](docs/版本规则.md) · [变更记录](docs/CHANGELOG.md)
+- 其他：[架构说明](docs/架构说明.md) · [贡献指南](docs/贡献指南.md) · [产品说明书](docs/产品说明书.md) · [版本规则](docs/版本规则.md) · [版本号规则-总纲](docs/版本号规则-总纲.md) · [发版准备清单](docs/发版准备-清单.md) · [变更记录](docs/CHANGELOG.md)
 
 ## 常见问题
 

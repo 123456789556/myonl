@@ -41,7 +41,7 @@ from __future__ import annotations
 import re
 
 # 与 tag 是「v + 原文」的关系：tag = "v" + VERSION。四段三位补零，不许带 rc/beta/dev 后缀。
-VERSION = "001.000.000.002"
+VERSION = "001.000.000.007"
 
 _SEG = r"[0-9]{3}"
 _VERSION_RE = re.compile(rf"^({_SEG})\.({_SEG})\.({_SEG})\.({_SEG})$")

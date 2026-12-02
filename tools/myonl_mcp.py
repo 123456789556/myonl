@@ -14,7 +14,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 CLI = Path(__file__).with_name("myonl_cli.py")
-VERSION = "001.000.000.002"
+VERSION = "001.000.000.007"
 PROTOCOL = "2024-11-05"
 
 
