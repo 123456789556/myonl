@@ -19,10 +19,10 @@
   - a 段（第 1 段）：大版本；**不参与** Android versionCode 映射；
   - b 段（第 2 段）：能力档；
   - c 段（第 3 段）：修正档；
-  - d 段（第 4 段）：构建 / 小改档。
+  - d 段（第 4 段）：构建 / 改动点档。
 
 发版口径：
-  - 小改 d 段 +1；大改 d 段 +5；
+  - 一次发布有几个改动点，d 段就加几（改 1 点 +1，改 3 点 +3，改 5 点 +5）；
   - 满 1000 向高位进位：`997 + 5 = 1002` → c+1、d=002，得 `001.000.001.002`；
   - 不归零、不回退。
 
@@ -63,12 +63,12 @@ def format_version(a: int, b: int, c: int, d: int) -> str:
 
 
 def bump(version: str, step: int) -> str:
-    """版本号 +step：小改 step=1，大改 step=5；满 1000 向高位进位。
+    """版本号 +step：step 就是本次改动点数量，改几点加几；满 1000 向高位进位。
 
-    step 只接受 1 或 5，其它值抛 `ValueError`；版本格式非法抛 `ValueError`。
+    step 接受任意正整数（1、2、3…），0 或负数抛 `ValueError`；版本格式非法抛 `ValueError`。
     """
-    if step not in (1, 5):
-        raise ValueError(f"bump 步长只接受 1（小改）或 5（大改）：{step!r}")
+    if isinstance(step, bool) or not isinstance(step, int) or step < 1:
+        raise ValueError(f"bump 步长必须是正整数（本次改动点数量）：{step!r}")
     a, b, c, d = parse(version)
     d += step
     carry, d = divmod(d, 1000)

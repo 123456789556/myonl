@@ -3,7 +3,7 @@
 
 口径（见 docs/版本号规则-总纲.md）：
   - 格式 `NNN.NNN.NNN.NNN`，四段三位补零；`001.000.000.000` 是未发布占位，首个公开发布 `001.000.000.001`；
-  - 小改 d 段 +1，大改 +5，满 1000 进位到高位（997+5 → 001.000.001.002）；
+  - 改几点 d 段加几，满 1000 进位到高位（997+5 → 001.000.001.002）；
   - tag = `v` + 原文；产物名 `MYONL-<版本>.apk` / `MYONL-<版本>-editor-win.zip`（不带 v）；
   - versionCode = `b*1000000 + c*1000 + d + 1`（a 段不参与），上限 2100000000。
 
@@ -32,12 +32,17 @@ def test_当前版本是四段补零发版():
     assert format_version(*parse(VERSION)) == VERSION
 
 
-def test_bump_小改加一():
+def test_bump_改一点加一():
     assert bump("001.000.000.000", 1) == "001.000.000.001"
     assert bump("001.000.000.004", 1) == "001.000.000.005"
 
 
-def test_bump_大改加五():
+def test_bump_改三点加三():
+    assert bump("001.000.000.000", 3) == "001.000.000.003"
+    assert bump("001.000.000.010", 3) == "001.000.000.013"
+
+
+def test_bump_改五点加五():
     assert bump("001.000.000.000", 5) == "001.000.000.005"
     assert bump("001.000.000.010", 5) == "001.000.000.015"
 
@@ -55,7 +60,11 @@ def test_bump_非法输入抛错():
     with pytest.raises(ValueError):
         bump("1.2.81", 1)            # 旧三段线，格式非法
     with pytest.raises(ValueError):
-        bump("001.000.000.000", 3)   # 步长只认 1 / 5
+        bump("001.000.000.000", 0)   # 步长必须是正整数
+    with pytest.raises(ValueError):
+        bump("001.000.000.000", -1)
+    with pytest.raises(ValueError):
+        bump("001.000.000.000", True)  # bool 不算整数步长
     with pytest.raises(ValueError):
         bump("", 1)
     with pytest.raises(ValueError):
