@@ -884,7 +884,10 @@
     var t = e.target;
     if (t && t.closest && t.closest("#btnUIDesign")) setTimeout(boot, 80);
   }, true);
-  setInterval(function () { if (narrow() && document.querySelector(".m-grouplist")) refreshSummaries(); }, 800);
+  setInterval(function () {
+    if (document.hidden || !narrow() || !document.querySelector(".m-grouplist")) return;
+    refreshSummaries();
+  }, 800);
 
   // 空台词卡下的「试一句」：点一下直接把那句话填进那个输入框。
   // 新手对着空框不知道第一句写什么，这就是给他一个起手式的台阶。

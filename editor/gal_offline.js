@@ -1360,8 +1360,7 @@
   //   2) 系统分享（安卓 Chrome 支持 navigator.share 带文件）
   // 两条都试，谁成算谁；都不成至少有「复制全文」兜底。
   // 文本 -> base64（按 UTF-8 走，中文不会乱；分块只为别把大文件一次性摊成几百万个字符）
-  function b64OfText(text) {
-    var bytes = new TextEncoder().encode(text);
+  function b64OfBytes(bytes) {
     var bin = "", CH = 4096;
     for (var i = 0; i < bytes.length; i += CH) {
       bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
@@ -1370,16 +1369,18 @@
   }
   function download(text, filename, mime) {
     var type = mime || "text/plain;charset=utf-8";
-    // 安卓壳里必须有这条：WebView 不理 <a download> + blob，不走保存桥就永远落不了地，
-    // 而下面那句 toast 还会照喊「已导出」—— 那就是骗人。
+    var bytes = new TextEncoder().encode(text);
+    // 大成品先走流式桥：整份 base64 在 JS/Java 里各占一份，低端机导出大 HTML
+    // 会直接 OOM/ANR（用户看到的就是点导出后卡住、最后被系统杀掉）。
+    if (window.MYONLStreamSave && window.MYONLStreamSave.saveBytes(bytes, filename, type.split(";")[0])) return;
     var bridge = window.__MYONLSave;
     if (bridge && typeof bridge.save === "function") {
       try {
-        bridge.save(filename, type.split(";")[0], b64OfText(text));
-        // P136：落地后直接弹系统分享「发给朋友」。壳里有 share 桥才调；
-        // 旧壳/浏览器没有就静默跳过，保存已经成功，不影响落地。
+        var b64 = b64OfBytes(bytes);
+        bridge.save(filename, type.split(";")[0], b64);
+        // 旧壳没有流式桥才走到这里：同一份 base64 复用给分享，别为分享再算一遍。
         if (typeof bridge.share === "function") {
-          try { bridge.share(filename, type.split(";")[0], b64OfText(text)); } catch (e2) {}
+          try { bridge.share(filename, type.split(";")[0], b64); } catch (e2) {}
         }
         return;
       } catch (e) { /* 桥坏了再往下退 */ }
@@ -2014,7 +2015,9 @@
   // 绕不过 fetch 劫持 —— 不补的话素材页永远是一排空框（naturalWidth 0）。
   // 这里把地址里的名字取出来，换成真 dataURL，图上就出来了。
   function fixAssetImages() {
+    if (document.hidden) return;
     var ims = document.querySelectorAll('img[src*="/api/asset/images/"]');
+    if (!ims.length) return;
     for (var i = 0; i < ims.length; i++) {
       var im = ims[i];
       if (im.dataset.offFixed) continue;
@@ -2034,13 +2037,22 @@
   // 视频缩略补丁：视频卡片原本也按 <img> 渲染，<img> 解不了 mp4。
   // 这里按名字查出 kind=video 的卡片，把 <img> 换成 <video>（静音、内联、只取元数据），
   // src 直接用 dataURL；点一下播一次，播完停在最后一帧，不循环。
+  var vidRev = -1, vidCache = null;
   function fixAssetVideos() {
-    if (!window.MYONLAssets) return;
-    var vids = window.MYONLAssets.list().filter(function (n) {
-      return window.MYONLAssets.kindOf(n) === "video";
-    });
-    if (!vids.length) return;
+    if (!window.MYONLAssets || document.hidden) return;
+    // 先看页面上有没有素材卡；没有就别每 700ms 去 localStorage 解析整库。
     var cards = document.querySelectorAll("div.asset-card");
+    if (!cards.length) return;
+    // 素材库没变就别反复 JSON.parse 整个索引；几百个素材时这一步本身就够卡一下。
+    var rev = window.MYONLAssets.revision();
+    if (rev !== vidRev) {
+      vidRev = rev;
+      vidCache = window.MYONLAssets.list().filter(function (n) {
+        return window.MYONLAssets.kindOf(n) === "video";
+      });
+    }
+    var vids = vidCache || [];
+    if (!vids.length) return;
     for (var i = 0; i < cards.length; i++) {
       var card = cards[i];
       if (card.querySelector("video[data-off-video]")) continue;

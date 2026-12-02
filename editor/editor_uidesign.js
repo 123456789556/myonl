@@ -21,6 +21,39 @@
   let uidScene = "dialog";
   let uidThemeDefaults = {};   // GET /api/ui-design 返回的引擎兜底色
   let uidThemeCleared = new Set(); // 点过「恢复引擎默认」的键 → 保存时用 null 清掉覆盖
+  let uidPreviewCtl = null;    // 上一张预览的 AbortController：新请求先掐掉旧的
+  let uidPreviewSeq = 0;       // 只认最后一次预览的响应，旧响应回来也不覆盖
+  let uidOpenSeq = 0;          // 外观页连开两次时，先回来的旧配置不许盖新配置
+
+  // 接口不能无限等：后端卡住/WebView 网络挂住时，页面虽然开出来了，但字段和预览
+  // 永远停在“加载中…”，用户看到的就是灰屏。超时主动 abort，交给 catch 显示失败。
+  function uidFetch(url, opts, ms) {
+    const ctl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+    const o = Object.assign({}, opts || {});
+    if (ctl) o.signal = ctl.signal;
+    const timer = setTimeout(function () { if (ctl) ctl.abort(); }, ms);
+    const promise = fetch(url, o).then(function (r) {
+      clearTimeout(timer); return r;
+    }, function (e) {
+      clearTimeout(timer); throw e;
+    });
+    return {promise: promise, ctl: ctl};
+  }
+  // 手机端真正显示的是 .uid-preview-stage 的 canvas；预览图那块 .preview-img-wrap
+  // 在手机被 CSS 藏了。错误提示必须盖在 canvas 上，否则文字写进 DOM 也看不见。
+  function uidPreviewStatus(msg) {
+    const stage = document.querySelector(".uid-preview-stage");
+    if (!stage) return false;
+    let box = stage.querySelector(".uid-preview-err");
+    if (!box) {
+      box = document.createElement("div");
+      box.className = "uid-preview-err";
+      stage.appendChild(box);
+    }
+    box.textContent = msg || "";
+    box.style.display = msg ? "flex" : "none";
+    return true;
+  }
 
   const UID_FIELDS = [
     // 对话框（dialogue.default）
@@ -471,6 +504,10 @@
   }
 
   async function uidPreview() {
+    const seq = ++uidPreviewSeq;
+    if (uidPreviewCtl) { try { uidPreviewCtl.abort(); } catch (e) {} }
+    const ctl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+    uidPreviewCtl = ctl;
     const payload = uidGetConfig();
     payload.scene = uidScene;
     const copy = window.UIDCopy ? UIDCopy.get() : null;
@@ -480,14 +517,21 @@
       if (copy.bg) payload.preview_bg = copy.bg;
     }
     $("uidErr").textContent = "";
+    let timer = null, timedOut = false;
     try {
-      const resp = await fetch("/api/ui-design/preview", {
+      const options = {
         method: "POST",
         headers: {"Content-Type": "application/json"},
         body: JSON.stringify(payload),
-      });
+      };
+      if (ctl) options.signal = ctl.signal;
+      timer = setTimeout(function () { timedOut = true; if (ctl) ctl.abort(); }, 5000);
+      const resp = await fetch("/api/ui-design/preview", options);
       if (!resp.ok) { throw new Error("HTTP " + resp.status); }
       const blob = await resp.blob();
+      clearTimeout(timer);
+      // 旧请求可能比新请求晚回来：只认最后一次，别拿旧帧盖新帧。
+      if (seq !== uidPreviewSeq) return;
       if (lastPreviewUrl) { try { URL.revokeObjectURL(lastPreviewUrl); } catch (e) {} }
       const url = URL.createObjectURL(blob);
       lastPreviewUrl = url;
@@ -503,17 +547,31 @@
       const stage = $("uidStage");
       if (stage) stage.classList.add("on");
       const hint = $("uidPreviewHint");
-      if (hint) hint.style.display = "none";
+      if (hint) { hint.style.cssText = ""; hint.style.display = "none"; }
+      uidPreviewStatus("");
       const zoomImg = $("uidZoomImg");
       if (zoomImg && $("uidZoomMask") && $("uidZoomMask").style.display !== "none") {
         zoomImg.src = url;   // 放大状态下调参数也能实时更新
       }
       uidApplyZoom();        // 顺带重排 stage 宽高 + 选择框
     } catch (e) {
-      const stage = $("uidStage");
-      if (stage) stage.classList.remove("on");
+      if (timer) clearTimeout(timer);
+      // 新请求把它掐掉是正常覆盖，不报错；自己等到 8s 超时才要告诉用户。
+      if (seq !== uidPreviewSeq || (e && e.name === "AbortError" && !timedOut)) return;
+      // 不摘 stage.on：旧图还在时摘掉会把整个预览盒一起藏掉，错误层也跟着消失。
+      const wrap = $("uidPreviewWrap");
+      if (wrap) wrap.style.position = "relative";
       const hint = $("uidPreviewHint");
-      if (hint) { hint.style.display = ""; hint.textContent = "预览失败：" + e; }
+      if (hint) {
+        // 预览失败时旧图还在，普通占位字会被图盖住；直接盖一层可读的错误层。
+        hint.textContent = timedOut ? "预览超时（后端没响应）" : "预览失败：" + e;
+        hint.style.cssText = "display:flex;position:absolute;left:0;top:0;right:0;bottom:0;"
+          + "z-index:4;align-items:center;justify-content:center;text-align:center;"
+          + "background:rgba(20,24,36,.88);color:#fff;font-size:13px;line-height:1.5;padding:12px";
+      }
+      uidPreviewStatus(timedOut ? "预览超时（后端没响应）" : "预览失败：" + e);
+    } finally {
+      if (uidPreviewCtl === ctl) uidPreviewCtl = null;
     }
   }
 
@@ -543,19 +601,32 @@
   }
 
   async function openUIDesign() {
+    const openSeq = ++uidOpenSeq;
     $("uidErr").textContent = "";
     $("uidPathHint").textContent = "";
     const hint = $("uidPreviewHint");
-    if (hint) { hint.style.display = ""; hint.textContent = "加载中…"; }
+    if (hint) { hint.style.cssText = ""; hint.style.display = ""; hint.textContent = "加载中…"; }
+    uidPreviewStatus("");
     // P407d：先把整页开出来再读接口。旧逻辑等 fetch 完才 display:flex，
     // 接口慢的时候编辑器没有任何反应，看起来就是灰屏/假死。
     const modal = $("uiDesignModal");
     if (modal) modal.style.display = "flex";
-    if (window.UIDCopy && UIDCopy.load) { try { await UIDCopy.load(); } catch (e) {} }
+    // 台词来源只是预览文案，后端不应让它挡住整个外观页；最多等 4 秒就继续读配置。
+    if (window.UIDCopy && UIDCopy.load) {
+      try {
+        await Promise.race([
+          UIDCopy.load(),
+          new Promise(function (resolve) { setTimeout(resolve, 4000); }),
+        ]);
+      } catch (e) {}
+    }
     try {
-      const resp = await fetch("/api/ui-design");
+      const req = uidFetch("/api/ui-design", {}, 6000);
+      const resp = await req.promise;
+      if (!resp.ok) throw new Error("HTTP " + resp.status);
       const data = await resp.json();
       if (!data.ok) throw new Error(data.message || "读取失败");
+      if (openSeq !== uidOpenSeq) return;
       uidThemeDefaults = data.theme_defaults || {};
       uidThemeCleared = new Set();
       uidApplyLoaded(data);
@@ -570,8 +641,20 @@
       const firstTab = document.querySelector("#uidTabs .uid-tab");
       if (firstTab) uidSelectTab(firstTab);
       uidPreview();
+      // 手机握把在启动时就绑了，但页面这时才可见；之前 report 读到的是隐藏态的 0。
+      if (uidDesktopGripRefresh) uidDesktopGripRefresh();
+      if (uidMobileGripRefresh) uidMobileGripRefresh();
     } catch (e) {
-      $("uidErr").textContent = "读取 UI 配置失败：" + e;
+      if (openSeq !== uidOpenSeq) return;
+      const timeout = e && e.name === "AbortError";
+      const msg = timeout
+        ? "读取 UI 配置超时（后端没响应），关掉重开或重启编辑器"
+        : "读取 UI 配置失败：" + e;
+      $("uidErr").textContent = msg;
+      if (hint) { hint.style.display = ""; hint.textContent = timeout ? "读取超时" : "读取失败"; }
+      uidPreviewStatus(timeout ? "界面配置读取超时，关掉重开" : "界面配置读取失败");
+      // 手机一级页把 .ui-design-form 收起来了，uidErr 那一行不可见；必须再给一个浮层提示。
+      toast(timeout ? "外观配置读取超时，请关掉重开" : "外观配置读取失败", true);
       if (modal) modal.style.display = "flex";
     }
   }
@@ -1099,52 +1182,105 @@
     });
   }
   let uidDeskBuilt = false;
-  let uidResizeFrom = null;
+  let uidDesktopGripRefresh = null;
+  let uidMobileGripRefresh = null;
+  // 电脑和手机的预览握把只差三件事：方向、宽度算法、写到哪个变量。
+  // 指针捕获、双击还原、方向键、Home、ARIA 回读全部共用一套，避免两端行为分叉。
+  function bindUidGrip(grip, target, opts) {
+    if (!grip || !target || grip.dataset.uidGripBound === "1") return;
+    grip.dataset.uidGripBound = "1";
+    let from = null;
+    const report = () => {
+      const b = opts.bounds();
+      const w = Math.round(target.getBoundingClientRect().width);
+      // 竖屏 390 的预览实际 338 宽，但横屏上限只算到 330；读屏的 max 不能比当前值还小。
+      grip.setAttribute("aria-valuemin", String(Math.min(Math.round(b.minW), w)));
+      grip.setAttribute("aria-valuemax", String(Math.max(Math.round(b.maxW), w)));
+      grip.setAttribute("aria-valuenow", String(w));
+      grip.setAttribute("aria-valuetext", w + " 像素宽");
+      if (opts.onSync) opts.onSync(w, b);
+    };
+    const setW = (w) => {
+      const b = opts.bounds();
+      const next = Math.round(Math.min(b.maxW, Math.max(b.minW, w)));
+      opts.apply(next);
+      report();
+    };
+    grip.addEventListener("pointerdown", (e) => {
+      from = { x: e.clientX, w: target.getBoundingClientRect().width };
+      grip.setPointerCapture(e.pointerId);
+      if (opts.bodyClass) document.body.classList.add(opts.bodyClass);
+      e.preventDefault();
+      e.stopPropagation();
+    });
+    grip.addEventListener("pointermove", (e) => {
+      if (!from) return;
+      setW(from.w + (e.clientX - from.x) * (opts.dragSign || 1));
+    });
+    const end = (e) => {
+      if (!from) return;
+      from = null;
+      if (opts.bodyClass) document.body.classList.remove(opts.bodyClass);
+      try { grip.releasePointerCapture(e.pointerId); } catch (err) { /* 已释放 */ }
+    };
+    grip.addEventListener("pointerup", end);
+    grip.addEventListener("pointercancel", end);
+    grip.addEventListener("dblclick", (e) => {
+      opts.reset();
+      report();
+      e.stopPropagation();
+    });
+    grip.addEventListener("keydown", (e) => {
+      if (e.key === "Home") {
+        e.preventDefault(); e.stopPropagation();
+        opts.reset();
+        report();
+        return;
+      }
+      const dir = e.key === opts.increaseKey ? 1 : e.key === opts.decreaseKey ? -1 : 0;
+      if (!dir) return;
+      e.preventDefault(); e.stopPropagation();
+      const step = e.shiftKey ? opts.shiftStep : opts.step;
+      setW(target.getBoundingClientRect().width + dir * step);
+    });
+    grip.addEventListener("click", (e) => e.stopPropagation());
+    window.addEventListener("resize", report);
+    report();
+    return report;
+  }
   function uidInitPreviewResizer() {
     const wrap = $("uidPreviewWrap");
     const modal = document.querySelector(".center-page.uid-page .modal") ||
       document.querySelector("#uiDesignModal .modal");
     if (!wrap || !modal || $("uidResizer")) return;
     wrap.insertAdjacentHTML("beforeend",
-      '<div class="uid-resizer" id="uidResizer" title="拖动右边拉伸预览 · 双击还原">⤡</div>');
+      '<div class="uid-resizer" id="uidResizer" role="separator" aria-orientation="vertical" ' +
+      'aria-label="拖动右缘调整预览宽度，左右方向键微调，双击还原" ' +
+      'aria-valuemin="520" aria-valuemax="1180" tabindex="0" ' +
+      'title="拖动右边拉伸预览 · 双击还原">⤡</div>');
     const grip = $("uidResizer");
-    const syncCol = () => {
-      const w = wrap.getBoundingClientRect().width;
-      modal.classList.toggle("uid-col-s", w > 0 && w < 672);
-    };
-    grip.addEventListener("pointerdown", (e) => {
-      uidResizeFrom = { x: e.clientX, w: wrap.getBoundingClientRect().width };
-      grip.setPointerCapture(e.pointerId);
-      document.body.classList.add("uid-resizing");
-      e.preventDefault();
-      e.stopPropagation();
+    uidDesktopGripRefresh = bindUidGrip(grip, wrap, {
+      bounds: () => {
+        const maxW = Math.min(window.innerWidth - 56, 1180, (window.innerHeight - 320) * 16 / 9);
+        return { maxW, minW: Math.min(520, maxW) };
+      },
+      apply: (w) => {
+        modal.style.setProperty("--uid-w", w + "px");
+        uidApplyZoom();
+      },
+      reset: () => {
+        modal.style.removeProperty("--uid-w");
+        uidApplyZoom();
+      },
+      increaseKey: "ArrowRight",
+      decreaseKey: "ArrowLeft",
+      step: 16,
+      shiftStep: 64,
+      bodyClass: "uid-resizing",
+      onSync: (w) => {
+        modal.classList.toggle("uid-col-s", w > 0 && w < 672);
+      },
     });
-    grip.addEventListener("pointermove", (e) => {
-      if (!uidResizeFrom) return;
-      const maxW = Math.min(window.innerWidth - 56, 1180, (window.innerHeight - 320) * 16 / 9);
-      const minW = Math.min(520, maxW);
-      const w = Math.round(Math.min(maxW, Math.max(minW, uidResizeFrom.w + e.clientX - uidResizeFrom.x)));
-      modal.style.setProperty("--uid-w", w + "px");
-      uidApplyZoom();
-      syncCol();
-    });
-    const end = (e) => {
-      if (!uidResizeFrom) return;
-      uidResizeFrom = null;
-      document.body.classList.remove("uid-resizing");
-      try { grip.releasePointerCapture(e.pointerId); } catch (err) { /* 已释放 */ }
-    };
-    grip.addEventListener("pointerup", end);
-    grip.addEventListener("pointercancel", end);
-    grip.addEventListener("dblclick", (e) => {
-      modal.style.removeProperty("--uid-w");
-      uidApplyZoom();
-      syncCol();
-      e.stopPropagation();
-    });
-    grip.addEventListener("click", (e) => e.stopPropagation());
-    window.addEventListener("resize", syncCol);
-    syncCol();
   }
   function uidBuildDesktopOnce() {
     if (uidDeskBuilt || document.documentElement.classList.contains("m-shell")) return;
@@ -1154,38 +1290,29 @@
     uidInitPreviewResizer();
   }
   // 横屏一级页：右侧预览拖左缘改宽度，列表 max-width 跟着走，卡片自动变宽变窄
-  let uidMpvFrom = null;
   function uidInitMobilePreviewGrip() {
     const grip = $("mPreviewGrip");
     const pv = document.querySelector(".ui-design-preview");
-    if (!grip || !pv || grip.dataset.bound === "1") return;
-    grip.dataset.bound = "1";
-    grip.addEventListener("pointerdown", (e) => {
-      uidMpvFrom = { x: e.clientX, w: pv.getBoundingClientRect().width };
-      grip.setPointerCapture(e.pointerId);
-      e.preventDefault();
-      e.stopPropagation();
+    if (!grip || !pv) return;
+    uidMobileGripRefresh = bindUidGrip(grip, pv, {
+      bounds: () => {
+        // 上限同时受视口高度约束：700×360 拉 330 宽，预览会顶到状态栏；
+        // 按 (高 - 206) * 16/9 反算，最宽 330，和 CSS 的 max-width 同一口径。
+        const maxW = Math.max(180, Math.min(330, Math.round((window.innerHeight - 206) * 16 / 9)));
+        return { maxW, minW: Math.min(180, maxW) };
+      },
+      apply: (w) => {
+        document.body.style.setProperty("--m-pv-w", w + "px");
+      },
+      reset: () => {
+        document.body.style.removeProperty("--m-pv-w");
+      },
+      increaseKey: "ArrowLeft",
+      decreaseKey: "ArrowRight",
+      step: 16,
+      shiftStep: 32,
+      dragSign: -1,
     });
-    grip.addEventListener("pointermove", (e) => {
-      if (!uidMpvFrom) return;
-      // 上限同时受视口高度约束：700×360 拉 330 宽，预览会顶到状态栏；
-      // 按 (高 - 206) * 16/9 反算，最宽 330，和 CSS 的 max-width 同一口径。
-      const maxW = Math.min(330, Math.round((window.innerHeight - 206) * 16 / 9));
-      const w = Math.round(Math.min(maxW, Math.max(180, uidMpvFrom.w + uidMpvFrom.x - e.clientX)));
-      document.body.style.setProperty("--m-pv-w", w + "px");
-    });
-    const end = (e) => {
-      if (!uidMpvFrom) return;
-      uidMpvFrom = null;
-      try { grip.releasePointerCapture(e.pointerId); } catch (err) { /* 已释放 */ }
-    };
-    grip.addEventListener("pointerup", end);
-    grip.addEventListener("pointercancel", end);
-    grip.addEventListener("dblclick", (e) => {
-      document.body.style.removeProperty("--m-pv-w");
-      e.stopPropagation();
-    });
-    grip.addEventListener("click", (e) => e.stopPropagation());
   }
 
   // P53：导出成品面板 PNG（写进项目 images/，可直接当 panel_image 回填，
@@ -1221,15 +1348,23 @@
   }
 
   function closeUIDesign() {
+    uidOpenSeq++;   // 关页后，之前未回来的配置/预览响应一律作废
+    uidPreviewSeq++;
+    if (uidPreviewCtl) { try { uidPreviewCtl.abort(); } catch (e) {} uidPreviewCtl = null; }
+    clearTimeout(uidTimer); uidTimer = null;   // 关页前挂着的 250ms 预览别再点火
     closeZoom();
     const page = document.querySelector(".center-page.uid-page");
     const cpClose = $("cpClose");
     if (page && page.classList.contains("open") && cpClose) { cpClose.click(); return; }
     $("uiDesignModal").style.display = "none";
-    clearTimeout(uidTimer);
   }
 
+  let uidSaving = false;
   async function saveUIDesign() {
+    if (uidSaving) return;
+    uidSaving = true;
+    const saveBtn = $("uidSave");
+    if (saveBtn) saveBtn.disabled = true;
     $("uidErr").textContent = "";
     try {
       const payload = uidGetConfig();
@@ -1239,7 +1374,15 @@
         (resp.settings_path ? "；界面开关 → " + resp.settings_path : "");
       toast("外观已保存");
       markUIDDirty(false);
-    } catch (e) { $("uidErr").textContent = "保存请求失败：" + e; toast("保存请求失败"); }
+      // 成功才收页。失败时停在页面上，错误和未保存的值都还在，能改完再点一次。
+      closeUIDesign();
+    } catch (e) {
+      $("uidErr").textContent = "保存请求失败：" + e;
+      toast("保存请求失败");
+    } finally {
+      uidSaving = false;
+      if (saveBtn) saveBtn.disabled = false;
+    }
   }
 
   function uidResetDefaults() {

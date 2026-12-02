@@ -2048,11 +2048,14 @@
   });
   $("cpClose").addEventListener("click", closePage);
 
-  // 取消/保存/关闭类按钮点完自动收页面（主脚本先处理，收尾我们做）
-  var CLOSERS = ["settingsCancel", "settingsOk", "uidClose", "uidSave", "packClose"];
+  // 取消/关闭类按钮点完自动收页面（主脚本先处理，收尾我们做）
+  // uidSave 例外：保存请求成功后才收页，失败留在页面上显示错误。
+  var CLOSERS = ["settingsCancel", "settingsOk", "uidClose", "packClose"];
   host.addEventListener("click", function (ev) {
     var btn = ev.target.closest ? ev.target.closest("button") : null;
     if (!btn) return;
+    // 保存是异步的：先别收页，成功后由 saveUIDesign 自己关；失败要留在页面上看错误。
+    if (btn.id === "uidSave") return;
     if (CLOSERS.indexOf(btn.id) >= 0) setTimeout(closePage, 0);
   }, true);
 

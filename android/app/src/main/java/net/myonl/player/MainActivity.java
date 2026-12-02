@@ -31,6 +31,15 @@ public class MainActivity extends Activity {
 
     private WebView web;
 
+    // 返回键只等 JS 一次；WebView 主线程忙/JS 异常时 evaluateJavascript 可能永远不回调，
+    // 没有兜底就会“按返回没反应，只能强退”。900ms 内没答复就按退出处理。
+    private boolean backPending = false;
+    private final Runnable backTimeout = new Runnable() {
+        @Override public void run() {
+            if (backPending) { backPending = false; finish(); }
+        }
+    };
+
     // FileProvider authority：必须与 Manifest 里 <provider authorities> 逐字一致。
     private static final String AUTHORITY = "net.myonl.player.fileprovider";
 
@@ -55,8 +64,8 @@ public class MainActivity extends Activity {
     // base64 字符串本身占一份，decode 出来的 byte[] 又占一份 —— 峰值约两倍。
     // 中低端机 WebView 拿不到几百 MB，不设这条线的时候大作品导出就是闪退，
     // 用户以为是存档坏了，实际是内存被自己吃光了。
-    // 真超过这个量，该走「文件夹 / zip 发行」，不是单文件 HTML。
-    private static final int MAX_SAVE_B64_CHARS = 64 * 1024 * 1024;
+    // 24 MB 是兜底上限：再大必须走流式保存（stream_save.js），否则中低端机必炸。
+    private static final int MAX_SAVE_B64_CHARS = 24 * 1024 * 1024;
 
     public class SaveBridge {
         @android.webkit.JavascriptInterface
@@ -199,33 +208,49 @@ public class MainActivity extends Activity {
                 say("成品太大（" + (base64.length() / 1024 / 1024) + " MB），先精简素材再分享");
                 return;
             }
-            runOnUiThread(() -> {
+            // 解码放在桥线程，写文件再起后台线程；只有拉起分享面板回主线程。
+            final byte[] bytes;
+            try {
+                bytes = android.util.Base64.decode(base64, android.util.Base64.DEFAULT);
+            } catch (Throwable t) {
+                say("分享内容坏了");
+                return;
+            }
+            // 解码、写文件都不回 UI 线程：几十 MB 的成品在主线程写 cache，
+            // 低端机会直接 ANR，表现就是“点了发给朋友，界面卡死，最后被系统杀掉”。
+            new Thread(() -> {
+                String safe = (filename == null || filename.isEmpty()) ? "myonl.html" : filename;
+                java.io.File file = new java.io.File(new java.io.File(getCacheDir(), "exports"), safe);
                 try {
-                    byte[] bytes = android.util.Base64.decode(base64, android.util.Base64.DEFAULT);
-                    java.io.File dir = new java.io.File(getCacheDir(), "exports");
-                    if (!dir.exists()) dir.mkdirs();
-                    String safe = (filename == null || filename.isEmpty()) ? "myonl.html" : filename;
-                    java.io.File file = new java.io.File(dir, safe);
+                    java.io.File dir = file.getParentFile();
+                    if (dir != null && !dir.exists()) dir.mkdirs();
                     try (java.io.FileOutputStream out = new java.io.FileOutputStream(file)) {
                         out.write(bytes);
                         out.flush();
                     }
-                    android.net.Uri uri = androidx.core.content.FileProvider.getUriForFile(
-                            MainActivity.this, AUTHORITY, file);
-                    android.content.Intent i = new android.content.Intent(
-                            android.content.Intent.ACTION_SEND);
-                    i.setType(mime == null || mime.isEmpty() ? "text/html" : mime);
-                    i.putExtra(android.content.Intent.EXTRA_STREAM, uri);
-                    i.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
-                    android.content.Intent chooser = android.content.Intent.createChooser(
-                            i, "把这份 MYONL 成品发给朋友");
-                    chooser.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
-                    startActivity(chooser);
                 } catch (Throwable t) {
-                    say("分享没打开：" + t.getMessage());
+                    runOnUiThread(() -> say("分享文件没写出来：" + t.getMessage()));
+                    return;
                 }
-            });
+                runOnUiThread(() -> {
+                    try {
+                        android.net.Uri uri = androidx.core.content.FileProvider.getUriForFile(
+                                MainActivity.this, AUTHORITY, file);
+                        android.content.Intent i = new android.content.Intent(
+                                android.content.Intent.ACTION_SEND);
+                        i.setType(mime == null || mime.isEmpty() ? "text/html" : mime);
+                        i.putExtra(android.content.Intent.EXTRA_STREAM, uri);
+                        i.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                        android.content.Intent chooser = android.content.Intent.createChooser(
+                                i, "把这份 MYONL 成品发给朋友");
+                        chooser.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(chooser);
+                    } catch (Throwable t) {
+                        say("分享没打开：" + t.getMessage());
+                    }
+                });
+            }, "myonl-share").start();
         }
     }
 
@@ -340,23 +365,33 @@ public class MainActivity extends Activity {
             say("没有待存的内容");
             return;
         }
-        byte[] bytes;
-        try {
-            bytes = android.util.Base64.decode(pendingB64, android.util.Base64.DEFAULT);
-        } catch (Throwable t) {
-            say("内容坏了，没写进去");
-            return;
-        }
-        try (java.io.OutputStream out = getContentResolver().openOutputStream(data.getData())) {
-            if (out == null) { say("写不进去"); return; }
-            out.write(bytes);
-            out.flush();
-            say("已保存到手机：" + pendingName);
-        } catch (Throwable t) {
-            say("写入失败：" + t.getMessage());
-        } finally {
-            pendingB64 = null;
-        }
+        // 解码和写文件都不放 UI 线程：几十 MB 的 base64 在主线程里解，
+        // 低端机会直接 ANR，表现就是“点了保存，界面卡住，然后被系统杀掉”。
+        final String b64 = pendingB64;
+        final String name = pendingName;
+        final android.net.Uri target = data.getData();
+        pendingB64 = null;
+        pendingName = null;
+        new Thread(() -> {
+            byte[] bytes;
+            try {
+                bytes = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
+            } catch (Throwable t) {
+                runOnUiThread(() -> say("内容坏了，没写进去"));
+                return;
+            }
+            try (java.io.OutputStream out = getContentResolver().openOutputStream(target)) {
+                if (out == null) {
+                    runOnUiThread(() -> say("写不进去"));
+                    return;
+                }
+                out.write(bytes);
+                out.flush();
+                runOnUiThread(() -> say("已保存到手机：" + name));
+            } catch (Throwable t) {
+                runOnUiThread(() -> say("写入失败：" + t.getMessage()));
+            }
+        }, "myonl-save").start();
     }
 
     @Override
@@ -695,10 +730,48 @@ public class MainActivity extends Activity {
             finish();
             return;
         }
-        web.evaluateJavascript(
-                "(window.myonlBack && window.myonlBack()) ? '1' : '0'",
-                value -> {
-                    if (value == null || !value.contains("1")) finish();
-                });
+        // 第二次按返回：不陪 WebView 继续等，直接退，避免“卡在某一页出不去”。
+        if (backPending) {
+            backPending = false;
+            web.removeCallbacks(backTimeout);
+            finish();
+            return;
+        }
+        backPending = true;
+        try {
+            web.postDelayed(backTimeout, 900);
+            web.evaluateJavascript(
+                    "(window.myonlBack && window.myonlBack()) ? '1' : '0'",
+                    value -> {
+                        if (web != null) web.removeCallbacks(backTimeout);
+                        if (!backPending) return;
+                        backPending = false;
+                        if (value == null || !value.contains("1")) finish();
+                    });
+        } catch (Throwable t) {
+            // WebView 已经销毁/渲染进程挂了：别在这里再抛一次，直接退。
+            backPending = false;
+            finish();
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        // 反复进出 App 时把 WebView 真正拆掉，否则 WebView/JS 堆会一代代攒着，
+        // 低端机上表现为越用越卡，最后灰屏或闪退。
+        if (web != null) {
+            try {
+                web.removeCallbacks(backTimeout);
+                web.stopLoading();
+                web.loadUrl("about:blank");
+                web.clearHistory();
+                ViewGroup parent = (ViewGroup) web.getParent();
+                if (parent != null) parent.removeView(web);
+                web.removeAllViews();
+                web.destroy();
+            } catch (Throwable ignored) { }
+            web = null;
+        }
+        super.onDestroy();
     }
 }

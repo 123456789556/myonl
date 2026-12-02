@@ -109,6 +109,9 @@ html:not(.m-shell) .center-page.uid-page .uid-resizer {
   user-select: none; -webkit-user-select: none; touch-action: none;
 }
 @media (hover:hover) and (pointer:fine){html:not(.m-shell) .center-page.uid-page .uid-resizer:hover { color: var(--blue-ink); }}
+html:not(.m-shell) .center-page.uid-page .uid-resizer:focus-visible {
+  color: var(--blue-ink); outline: 1px solid var(--blue-ink); outline-offset: -3px; border-radius: 4px;
+}
 body.uid-resizing, body.uid-resizing * { cursor: ew-resize !important; user-select: none !important; }
 html:not(.m-shell) .center-page.uid-page .modal.uid-col-s .ui-design-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); column-gap: 2px; row-gap: 2px; overflow: visible; }
 html:not(.m-shell) .center-page.uid-page .modal.uid-col-s .uid-tab { width: 100%; min-width: 0; padding: 0 4px; }

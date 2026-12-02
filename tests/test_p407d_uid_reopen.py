@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PRO = (ROOT / "editor" / "editor_pro.js").read_text(encoding="utf-8")
 UI = (ROOT / "editor" / "editor_uidesign.js").read_text(encoding="utf-8")
 HOME = (ROOT / "editor" / "mobile" / "editor_home.js").read_text(encoding="utf-8")
+HTML = (ROOT / "editor" / "index.html").read_text(encoding="utf-8")
 CSS = (ROOT / "editor" / "css" / "mobile" / "20-home.css").read_text(encoding="utf-8")
 
 
@@ -38,9 +39,9 @@ def test_安卓返回先退分组再关页():
 
 def test_横屏预览默认二百六并可拖到三百三():
     assert "var(--m-pv-w, 260px)" in CSS
-    assert "Math.max(180, uidMpvFrom.w + uidMpvFrom.x - e.clientX)" in UI
-    assert "Math.min(330," in UI
-    assert "window.innerHeight - 206" in UI
+    assert 'dragSign: -1' in UI
+    assert 'increaseKey: "ArrowLeft"' in UI
+    assert "Math.max(180, Math.min(330, Math.round((window.innerHeight - 206) * 16 / 9)))" in UI
     assert "max-width: min(330px, calc((100dvh - 206px) * 16 / 9))" in CSS
 
 
@@ -49,7 +50,40 @@ def test_握把常驻可见():
     assert "repeating-linear-gradient(180deg" in CSS
 
 
+def test_保存成功才收页_失败留在页面上():
+    # 保存是异步的：点下去立刻 closePage 会在失败时把错误一起藏掉，也不能在失败后假装关页成功。
+    assert 'if (btn.id === "uidSave") return;' in PRO
+    assert '"settingsCancel", "settingsOk", "uidClose", "packClose"' in PRO
+    assert "if (!resp.ok)" in UI
+    assert "markUIDDirty(false);\n      // 成功才收页" in UI
+    assert "closeUIDesign();" in UI
+
+
+def test_预览拉伸可键盘操作():
+    assert 'role="separator"' in HTML
+    assert 'aria-label="拖动右缘调整预览宽度，左右方向键微调，双击还原"' in UI
+    assert 'increaseKey: "ArrowRight"' in UI
+    assert 'decreaseKey: "ArrowLeft"' in UI
+    assert 'aria-label="拖动左缘调整预览宽度，左右方向键微调，双击还原"' in HTML
+
+
+def test_手机和电脑共用一套握把():
+    """两端只传方向、宽度算法和落点变量；事件骨架不许各写一份再慢慢分叉。"""
+    assert "function bindUidGrip(grip, target, opts)" in UI
+    assert "bindUidGrip(grip, wrap," in UI
+    assert "bindUidGrip(grip, pv," in UI
+    assert "grip.dataset.uidGripBound" in UI
+    assert "uidResizeFrom" not in UI
+    assert "uidMpvFrom" not in UI
+    assert "if (uidMobileGripRefresh) uidMobileGripRefresh();" in UI
+
+
+def test_窄屏拉满不吃摘要():
+    assert "font-size: 10.5px" in CSS
+    assert "@media (max-height: 520px) and (min-width: 640px) and (max-width: 700px)" in CSS
+
+
 def test_先开页再等接口():
     assert "if (modal) modal.style.display = \"flex\";" in UI
     # 不能退回“fetch 完才第一次开页”的写法：那会在慢接口时表现为灰屏/假死
-    assert UI.index("if (modal) modal.style.display") < UI.index("await fetch(\"/api/ui-design\")")
+    assert UI.index("if (modal) modal.style.display") < UI.index('uidFetch("/api/ui-design"')

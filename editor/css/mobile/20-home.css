@@ -103,9 +103,10 @@
 
 /* P71 整屏参照预览：一块代表手机竖屏的缩略画布，改参数实时补间 */
 .uid-preview-stage {
-  margin-top: 12px; padding: 10px; border-radius: 8px;
+  position: relative; margin-top: 12px; padding: 10px; border-radius: 8px;
   background: rgba(255,255,255,.035); border: 1px solid var(--surface0);
 }
+.uid-preview-err { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 4; display: none; align-items: center; justify-content: center; padding: 12px; border-radius: 8px; background: rgba(20,24,36,.88); color: #fff; font-size: 12px; line-height: 1.5; text-align: center; pointer-events: none; }
 .uid-preview-stage-tip { font-size: 11px; color: var(--subtext0); margin-bottom: 8px; }
 .uid-preview-stage canvas {
   display: block; width: 100%; max-width: 360px; margin: 0 auto;
@@ -399,6 +400,7 @@
     opacity: .95;
   }
   .m-preview-grip:active::after { background-color: var(--surface1); }
+  .m-preview-grip:focus-visible::after { border-color: var(--blue-ink); }
   /* 预览拉宽也要留出底栏：260 宽时整块 218 高，330 宽会到 257；
      700×360 状态下 330 会被状态栏切掉。按可视高反算上限，最宽 330。 */
   .ui-design-preview { max-width: min(330px, calc((100dvh - 206px) * 16 / 9)) !important; }
@@ -587,25 +589,27 @@
 }
 
 
-/* P407b：横屏一级页的卡片网格放在文件末尾，压过上面通用「一行一张软卡」的 margin/底色 */
+/* P407b：横屏一级页的卡片网格放在文件末尾，压过上面通用「一行一张软卡」的 margin/底色。
+   同一条件的底垫、间距、360 高再压缩都并到一处，别在文件尾反复追加同名 media。 */
 @media (max-height: 520px) and (min-width: 640px) {
   .m-group-row {
     box-sizing: border-box; margin-bottom: 0; padding: 0 12px;
     background: var(--card-bg); border: 1px solid var(--surface0); border-radius: 8px;
   }
-  .m-grouplist { gap: 6px 8px; }
-}
-
-/* P407b：横屏外观一级页把底垫收掉 18px，让 5 行 44 高卡片完整落在状态栏上方 */
-@media (max-height: 520px) and (min-width: 640px) {
-  html.m-shell .center-page.uid-page .cp-body { padding-bottom: 0 !important; }
   .m-grouplist { gap: 3px 8px; }
+  /* 外观一级页把底垫收掉 18px，让 5 行 44 高卡片完整落在状态栏上方 */
+  html.m-shell .center-page.uid-page .cp-body { padding-bottom: 0 !important; }
 }
 
 /* 360 高的横屏再压 4px 行高，5 行仍完整落在状态栏上方 */
 @media (max-height: 370px) and (min-width: 640px) {
   html.m-shell .m-group-row { height: 40px !important; min-height: 40px !important; }
-  .m-grouplist { gap: 3px 8px; }
   /* 640×360 五排卡刚好顶到状态栏，再收 4px 上垫，底边留出一条缝 */
   html.m-shell .center-page.uid-page .cp-body { padding-top: 8px !important; }
+}
+
+/* 640/700 横屏预览拉满后卡片只剩 160；11px 的「音量 / 文字速度」差 1px 出省略号，
+   缩到 10.5 保住全文，别让“拉大预览”反而把左侧摘要吃掉。 */
+@media (max-height: 520px) and (min-width: 640px) and (max-width: 700px) {
+  .m-gr-val { font-size: 10.5px; }
 }

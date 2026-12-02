@@ -195,11 +195,16 @@
     if (head === "旁白" && tail) return { who: "", text: tail, nvl: false };
     return { who: "", text: body, nvl: false };
   }
+  var PCACHE = { val: null, anchor: -1, info: null };
   function previewInfo() {
     var ta = (window.__editor && window.__editor.sourceEl) || $("source");
     if (!ta) return null;
-    var lines = String(ta.value || "").split("\n");
+    var val = String(ta.value || "");
     var anchor = window.__previewAnchorLine || 0;
+    // 这个函数每 700ms 被 tick 调一次；剧本几千行时重新 split/逐行 match 会持续吃主线程。
+    // 正文和锚点没变就直接用上次结果。
+    if (PCACHE.val === val && PCACHE.anchor === anchor) return PCACHE.info;
+    var lines = val.split("\n");
     var chars = {}, says = [], bg = "";
     for (var c = 0; c < lines.length; c++) {
       var mc = lines[c].trim().match(/^@character\s+(\S+)/);
@@ -219,15 +224,17 @@
       }
       if (s.text) says.push({ line: i + 1, n: says.length + 1, who: s.who, text: s.text, nvl: s.nvl });
     }
-    if (!says.length) return null;
+    if (!says.length) { PCACHE.val = val; PCACHE.anchor = anchor; PCACHE.info = null; return null; }
     var pick = null;
     if (anchor) for (var j = 0; j < says.length; j++) if (says[j].line <= anchor) pick = says[j];
     if (!pick) pick = says[says.length - 1];
-    return { say: pick, bg: bg, total: says.length };
+    var out = { say: pick, bg: bg, total: says.length };
+    PCACHE.val = val; PCACHE.anchor = anchor; PCACHE.info = out;
+    return out;
   }
   function renderTextPreview() {
     var wrap = $("previewWrap");
-    if (!wrap) return;
+    if (!wrap || wrap.offsetParent === null) return;
     var ph = wrap.querySelector(".preview-placeholder");
     if (!ph) return;
     var bar = document.querySelector(".preview-bar span");
@@ -538,6 +545,7 @@
 
   /* ---- 启动 ---- */
   function tick() {
+    if (document.hidden) return;   // 切后台别继续每 700ms 扫一遍 DOM
     fixTopbar(); hookSaveSync(); syncSave(); fixModeBar(); fixStatus(); (function () { var st = $("status"); if (!st || st.__mSbWatch || !window.MutationObserver) return; st.__mSbWatch = 1; new MutationObserver(fixStatus).observe(st, { childList: true, characterData: true, subtree: true }); })(); renderTextPreview();
     syncModeSlot(); syncPvRail(); syncSceneStale(); syncSceneEmpty(); syncSceneEmptyUndo(); syncStageEmpty(); hookLookEntry();
   }
