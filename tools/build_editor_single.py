@@ -75,6 +75,11 @@ def _expand_css(path: Path, seen: set[Path] | None = None) -> str:
 
 
 def build(out_file: Path) -> dict:
+    # 更新日志是生成物，构建时从 CHANGELOG 重算，禁止拿上次的旧数据打包。
+    sys.path.insert(0, str(ROOT / "tools"))
+    import sync_release_notes
+    sync_release_notes.main([])
+
     html = _read("index.html")
 
     # <script src="/x.js?v=p98"></script> → 内联

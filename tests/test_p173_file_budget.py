@@ -64,6 +64,7 @@ FILE_BUDGET: dict[str, int] = {
     "editor/editor_tryplay.js": 172, # P201 编辑器内整篇试玩：把导出的成品 HTML 塞进全屏 iframe（与导出共用一条构建），新文件
     "editor/editor_shell.js": 1054,  # P330 +1：文件菜单加「剧本文件」入口。P324 小游戏列表加「测试」按钮 + 入口预览（+12，1041→1053）；P298 openMinigameDialog（自建遮罩面板 + 列表 + 增删 + 窄屏一行一项，+108，900→1008）；P197b 底栏「导出」收成导出页 + 素材先关覆盖层 +9（874→883）；P258 say() 加兜底提示条 +10（887→897）——单文件版没有 window.toast，菜单里的导出提示原本全部静默
     "editor/mobile/ui_polish.js": 557,   # P408 +7：tick 后台早退；台词预览按正文/锚点缓存，预览页不可见时不解析整份剧本
+    "editor/mobile/release_log.js": 90,   # P410 新文件：只读 MYONL_RELEASE_DATA 渲染，schema 不认识时给兜底；不再由生成器吐页面代码
     "editor/ui-fix.css": 345,   # P348 手机弹窗键盘避让 +4；P279 素材区块改一行一项、角色主行/副行收口，结构改造未涨行（341→341）；P277 空轨道收掉 + 分界线 +7（330→337）；   # P276 空态预览整块砍掉 -8（占位块/灰字/比例三行一起删，336→328）；     # P274 底板条样式 +9（.sf-base / .sf-base-cell / 44 高 select，327→336）；P186 手机外壳 + P188 主链路样式 + P189 结构两层（浮条/场景 order/外观预览置顶）+ P190 空舞台占位（宽度显式给，否则 padding 撑高的舞台会塌成 0），新文件；P268 空舞台改成跟真舞台同比例（+3 行：height:0/min-height:0/padding-bottom 一行落点 + 两行注释）
     "editor/perf.css": 21,        # P273 演出面板样式（新文件，不收进 3471 的 editor.css）
     "editor/editor.css": 8,   # P352：根样式拆成 6 个组件（css/00-tokens…50-scene），入口只剩 1 行说明 + 6 行 @import；规则总数不变
@@ -79,8 +80,8 @@ FILE_BUDGET: dict[str, int] = {
     "editor/css/mobile/20-home.css": 615,   # P408 +1：画布预览加错误覆盖层，接口超时时不再只留一块旧画面；P407f -4：横屏一级页尾部三块同条件 media 并成一处；640/700 摘要 10.5px 保留
     "editor/css/mobile/30-export.css": 356,   # P396 +16：舞台默认回 16:9（去 36%/168 两处裁切）、竖屏幕名并一行、导出横屏三列；P384 +5 收到 102 底账
     "editor/css/mobile/40-scene.css": 378,
-    "editor/css/mobile/45-release-log.css": 72,   # P409 新文件：设置页更新日志卡片。单列文件，避免把 40-scene 顶过 400 行。
-    "engine/editor.py": 1869,    # P406 +11：外观预览接首屏背景与真实台词（签名 + 路由透传 + 背景绘制）
+    "editor/css/mobile/45-release-log.css": 87,   # P409 新文件；P410 +15：版本摘要、改动点数、分组小标题，仍单列不挤 40-scene。
+    "engine/editor.py": 1870,    # P406 +11：外观预览接首屏背景与真实台词（签名 + 路由透传 + 背景绘制）；P410 +1：更新日志渲染器路由
     "engine/editor_asset_api.py": 398,  # P349 素材清单/读取/导入/网址抓取，新文件
     "engine/editor_release_api.py": 560,  # P349 可迁移包/单文件/APK/打包任务，新文件
     "engine/editor_preview_api.py": 237,  # P351 检查/预览/补全/卡片转文本四个路由处理体，新文件

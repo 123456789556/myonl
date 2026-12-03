@@ -544,6 +544,7 @@ class _EditorHandler(AssetApiMixin, ReleaseApiMixin, PreviewApiMixin, AssetShare
         ("GET", "/files_store.js"): "_serve_js",  # P330 手机多剧本文件
         ("GET", "/asset_thumb.js"): "_serve_js", ("GET", "/gal_offline_seed.js"): "_serve_js",
         ("GET", "/ui_polish.js"): "_serve_js", ("GET", "/release_notes.js"): "_serve_js",
+        ("GET", "/release_log.js"): "_serve_js",
         ("GET", "/strip.css"): "_serve_editor_css",
         ("GET", "/ui-fix.css"): "_serve_editor_css", ("GET", "/mobile.css"): "_serve_editor_css", ("GET", "/mobile/home.css"): "_serve_editor_css", ("GET", "/mobile/ui-layout.css"): "_serve_editor_css", ("GET", "/perf.css"): "_serve_editor_css", ("GET", "/ui_layout.js"): "_serve_js",  # P346 补 perf.css 路由（演出参数表单样式此前 404）
         ("GET", "/editor_characters.js"): "_serve_characters_js",

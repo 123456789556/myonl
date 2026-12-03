@@ -37,8 +37,8 @@ MOBILE = [
     "mobile/40-scene.css",
     "mobile/45-release-log.css",
 ]
-# P409 新组件单独用 p409 做 cache buster；其余仍是 p352 原批次。
-MOBILE_VERSIONS = {"mobile/45-release-log.css": "p409"}
+# P410 更新日志组件继续用 p410 做 cache buster；其余仍是 p352 原批次。
+MOBILE_VERSIONS = {"mobile/45-release-log.css": "p410"}
 
 
 def _lines(p: Path) -> int:
@@ -87,9 +87,10 @@ def test_拆分前后总行数不变():
         P407e 保存成功才收页、失败留页；拉伸握把补键盘/ARIA；640/700 拉满预览时不省略摘要，桌面组件 +3 行（1906 → 1909），移动组件 +7 行（1936 → 1943）。
     P407f 电脑/手机握把共用一套事件骨架（editor_uidesign 净减 17 行）；横屏一级页尾部三块同条件 media 并成一处，移动组件 -4 行（1943 → 1939）。
     P408 外观预览/配置超时要盖在手机真正可见的画布上，20-home 加一层 .uid-preview-err，移动组件 +1 行（1939 → 1940）。
-    P409 设置页更新日志：新增 45-release-log.css 卡片与列表，移动组件 +72 行（1940 → 2012）。"""
+    P409 设置页更新日志：新增 45-release-log.css 卡片与列表，移动组件 +72 行（1940 → 2012）。
+    P410 更新日志加版本摘要、改动点数与分组小标题，移动组件 +15 行（2012 → 2027）。"""
     assert sum(_lines(CSS / n) for n in DESKTOP) == 1909
-    assert sum(_lines(CSS / n) for n in MOBILE) == 2012
+    assert sum(_lines(CSS / n) for n in MOBILE) == 2027
 
 
 def test_旧读取口径仍能拿到全部规则():

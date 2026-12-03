@@ -44,6 +44,21 @@
   line-height: 1.6;
   color: var(--subtext1);
 }
+.m-log-count,
+.m-log-sec {
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--subtext0);
+}
+.m-log-sum {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--subtext0);
+}
+.m-log-sec {
+  margin: 12px 0 0;
+}
 .m-log-list {
   margin: 10px 0 0;
   padding-left: 18px;
