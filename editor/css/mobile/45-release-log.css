@@ -1,0 +1,72 @@
+/* P409：设置 → 更新日志。离线包随版本走，卡片用现有中性灰阶，不另起一套配色。 */
+.m-log-lead {
+  margin: 0 auto 14px;
+  max-width: 680px;
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--subtext0);
+}
+.m-log-card {
+  margin: 0 auto 12px;
+  max-width: 680px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 14px;
+  border: 1px solid var(--surface0);
+  border-radius: 8px;
+  background: var(--mantle);
+}
+.m-log-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.m-log-v {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.m-log-date {
+  font-size: 12px;
+  color: var(--subtext0);
+  font-variant-numeric: tabular-nums;
+}
+.m-log-cur {
+  margin-left: auto;
+  padding: 1px 7px;
+  border: 1px solid var(--surface1);
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--subtext1);
+}
+.m-log-list {
+  margin: 10px 0 0;
+  padding-left: 18px;
+}
+.m-log-list li {
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--subtext1);
+}
+.m-log-list li:last-child {
+  margin-bottom: 0;
+}
+.m-log-list b {
+  color: var(--text);
+  font-weight: 600;
+}
+.m-log-foot {
+  margin: 16px auto 0;
+  max-width: 680px;
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--subtext0);
+}

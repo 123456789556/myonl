@@ -35,7 +35,10 @@ MOBILE = [
     "mobile/20-home.css",
     "mobile/30-export.css",
     "mobile/40-scene.css",
+    "mobile/45-release-log.css",
 ]
+# P409 新组件单独用 p409 做 cache buster；其余仍是 p352 原批次。
+MOBILE_VERSIONS = {"mobile/45-release-log.css": "p409"}
 
 
 def _lines(p: Path) -> int:
@@ -51,7 +54,8 @@ def test_入口只留_import_且顺序固定():
 
     mobile = (EDITOR / "mobile.css").read_text(encoding="utf-8")
     assert [ln for ln in mobile.splitlines() if ln.startswith("@import")] == [
-        f'@import url("/css/{name}?v=p352");' for name in MOBILE
+        f'@import url("/css/{name}?v={MOBILE_VERSIONS.get(name, "p352")}");'
+        for name in MOBILE
     ]
     assert ".m-home" not in mobile
 
@@ -82,9 +86,10 @@ def test_拆分前后总行数不变():
         P407d 横屏预览默认 260、常驻握把、浮窗上移、按高度夹上限，移动组件 +12 行（1924 → 1936）。
         P407e 保存成功才收页、失败留页；拉伸握把补键盘/ARIA；640/700 拉满预览时不省略摘要，桌面组件 +3 行（1906 → 1909），移动组件 +7 行（1936 → 1943）。
     P407f 电脑/手机握把共用一套事件骨架（editor_uidesign 净减 17 行）；横屏一级页尾部三块同条件 media 并成一处，移动组件 -4 行（1943 → 1939）。
-    P408 外观预览/配置超时要盖在手机真正可见的画布上，20-home 加一层 .uid-preview-err，移动组件 +1 行（1939 → 1940）。"""
+    P408 外观预览/配置超时要盖在手机真正可见的画布上，20-home 加一层 .uid-preview-err，移动组件 +1 行（1939 → 1940）。
+    P409 设置页更新日志：新增 45-release-log.css 卡片与列表，移动组件 +72 行（1940 → 2012）。"""
     assert sum(_lines(CSS / n) for n in DESKTOP) == 1909
-    assert sum(_lines(CSS / n) for n in MOBILE) == 1940
+    assert sum(_lines(CSS / n) for n in MOBILE) == 2012
 
 
 def test_旧读取口径仍能拿到全部规则():

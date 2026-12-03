@@ -924,6 +924,12 @@
       '<div class="m-sub-h">为什么手机上不自己提醒有新版</div>' +
       '<div class="m-sub-p">安装包按设计不申联网权限（离线也能编），它不会自己去问服务器，所以这里只显示版本号。电脑端有网，在那边「设置中心 → 关于」能查。</div>';
   }
+  // P409：更新日志随包离线带；数据由 tools/sync_release_notes.py 从 CHANGELOG 生成。
+  function releaseLogHtml() {
+    if (typeof window.MYONLReleaseLogHtml === "function") return window.MYONLReleaseLogHtml();
+    return '<div class="m-sub-h">这一版</div>' +
+      '<div class="m-sub-p">v' + esc(appVersion()) + '。这个包没带更新日志数据。</div>';
+  }
 
   function openSettings() {
     if (sheet) { sheet.remove(); sheet = null; return; }
@@ -931,6 +937,7 @@
     try { theme = localStorage.getItem("gal_editor_theme") === "light" ? "light" : "dark"; } catch (e) {}
     var prof = readProfile();
     var pname = prof.name || DEF_NAME;
+    var verLabel = appVersion() === "开发版" ? "开发版" : "v" + appVersion();
     sheet = document.createElement("div");
     // 整页，不是底部抽屉：用户要的是手机相册那种「左上 ‹ 回去」的层
     sheet.className = "m-bin-page m-set-page";
@@ -987,6 +994,8 @@
           '<span>存储方式</span><em>›</em></button>' +
         '<button type="button" class="m-set-row m-set-link" id="mSetPlace">' +
           '<span>数据位置</span><em>›</em></button>' +
+        '<button type="button" class="m-set-row m-set-link" id="mSetLog">' +
+          '<span>更新日志</span><span class="m-set-val">' + esc(verLabel) + '</span><em>›</em></button>' +
         '<button type="button" class="m-set-row m-set-link" id="mSetAbout">' +
           '<span>关于 MYONL</span><em>›</em></button>' +
       '</div>';
@@ -1008,6 +1017,9 @@
     // P255：点关于不再先把设置页删掉 —— 原来那样进子页再返回，人是回到首页，
     // 设置页凭空没了（存储方式/数据位置这两行反而做得对，返回就回到设置页）。
     // 现在三行子页一致：子页盖在设置页上，删掉子页就回来。
+    sheet.querySelector("#mSetLog").addEventListener("click", function () {
+      openSetSub("更新日志", releaseLogHtml());
+    });
     sheet.querySelector("#mSetAbout").addEventListener("click", function () {
       openSetSub("关于 MYONL", aboutHtml());
     });

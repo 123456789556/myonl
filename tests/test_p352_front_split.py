@@ -64,5 +64,5 @@ def test_根样式入口不再承载规则():
     entry = (EDITOR / "editor.css").read_text(encoding="utf-8")
     mobile = (EDITOR / "mobile.css").read_text(encoding="utf-8")
     assert len([ln for ln in entry.splitlines() if ln.startswith("@import")]) == 6
-    assert len([ln for ln in mobile.splitlines() if ln.startswith("@import")]) == 5
+    assert len([ln for ln in mobile.splitlines() if ln.startswith("@import")]) == 6
     assert "{" not in entry and "{" not in mobile

@@ -79,6 +79,7 @@ FILE_BUDGET: dict[str, int] = {
     "editor/css/mobile/20-home.css": 615,   # P408 +1：画布预览加错误覆盖层，接口超时时不再只留一块旧画面；P407f -4：横屏一级页尾部三块同条件 media 并成一处；640/700 摘要 10.5px 保留
     "editor/css/mobile/30-export.css": 356,   # P396 +16：舞台默认回 16:9（去 36%/168 两处裁切）、竖屏幕名并一行、导出横屏三列；P384 +5 收到 102 底账
     "editor/css/mobile/40-scene.css": 378,
+    "editor/css/mobile/45-release-log.css": 72,   # P409 新文件：设置页更新日志卡片。单列文件，避免把 40-scene 顶过 400 行。
     "engine/editor.py": 1869,    # P406 +11：外观预览接首屏背景与真实台词（签名 + 路由透传 + 背景绘制）
     "engine/editor_asset_api.py": 398,  # P349 素材清单/读取/导入/网址抓取，新文件
     "engine/editor_release_api.py": 560,  # P349 可迁移包/单文件/APK/打包任务，新文件
