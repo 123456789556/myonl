@@ -226,13 +226,24 @@ python tools/pack_apk.py --game dist/single/你的作品.html
 
 安装最新版即可，存档不会丢。版本号为四段补零格式（`001.000.000.007`），git tag 与 `engine/_version.py` 必须一致。发版记录见 [docs/CHANGELOG.md](docs/CHANGELOG.md)。
 
+## 开发节奏
+
+一个人在做，节奏按批次走，不按天走。
+
+- 改动攒成一批再发。中间不会每天出安装包，也不会为一行文案发一版。
+- 本地提交按「一件事」切，推送只在整批收口时做。所以仓库的提交历史密、推送次数少，这是有意的。
+- 每批发布前跑全量测试、覆盖率、类型检查和界面探针，数字写进 CHANGELOG；没跑过的不写。
+- 真机验证跟不上 CI。CI 跑的是本机 Chromium 和 Android 模拟环境的等价检查，不等价于真机，CHANGELOG 的「已知上限」会写明哪条没在真机上过。
+
+改动点少于三条不成批。宁可多等两天，也不发「只改了一个措辞」的版本。
+
 ---
 
 # 开发说明
 
 ## 测试与门禁
 
-全量测试当前为 **2210 passed, 9 skipped，退出码 0**（2026-12-02 本机复跑）。界面另有 26 条机器探针，覆盖手机 390×844、横屏 844×390 和桌面 1440×900；CI 在修改 `editor/**`、`web/**` 时运行，失败会指出条目并保留截图。方向盘另有一条独立行为探针 `tools/ui_probe/probe_xy_pad.py`，单独起浏览器锁拖动值与旧滑杆隐藏，不和 26 条串联探针抢页面状态。`tests.yml` 另有两个独立 job：`engine/` 覆盖率低于 80% 即红、`pyright engine` 有任何类型错误即红。真机矩阵工具是 `tools/android_matrix.py`，口径见 `docs/P353-真机矩阵-清单.md`；它只采证据，不把模拟器或 Chromium 视口当真机。
+全量测试当前为 **2226 passed, 9 skipped，退出码 0**（2026-12-03 本机复跑）。界面另有 26 条机器探针，覆盖手机 390×844、横屏 844×390 和桌面 1440×900；CI 在修改 `editor/**`、`web/**` 时运行，失败会指出条目并保留截图。方向盘另有一条独立行为探针 `tools/ui_probe/probe_xy_pad.py`，单独起浏览器锁拖动值与旧滑杆隐藏，不和 26 条串联探针抢页面状态。`tests.yml` 另有两个独立 job：`engine/` 覆盖率低于 80% 即红、`pyright engine` 有任何类型错误即红。真机矩阵工具是 `tools/android_matrix.py`，口径见 `docs/P353-真机矩阵-清单.md`；它只采证据，不把模拟器或 Chromium 视口当真机。
 
 ```powershell
 python -m pytest -q -m "not slow"
@@ -283,10 +294,10 @@ python -m pytest -q -m slow
 
 保留两套后端的原因是：Python 后端有 2210 条测试覆盖，JS 后端目前有 100 份随机组合对拍 + 关键语义回归，测试密度仍不等价。要合并成一套，需要先建立同等密度的 JS 测试。
 
-体积与内存（2026-12-02 单文件实测）：
+体积与内存（2026-12-03 单文件实测）：
 
 - `android/template.apk`：约 2.1 MiB，WebView 壳，`lib/` 下没有 `.so`
-- `dist/web/editor-single.html`：1,748,901 字节（1.67 MiB，内联 51 个脚本 / 9 个样式；同目录还有 `myonl-expr.js` / `myonl-core.js` / `myonl-layout.js` / `myonl-player.js` 四个运行时脚本，构建时同步）
+- `dist/web/editor-single.html`：1,758,969 字节（1.68 MiB，内联 53 个脚本 / 9 个样式；同目录还有 `myonl-expr.js` / `myonl-core.js` / `myonl-layout.js` / `myonl-player.js` 四个运行时脚本，构建时同步）
 - 打包器带内存预算门禁；位图缓存上限 160 MB
 
 ## 源码开发
