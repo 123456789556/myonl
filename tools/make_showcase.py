@@ -10,8 +10,9 @@ try:
 except Exception:
     LABEL_FONT = ImageFont.load_default()
 
-PREVIEW = pathlib.Path(r"D:\娱乐工作区\myonl\MYONL引擎\docs\images\preview")
-DOCS = pathlib.Path(r"D:\娱乐工作区\myonl\MYONL引擎\docs\images")
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+PREVIEW = ROOT / "docs" / "images" / "preview"
+DOCS = ROOT / "docs" / "images"
 DOCS.mkdir(parents=True, exist_ok=True)
 
 

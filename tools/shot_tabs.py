@@ -4,8 +4,9 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
-HTML = pathlib.Path(r"D:\娱乐工作区\myonl\MYONL引擎\dist\web\editor-single.html").resolve().as_uri()
-OUT = pathlib.Path(r"D:\娱乐工作区\myonl\MYONL引擎\docs\images\preview")
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+HTML = (ROOT / "dist" / "web" / "editor-single.html").resolve().as_uri()
+OUT = ROOT / "docs" / "images" / "preview"
 OUT.mkdir(exist_ok=True)
 
 # 一个带两幕、有选项的作品，光靠"拼素材"做不出来，正好用来测编排

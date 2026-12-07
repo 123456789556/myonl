@@ -1,0 +1,95 @@
+"""公开仓库泄露体检：扫当前树和全部历史，找本机路径、账户名、密钥、联系方式。
+
+用法：
+    py -3 tools/audit_leak.py            # 只扫当前版本
+    py -3 tools/audit_leak.py --history  # 连历史一起扫（慢一些）
+
+命中就以退出码 1 结束，可以挂进 CI 或 pre-push。
+规则来源：制度区/总纲分册/第一章-总则-1.md「公开仓库」。
+"""
+import re
+import subprocess
+import sys
+
+# 用片段拼出来，免得本文件自己命中自己
+WIN_ABS = re.compile(r"[A-Za-z]:\\\\?(?:Users|娱乐|项目|work|dev)", re.I)
+HOME_DIR = re.compile(r"[A-Za-z]:\\\\?Users\\\\?([A-Za-z0-9_.-]+)", re.I)
+# 文档里的示例占位，不算泄露
+PLACEHOLDER_USERS = {"me", "user", "username", "name", "xxx", "someone", "yourname"}
+LAN_IP = re.compile(r"\b(?:192\.168|10\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}\b")
+PHONE = re.compile(r"(?<!\d)1[3-9]\d{9}(?!\d)")
+TOKEN = re.compile(r"\b(?:ghp_|gho_|ghs_|github_pat_|AKIA|sk-)[A-Za-z0-9_\-]{12,}")
+PRIVKEY = re.compile(r"BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY")
+MAIL = re.compile(r"[\w.+-]+@(?:qq|163|126|gmail|outlook|hotmail)\.com", re.I)
+
+# 本机账户名之类的定向词，按需自己加。留空也行。
+NAMES = ["chenjing"]
+
+CHECKS = [
+    ("本机绝对路径", WIN_ABS),
+    ("用户目录路径", HOME_DIR),
+    ("内网 IP", LAN_IP),
+    ("手机号", PHONE),
+    ("令牌前缀", TOKEN),
+    ("私钥内容", PRIVKEY),
+    ("私人邮箱", MAIL),
+]
+
+
+def git(*args):
+    p = subprocess.run(["git", *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    return p.stdout
+
+
+def scan(cmd_desc, paths_only):
+    hits = []
+    for label, rx in CHECKS:
+        out = git("grep", "-n", "-I", "-E", rx.pattern, *paths_only) if not cmd_desc else None
+        if out is None:
+            continue
+        for line in out.splitlines():
+            m = HOME_DIR.search(line)
+            if m and m.group(1).lower() in PLACEHOLDER_USERS:
+                continue
+            hits.append((label, line.strip()[:200]))
+    for name in NAMES:
+        out = git("grep", "-n", "-I", "-F", name, *paths_only)
+        for line in out.splitlines():
+            hits.append(("账户名", line.strip()[:200]))
+    return hits
+
+
+def main():
+    history = "--history" in sys.argv
+    hits = scan("", ["--", "."])
+
+    if history:
+        seen = set()
+        for name in NAMES:
+            for line in git("log", "--all", "--oneline", "-S", name).splitlines():
+                if line not in seen:
+                    seen.add(line)
+                    hits.append(("历史里出现过账户名", line.strip()[:200]))
+        # 作者身份也算暴露：只认 GitHub 的 noreply 邮箱
+        for line in git("log", "--all", "--format=%ae|%an").splitlines():
+            mail, _, who = line.partition("|")
+            if "users.noreply.github.com" in mail:
+                continue
+            if line in seen:
+                continue
+            seen.add(line)
+            hits.append(("非 noreply 提交身份", line.strip()[:200]))
+
+    if not hits:
+        print("体检通过：当前树%s没有命中。" % ("和历史" if history else ""))
+        return 0
+
+    print("命中 %d 处：" % len(hits))
+    for label, line in hits:
+        print("  [%s] %s" % (label, line))
+    print("\n公开仓库不许出现上面这些。改掉再提交；历史里的要改写历史才算真删。")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
