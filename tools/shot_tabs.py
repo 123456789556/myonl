@@ -1,6 +1,5 @@
 """进作品后把五个页签逐页截下来，用来判断哪些页还是"相册式"交互。"""
 import pathlib
-import sys
 
 from playwright.sync_api import sync_playwright
 

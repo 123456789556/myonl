@@ -1,6 +1,5 @@
 """把多档截图拼成 README 用的展示图：竖版一排、横版一排。"""
 import pathlib
-import sys
 
 from PIL import Image, ImageDraw, ImageFont
 

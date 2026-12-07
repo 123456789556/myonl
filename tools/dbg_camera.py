@@ -2,7 +2,6 @@
 import os, sys, tempfile
 os.environ["SDL_VIDEODRIVER"] = "dummy"
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import pygame
 from engine import newgame
 from engine.demo import _step
 from engine.renderer import Renderer

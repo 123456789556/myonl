@@ -1,6 +1,5 @@
 """验证「预览比例」这一项真的能在设置里找到、点了会变。"""
 import pathlib
-import sys
 
 from playwright.sync_api import sync_playwright
 
