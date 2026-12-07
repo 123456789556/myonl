@@ -9,7 +9,7 @@
   padding: 4px 12px; font-size: 13px; color: var(--text); cursor: pointer;
   border-radius: var(--r-sm); user-select: none;
 }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.menu-item:hover { background: var(--surface0); }}}}
+@media (hover:hover) and (pointer:fine){.menu-item:hover { background: var(--surface0); }}
 .menu-item.active { background: var(--surface1); }
 .menu-dropdown {
   /* P302：手机顶栏是 72px 高、overflow 截断的横条，绝对定位的下拉只剩第一项可见 → 改视口定位 */
@@ -22,7 +22,7 @@
   padding: 7px 16px; font-size: 13px; color: var(--text); cursor: pointer;
   display: flex; justify-content: space-between; align-items: center;
 }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.menu-dd-item:hover { background: var(--surface1); }}}}
+@media (hover:hover) and (pointer:fine){.menu-dd-item:hover { background: var(--surface1); }}
 .menu-dd-item .shortcut { color: var(--overlay0); font-size: 11px; }
 
 /* 活动栏 */
@@ -36,7 +36,7 @@
   font-size: 20px; cursor: pointer; border-radius: var(--r-md); color: var(--overlay0);
   border-left: 2px solid transparent;
 }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.act-btn:hover { background: var(--base); color: var(--text); }}}}
+@media (hover:hover) and (pointer:fine){.act-btn:hover { background: var(--base); color: var(--text); }}
 .act-btn.active { color: var(--blue-ink); border-left-color: var(--blue-ink); }
 /* P172：活动栏用单字，不用 emoji —— emoji 各系统字形差太多，还自带彩色，
    在深色侧栏里像个贴纸。单字跟主题色走，安静。 */
@@ -124,7 +124,7 @@
   display: flex; align-items: center; justify-content: space-between;
   padding: 8px 14px; cursor: pointer; font-size: 13px; color: var(--text);
 }
-.cmd-item.sel { background: var(--surface0); }@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.cmd-item:hover { background: var(--surface0); }}}}
+.cmd-item.sel { background: var(--surface0); }@media (hover:hover) and (pointer:fine){.cmd-item:hover { background: var(--surface0); }}
 .cmd-item.sel { color: var(--blue-ink); }
 .cmd-sc { color: var(--overlay0); font-size: 11px; }
 .cmd-empty { padding: 16px; text-align: center; color: var(--surface2); font-size: 13px; }
@@ -144,7 +144,7 @@
 .help-list { width: 200px; flex-shrink: 0; overflow: auto; padding: var(--sp-3);
   border-right: 1px solid var(--surface1); }
 .help-item { padding: 8px 10px; border-radius: var(--r-md); cursor: pointer; font-size: 13px; }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.help-item:hover { background: var(--surface0); }}}}
+@media (hover:hover) and (pointer:fine){.help-item:hover { background: var(--surface0); }}
 .help-item.active { background: var(--surface0); color: var(--blue-ink); font-weight: 600; }
 .help-content { flex: 1; overflow: auto; padding: 18px 24px 40px; line-height: 1.75; font-size: 14px; }
 .help-empty { color: var(--surface2); padding: 12px; }
@@ -158,7 +158,7 @@
 .help-content ul, .help-content ol { margin: 6px 0 6px 22px; }
 .help-content li { margin: 2px 0; }
 .help-content a { color: var(--blue-ink); text-decoration: none; }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.help-content a:hover { text-decoration: underline; }}}}
+@media (hover:hover) and (pointer:fine){.help-content a:hover { text-decoration: underline; }}
 .help-content code { background: var(--crust); border: 1px solid var(--surface0);
   border-radius: var(--r-sm); padding: 1px 5px; font-size: 12.5px; color: var(--mauve); }
 .help-content pre { background: var(--crust); border: 1px solid var(--surface0);
@@ -176,7 +176,7 @@
 /* D1 起：面板外壳样式见文末「D1：底部 Dock 面板体系」，此处保留问题行样式 */
 .problems-list { overflow: auto; padding: 4px 0; }
 .problem-row { display: flex; gap: 10px; padding: 4px 12px; cursor: pointer; font-size: 12.5px; }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.problem-row:hover { background: var(--surface0); }}}}
+@media (hover:hover) and (pointer:fine){.problem-row:hover { background: var(--surface0); }}
 .problem-line { color: var(--sky); white-space: nowrap; }
 .problem-msg { color: var(--red); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @keyframes myonl-pulse { 0% { box-shadow: inset 0 0 0 1px var(--green); }
@@ -198,7 +198,7 @@
 /* 标签栏分层：栏底 crust，激活标签 base + 顶部高亮 */
 .editor-tabs { background: var(--crust); border-bottom: 1px solid var(--surface0); }
 .editor-tab { background: transparent; color: var(--subtext0); border-right-color: var(--surface0); }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.editor-tab:hover { background: var(--surface0); }}}}
+@media (hover:hover) and (pointer:fine){.editor-tab:hover { background: var(--surface0); }}
 .editor-tab.active { background: var(--base); border-top-color: var(--blue-ink); color: var(--text);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.03); }
 
@@ -221,14 +221,14 @@
 /* 状态栏：VSCode 式 hover 与问题徽标 */
 .statusbar { gap: var(--sp-1); }
 .sb-item { padding: 0 6px; height: 24px; display: inline-flex; align-items: center; border-radius: var(--r-xs); }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.sb-item:hover { background: var(--surface0); }}}}
+@media (hover:hover) and (pointer:fine){.sb-item:hover { background: var(--surface0); }}
 .sb-item.warn { color: var(--sky); }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.sb-item.warn:hover { background: var(--surface1); }}}}
+@media (hover:hover) and (pointer:fine){.sb-item.warn:hover { background: var(--surface1); }}
 
 /* 检查器 / 时间线折叠 */
 .pane-toggle { margin-left: var(--sp-2); background: none; border: none; color: var(--subtext0);
   cursor: pointer; padding: 0 4px; font-size: 14px; border-radius: var(--r-xs); }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.pane-toggle:hover { background: var(--surface0); color: var(--text); }}}}
+@media (hover:hover) and (pointer:fine){.pane-toggle:hover { background: var(--surface0); color: var(--text); }}
 .inspector.collapsed .inspector-body { display: none; }
 .timeline.collapsed .tl-lane, .timeline.collapsed .tl-link { display: none; }
 .timeline .tl-title { cursor: pointer; user-select: none; }
@@ -240,14 +240,14 @@
   box-shadow: none; display: flex; flex-direction: column; position: relative; }
 .dock.hidden { display: none; }
 .dock-resize { position: absolute; top: -3px; left: 0; right: 0; height: 6px; cursor: ns-resize; z-index: 6; }
-.dock-resize.dragging { background: var(--blue); opacity: .45; }@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.dock-resize:hover { background: var(--blue); opacity: .45; }}}}
+.dock-resize.dragging { background: var(--blue); opacity: .45; }@media (hover:hover) and (pointer:fine){.dock-resize:hover { background: var(--blue); opacity: .45; }}
 .dock-head { display: flex; align-items: center; gap: var(--sp-2); padding: 0 8px 0 0; height: 32px;
   background: var(--crust); border-bottom: 1px solid var(--surface0); flex-shrink: 0; }
 .dock-tabs { display: flex; align-items: stretch; gap: 2px; height: 100%; }
 .dock-tab { background: none; border: none; border-bottom: 2px solid transparent; border-radius: 0;
   color: var(--subtext0); font-size: 11px; font-weight: 600; text-transform: uppercase;
   letter-spacing: .06em; padding: 0 12px; cursor: pointer; }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.dock-tab:hover { color: var(--text); background: var(--surface0); }}}}
+@media (hover:hover) and (pointer:fine){.dock-tab:hover { color: var(--text); background: var(--surface0); }}
 .dock-tab.active { color: var(--blue-ink); border-bottom-color: var(--blue-ink); background: none; }
 .dock-badge { display: inline-block; min-width: 16px; padding: 0 4px; margin-left: 4px;
   border-radius: 50%; background: var(--red); color: var(--base);
@@ -258,7 +258,7 @@
 .dock-pane.hidden { display: none; }
 .dock-log { padding: 4px 0; font-family: "Consolas", "Courier New", monospace; font-size: 12px; }
 .dock-line { display: flex; gap: 10px; padding: 1px 12px; line-height: 1.6; }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.dock-line:hover { background: var(--surface0); }}}}
+@media (hover:hover) and (pointer:fine){.dock-line:hover { background: var(--surface0); }}
 .dock-ts { color: var(--surface2); flex-shrink: 0; user-select: none; }
 .dock-msg { color: var(--text); white-space: pre-wrap; word-break: break-all; }
 
@@ -267,7 +267,7 @@
 .dock-view.hidden { display: none; }
 .dock-seg { background: none; border: 1px solid var(--surface0); color: var(--subtext0);
   font-size: 11px; padding: 2px 9px; border-radius: var(--r-sm); cursor: pointer; font-weight: 600; }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.dock-seg:hover { color: var(--text); border-color: var(--surface1); }}}}
+@media (hover:hover) and (pointer:fine){.dock-seg:hover { color: var(--text); border-color: var(--surface1); }}
 .dock-seg.active { color: var(--blue-ink); border-color: var(--blue-ink); background: rgba(137,180,250,.08); }
 .problem-row.detail { display: block; padding: 6px 12px; }
 .pd-head { display: flex; align-items: center; gap: 10px; }
@@ -297,7 +297,7 @@
 .cl-card:nth-child(3n) { animation-delay: .2s; }
 .cl-card::before { content: ""; position: absolute; top: -7px; left: 50%; width: 14px; height: 8px;
   transform: translateX(-50%); border: 1px solid var(--surface2); border-radius: 2px; background: var(--crust); }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.cl-card:hover { border-color: var(--blue-ink); animation-play-state: paused; }}}}
+@media (hover:hover) and (pointer:fine){.cl-card:hover { border-color: var(--blue-ink); animation-play-state: paused; }}
 .cl-card img, .cl-card .cl-audio { width: 84px; height: 60px; object-fit: cover; border-radius: 3px;
   display: block; background: var(--crust); }
 .cl-card .cl-audio { display: flex; align-items: center; justify-content: center; color: var(--blue-ink); font-size: 22px; }
@@ -308,7 +308,7 @@
   z-index: 31; cursor: pointer; display: flex; align-items: center; justify-content: center;
   background: linear-gradient(180deg, var(--surface0), transparent); color: var(--surface2);
   font-size: 11px; opacity: .55; transition: opacity .2s; user-select: none; }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.cl-trigger:hover { opacity: 1; color: var(--blue-ink); }}}}
+@media (hover:hover) and (pointer:fine){.cl-trigger:hover { opacity: 1; color: var(--blue-ink); }}
 @keyframes cl-swing { from { transform: rotate(-1.6deg); } to { transform: rotate(1.6deg); } }
 @media (prefers-reduced-motion: reduce) {
   .clothesline { transition: none; }
@@ -319,7 +319,7 @@
 .cl-tabs { position: absolute; top: 7px; left: 16px; display: flex; gap: 6px; z-index: 32; }
 .cl-tab { font-size: 10.5px; color: var(--surface2); background: var(--crust); border: 1px solid var(--surface0);
   border-radius: var(--r-pill); padding: 1px 8px; cursor: pointer; font-family: inherit; }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.cl-tab:hover { color: var(--text); }}}}
+@media (hover:hover) and (pointer:fine){.cl-tab:hover { color: var(--text); }}
 .cl-tab.active { color: var(--blue-ink); border-color: var(--blue-ink); }
 .cl-line { top: 34px; }
 .cl-items { padding: 38px 22px 18px; }
@@ -327,7 +327,7 @@
 .cl-pin { position: absolute; top: 2px; right: 2px; width: 16px; height: 16px; padding: 0; background: none;
   border: none; color: var(--surface2); cursor: pointer; font-size: 10px; line-height: 16px;
   border-radius: var(--r-xs); }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.cl-pin:hover { background: var(--surface0); color: var(--sky); }}}}
+@media (hover:hover) and (pointer:fine){.cl-pin:hover { background: var(--surface0); color: var(--sky); }}
 .cl-card.pinned .cl-pin { color: var(--sky); }
 .cl-card.preview img { height: 52px; }
 .cl-card.dragging { opacity: .4; }

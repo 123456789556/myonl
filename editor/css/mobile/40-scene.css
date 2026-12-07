@@ -342,12 +342,12 @@ html.m-shell .m-tab::before { content: ""; position: absolute; left: 50%; top: 5
 #sfJump { min-height: 44px; }
 
 @media (orientation: landscape) and (max-height: 520px) { .p202-box { top: 12px; transform: none; } }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {
+@media (hover:hover) and (pointer:fine) {
 @media (hover:hover) and (pointer:fine){.editor-toolbar .tb-btn:hover { background: var(--surface1); border-color: var(--surface2); }}
 @media (hover:hover) and (pointer:fine){.editor-toolbar .tb-btn.primary:hover { background: var(--lavender); border-color: var(--lavender); }}
 @media (hover:hover) and (pointer:fine){.right-tab:hover { color: var(--text); }}
 @media (hover:hover) and (pointer:fine){.set-tab:hover { background: var(--surface0); color: var(--text); }}
-}}
+}
 
 /* ===== P293：设置页 / UI 设计页的「空安全带」=====
    这两页是 .center-page（不是 scene-page / export），手机壳里上面先留了 28px 内边距再放页头，

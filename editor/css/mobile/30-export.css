@@ -256,7 +256,7 @@ html.m-shell #uidExportPortable { background: var(--base) !important; color: var
   .m-prev-grip { left: calc(var(--m-rail, 232px) + var(--m-prev, 34%) + 13px); }
   .m-rail-grip::after, .m-prev-grip::after { content: ""; position: absolute; top: 12px; width: 1px; height: 44px; background: rgba(14, 99, 156, .28); transition: width .12s, height .12s, background .12s; }
   .m-rail-grip::after { left: 13px; } .m-prev-grip::after { left: 30px; }
-  @media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.m-rail-grip:hover::after, .m-prev-grip:hover::after { background: rgba(14, 99, 156, .45); }}}}
+  @media (hover:hover) and (pointer:fine){.m-rail-grip:hover::after, .m-prev-grip:hover::after { background: rgba(14, 99, 156, .45); }}
   .m-rail-grip.on::after, .m-prev-grip.on::after { width: 2px; height: 56px; background: rgba(14, 99, 156, .8); }
   .m-rail-grip.on::after { left: 12px; } .m-prev-grip.on::after { left: 30px; }
   html.m-shell.m-dragging, html.m-shell.m-dragging * { cursor: col-resize !important; user-select: none; }

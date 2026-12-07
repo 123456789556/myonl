@@ -9,7 +9,7 @@
 .modal-check { display: flex; align-items: flex-start; gap: var(--sp-3); margin-top: var(--sp-5); font-size: 13px; color: var(--text); line-height: 1.6; }
 .modal-check input[type="checkbox"] { width: 14px; height: 14px; flex: 0 0 14px; margin-top: 3px; }
 .modal-actions .danger { background: var(--red); }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.modal-actions .danger:hover { background: var(--maroon); }}}}
+@media (hover:hover) and (pointer:fine){.modal-actions .danger:hover { background: var(--maroon); }}
 .toast-wrap {
   position: fixed; right: 18px; bottom: 18px; z-index: 500;
   display: flex; flex-direction: column; gap: var(--sp-3); pointer-events: none;
@@ -26,7 +26,7 @@
 /* 新建游戏弹窗 */
 .top-btn { background: var(--surface0); color: var(--text); font-weight: normal; padding: 6px 12px; }
 .hidden { display: none !important; }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.top-btn:hover { background: var(--surface1); }}}}
+@media (hover:hover) and (pointer:fine){.top-btn:hover { background: var(--surface1); }}
 .top-btn.active { background: var(--blue); color: var(--base); }
 .modal-mask {
   position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 300;
@@ -193,7 +193,7 @@ html:not(.m-shell) .center-page.uid-page .modal-err { max-width: var(--uid-col);
   position: absolute; top: 10px; right: 12px; background: none; border: none;
   color: var(--overlay0); font-size: 12px; cursor: pointer; padding: 2px 6px; font-weight: normal;
 }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.ob-skip:hover { color: var(--text); background: var(--surface0); }}}}
+@media (hover:hover) and (pointer:fine){.ob-skip:hover { color: var(--text); background: var(--surface0); }}
 .ob-step-tag { font-size: 11px; color: var(--overlay0); margin-bottom: var(--sp-1); }
 .ob-title { font-size: 15px; font-weight: bold; color: var(--sky); margin-bottom: var(--sp-3); }
 .ob-desc { font-size: 13px; color: var(--text); line-height: 1.8; }
@@ -227,7 +227,7 @@ html:not(.m-shell) .center-page.uid-page .modal-err { max-width: var(--uid-col);
   content: ""; position: absolute; left: 2px; top: 0; bottom: 0;
   width: 2px; background: var(--surface0); transition: background .12s;
 }
-.splitter.dragging::after { background: var(--blue); }@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.splitter:hover::after { background: var(--blue); }}}}
+.splitter.dragging::after { background: var(--blue); }@media (hover:hover) and (pointer:fine){.splitter:hover::after { background: var(--blue); }}
 body.col-resizing { cursor: col-resize; user-select: none; }
 .line-numbers .ln.cur { color: var(--text); background: var(--surface0); }
 
@@ -259,13 +259,13 @@ body.col-resizing { cursor: col-resize; user-select: none; }
   background: var(--surface0); color: var(--red); border: none; border-radius: var(--r-sm);
   cursor: pointer; font-size: 12px; padding: 0;
 }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.insp-del:hover { background: var(--surface1); }}}}
+@media (hover:hover) and (pointer:fine){.insp-del:hover { background: var(--surface1); }}
 .insp-actions { display: flex; gap: var(--sp-2); margin-top: var(--sp-3); }
 .insp-actions button { padding: 5px 10px; font-size: 12px; }
 .insp-add {
   background: var(--surface0) !important; color: var(--blue-ink) !important; font-weight: normal;
 }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.insp-add:hover { background: var(--surface1) !important; }}}}
+@media (hover:hover) and (pointer:fine){.insp-add:hover { background: var(--surface1) !important; }}
 .fp-head {
   height: 40px; display: flex; align-items: center; gap: var(--sp-2);
   padding: 0 8px; border-bottom: 1px solid var(--surface0); flex-shrink: 0;
@@ -273,7 +273,7 @@ body.col-resizing { cursor: col-resize; user-select: none; }
 /* D3：侧栏分区标题可折叠（chevron 指示 ▾ 展开 / ▸ 折叠） */
 .fp-head, .fp-outline-head { cursor: pointer; user-select: none; }
 .fp-chev { width: 12px; flex-shrink: 0; color: var(--overlay0); font-size: 10px; line-height: 1; text-align: center; }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.fp-head:hover .fp-chev, .fp-outline-head:hover .fp-chev { color: var(--text); }}}}
+@media (hover:hover) and (pointer:fine){.fp-head:hover .fp-chev, .fp-outline-head:hover .fp-chev { color: var(--text); }}
 .fp-title { font-size: 13px; color: var(--blue-ink); font-weight: bold; }
 .fp-tree { flex: 1; overflow-y: auto; padding: 6px 4px; min-height: 0; }
 .fp-dir, .fp-item {
@@ -281,7 +281,7 @@ body.col-resizing { cursor: col-resize; user-select: none; }
   font-size: 12px; color: var(--subtext1); cursor: pointer; border-radius: var(--r-sm);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.fp-dir:hover, .fp-item:hover { background: var(--base); color: var(--text); }}}}
+@media (hover:hover) and (pointer:fine){.fp-dir:hover, .fp-item:hover { background: var(--base); color: var(--text); }}
 .fp-item.cur { background: var(--surface0); color: var(--blue-ink); }
 .fp-item .fp-dirty { width: 8px; flex-shrink: 0; text-align: center; }
 .fp-item.dirty .fp-dirty::before { content: "●"; color: var(--sky); font-size: 9px; }
@@ -297,7 +297,7 @@ body.col-resizing { cursor: col-resize; user-select: none; }
   padding: 2px 4px 2px 14px; cursor: pointer; color: var(--text); border-radius: var(--r-xs);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.ol-label:hover, .ol-jump:hover { background: var(--base); }}}}
+@media (hover:hover) and (pointer:fine){.ol-label:hover, .ol-jump:hover { background: var(--base); }}
 .ol-jump { color: var(--subtext1); }
 .ol-jump .to { color: var(--surface2); font-size: 11px; }
 .ol-err { color: var(--red); padding: 2px 4px; font-size: 11px; }
@@ -341,14 +341,14 @@ body.col-resizing { cursor: col-resize; user-select: none; }
   background: var(--crust); border: 1px solid var(--surface0); border-radius: var(--r-xs);
   color: var(--overlay0); font-size: 14px;
 }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.tl-node:hover img, .tl-node:hover .box { border-color: var(--blue-ink); }}}}
+@media (hover:hover) and (pointer:fine){.tl-node:hover img, .tl-node:hover .box { border-color: var(--blue-ink); }}
 .tl-node .nm { font-size: 10px; color: var(--subtext1); max-width: 62px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tl-node .nm.miss { color: var(--red); }
 .tl-link { width: 16px; height: 1px; background: var(--surface1); flex-shrink: 0; margin-bottom: 14px; }
 
 /* 卡片视图跨文件总览 */
 .card-file-head { font-size: 13px; color: var(--blue-ink); font-weight: bold; padding: 8px 4px 4px; cursor: pointer; }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.card-file-head:hover { text-decoration: underline; }}}}
+@media (hover:hover) and (pointer:fine){.card-file-head:hover { text-decoration: underline; }}
 .card-ro-tip {
   background: var(--surface0); border: 1px solid var(--surface1); border-radius: var(--r-lg);
   padding: 10px 12px; color: var(--subtext1); font-size: 12px; line-height: 1.7;

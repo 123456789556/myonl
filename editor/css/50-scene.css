@@ -12,7 +12,7 @@
 .scene-page .scene-body { display: flex; flex: 1; min-height: 0; }
 .scene-list { width: 236px; flex-shrink: 0; overflow: auto; padding: 8px; background: #1a1a1a; border-right: 1px solid var(--surface0); }
 .scene-item { padding: 8px 10px; border-radius: var(--r-md); cursor: pointer; margin-bottom: 2px; border-left: 2px solid transparent; }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.scene-item:hover { background: var(--surface0); }}}}
+@media (hover:hover) and (pointer:fine){.scene-item:hover { background: var(--surface0); }}
 .scene-item.active { background: rgba(77,170,252,.14); border-left-color: var(--blue-ink); }
 /* 场景视图列表虚拟滚动：行高必须与 editor_scene.js 的 ROW_H 一致 */
 .scene-page .scene-rows { position: relative; }
@@ -25,7 +25,7 @@
   font-size: 12.5px; color: var(--subtext0); cursor: pointer; user-select: none;
   border-radius: var(--r-md);
 }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.scene-page .scene-chapter:hover { background: var(--surface0); color: var(--text); }}}}
+@media (hover:hover) and (pointer:fine){.scene-page .scene-chapter:hover { background: var(--surface0); color: var(--text); }}
 .scene-page .sc-chev { width: 10px; flex-shrink: 0; opacity: .8; }
 .scene-page .sc-ch-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .scene-page .sc-ch-count { opacity: .6; font-size: 10.5px; }
@@ -98,7 +98,7 @@
   display: block; width: 100%; text-align: left; background: transparent; color: var(--text);
   font-size: 13px; font-weight: normal; padding: 6px 10px; border-radius: var(--r-sm);
 }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.scene-ctx button:hover:not(:disabled) { background: var(--surface0); }}}}
+@media (hover:hover) and (pointer:fine){.scene-ctx button:hover:not(:disabled) { background: var(--surface0); }}
 .scene-ctx button:disabled { color: var(--overlay0); cursor: default; }
 .scene-ctx button.danger { color: var(--red); }
 .scene-ctx-sep { height: 1px; margin: 4px 6px; background: var(--surface1); }
@@ -154,7 +154,7 @@
 
 /* E4：入门任务进度（可折叠、自动勾选、不弹窗） */
 .fp-task-head { display: flex; align-items: center; gap: 6px; padding: 6px 10px; font-size: 11.5px; color: var(--subtext0); cursor: pointer; user-select: none; border-top: 1px solid var(--surface0); }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.fp-task-head:hover { color: var(--text); }}}}
+@media (hover:hover) and (pointer:fine){.fp-task-head:hover { color: var(--text); }}
 .fp-task-count { margin-left: auto; opacity: .7; font-size: 10.5px; }
 .fp-task { padding: 2px 10px 8px; font-size: 11.5px; color: var(--subtext0); overflow: auto; }
 .fp-task.hidden { display: none; }
@@ -184,7 +184,7 @@ input[type="color"] {
   color: var(--subtext0); font-size: 12.5px; cursor: pointer;
   transition: border-color 120ms ease, color 120ms ease, background 120ms ease;
 }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.char-add-tile:hover { border-color: var(--blue-ink); color: var(--text); background: rgba(77,170,252,.08); }}}}
+@media (hover:hover) and (pointer:fine){.char-add-tile:hover { border-color: var(--blue-ink); color: var(--text); background: rgba(77,170,252,.08); }}
 
 /* ===== 场景视图：视频/纯画面 ===== */
 .sc-badge { display: inline-block; margin-left: 6px; font-size: 10px; color: var(--subtext0); border: 1px solid var(--surface1); border-radius: var(--r-pill); padding: 0 6px; vertical-align: 1px; }
@@ -238,7 +238,7 @@ input[type="color"] {
 .uid-stage img { width: 100%; height: auto; display: block; cursor: zoom-in; border-radius: var(--r-md); }
 .uid-drag-body { position: absolute; display: none; cursor: move; border-radius: 4px; outline: 1px dashed rgba(137, 180, 250, 0.55); }
 .uid-stage.on .uid-drag-body { display: block; }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.uid-drag-body:hover { outline-color: var(--blue-ink); background: rgba(137, 180, 250, 0.10); }}}}
+@media (hover:hover) and (pointer:fine){.uid-drag-body:hover { outline-color: var(--blue-ink); background: rgba(137, 180, 250, 0.10); }}
 .uid-drag-body.dragging, .uid-drag-edge.dragging { outline: 1px solid var(--blue); background: rgba(137, 180, 250, 0.16); }
 .uid-drag-edge { position: absolute; left: 0; right: 0; height: 12px; display: none; cursor: ns-resize; }
 .uid-stage.on .uid-drag-edge { display: block; }
@@ -249,7 +249,7 @@ input[type="color"] {
 .uid-drag-edge-v.dragging { outline: 1px solid var(--blue); background: rgba(137, 180, 250, 0.16); }
 .uid-presets { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: 8px 0 10px; }
 .uid-preset { padding: 5px 10px; border-radius: var(--r-sm); border: 1px solid var(--surface0); background: var(--mantle); color: var(--text); font-size: 12px; cursor: pointer; }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.uid-preset:hover { border-color: var(--blue-ink); color: var(--blue-ink); }}}}
+@media (hover:hover) and (pointer:fine){.uid-preset:hover { border-color: var(--blue-ink); color: var(--blue-ink); }}
 .uid-preset.active { border-color: var(--blue-ink); background: rgba(137, 180, 250, 0.14); color: var(--blue-ink); }
 
 /* P57 的「画布 + 属性」两栏在 P406 变成整页布局，规则见 20-panels.css。 */

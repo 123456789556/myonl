@@ -190,7 +190,7 @@
   color: var(--text); border-radius: var(--r-md);
   padding: 6px 12px; font-size: 12px; font-family: inherit; cursor: pointer;
 }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.lk-btn:hover { background: rgba(137, 180, 250, .16); border-color: var(--blue-ink); }}}}
+@media (hover:hover) and (pointer:fine){.lk-btn:hover { background: rgba(137, 180, 250, .16); border-color: var(--blue-ink); }}
 .lk-primary { background: rgba(137, 180, 250, .16); border-color: var(--blue-ink); color: var(--blue-ink); }
 /* P74：手机上设置中心的分页从左侧竖列改成顶部横排。
    原来 .set-tabs 固定 132px 竖列，390 宽的屏幕上先被吃掉三分之一，

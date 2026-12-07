@@ -66,7 +66,7 @@ body { display: flex; flex-direction: column; overflow: hidden; }
   background: var(--surface1); border-radius: var(--r-pill);
   border: 1px solid transparent; background-clip: content-box;
 }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){::-webkit-scrollbar-thumb:hover { background: var(--overlay0); }}}}
+@media (hover:hover) and (pointer:fine){::-webkit-scrollbar-thumb:hover { background: var(--overlay0); }}
 ::-webkit-scrollbar-corner { background: transparent; }
 
 /* 顶栏 */
@@ -77,20 +77,20 @@ body { display: flex; flex-direction: column; overflow: hidden; }
 /* 标签页栏（VSCode/Trae 式：贴在编辑区顶部，标签从活动栏/侧边栏右侧开始） */
 .editor-tabs { display: flex; align-items: center; background: var(--mantle); padding: 0 4px; height: 32px; border-bottom: 1px solid var(--crust); flex-shrink: 0; overflow-x: auto; }
 .editor-tab { display: inline-flex; align-items: center; gap: var(--sp-2); background: var(--mantle); color: var(--subtext1); font-size: 13px; padding: 0 14px; height: 32px; border-right: 1px solid var(--crust); border-top: 2px solid transparent; cursor: pointer; user-select: none; white-space: nowrap; }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.editor-tab:hover { background: var(--surface0); }}}}
+@media (hover:hover) and (pointer:fine){.editor-tab:hover { background: var(--surface0); }}
 .editor-tab.active { background: var(--base); border-top: 2px solid var(--blue); color: var(--text); }
 /* P211：这里原来写死 #ffffff（照着深色主题写的），浅色主题下 --base 是 #ffffff →
    白底白字，当前文件的标签名整个看不见（实测 fg/bg 都是 255,255,255）。改成跟主题走。 */
 .editor-tab.active .tab-name { color: var(--text); font-weight: 600; }
 .editor-tab.tab-empty { color: var(--surface2); font-style: italic; cursor: default; }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.editor-tab.tab-empty:hover { background: var(--mantle); }}}}
+@media (hover:hover) and (pointer:fine){.editor-tab.tab-empty:hover { background: var(--mantle); }}
 .editor-tab .tab-name { color: var(--text); }
 .editor-tab .tab-dirty { width: 6px; height: 6px; border-radius: 50%; background: transparent; display: inline-block; }
 .editor-tab.dirty .tab-dirty { background: var(--sky); }
 .editor-tab .tab-close { color: var(--subtext1); font-size: 11px; padding: 0 2px; border-radius: var(--r-xs); }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.editor-tab .tab-close:hover { background: var(--surface1); color: var(--red); }}}}
+@media (hover:hover) and (pointer:fine){.editor-tab .tab-close:hover { background: var(--surface1); color: var(--red); }}
 .editor-tab.tab-plus { color: var(--subtext1); background: transparent; border-top: 1px solid transparent; }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.editor-tab.tab-plus:hover { background: var(--surface0); color: var(--text); }}}}
+@media (hover:hover) and (pointer:fine){.editor-tab.tab-plus:hover { background: var(--surface0); color: var(--text); }}
 .spacer { flex: 1; }
 /* P42：语法状态移入底部状态栏（VS Code 式），配色沿用 ok/err */
 .statusbar .status { font-size: 12px; }
@@ -100,6 +100,6 @@ button {
   background: var(--blue); color: var(--base); border: none; padding: 7px 16px;
   border-radius: var(--r-md); cursor: pointer; font-size: 13px; font-weight: bold;
 }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){button:hover { background: var(--lavender); }}}}
+@media (hover:hover) and (pointer:fine){button:hover { background: var(--lavender); }}
 button:disabled { opacity: 0.5; cursor: not-allowed; }
 

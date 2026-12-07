@@ -8,7 +8,7 @@
    于是 SVG 和汉字并排挤在 40px 格子里（实测 svg x=7 w=18、字 x=25 w=16），看着像乱码。
    有 SVG 就以 SVG 为准，单字退场。 */
 .act-btn.has-svg-icon .act-ic { display: none; }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.act-btn.has-svg-icon:hover { color: var(--text); background: var(--base); }}}}
+@media (hover:hover) and (pointer:fine){.act-btn.has-svg-icon:hover { color: var(--text); background: var(--base); }}
 .act-btn.active { color: var(--lavender); border-left-color: var(--blue-ink); background: var(--base); }
 
 .source-wrap { position: relative; }
@@ -73,7 +73,7 @@
 .qs-file { display: flex; align-items: center; gap: 6px; padding: 6px 14px 4px; font-size: 12px; color: var(--subtext1); }
 .qs-file .qs-count { color: var(--surface2); }
 .qs-row { display: flex; align-items: baseline; gap: 10px; padding: 4px 14px 4px 30px; cursor: pointer; font-size: 13px; color: var(--text); }
-.qs-row.active { background: var(--surface0); }@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.qs-row:hover { background: var(--surface0); }}}}
+.qs-row.active { background: var(--surface0); }@media (hover:hover) and (pointer:fine){.qs-row:hover { background: var(--surface0); }}
 .qs-row .qs-ln { width: 42px; text-align: right; color: var(--surface2); font-family: "Consolas", monospace; flex-shrink: 0; }
 .qs-row .qs-txt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: "Consolas", monospace; }
 .qs-row .qs-txt mark { background: rgba(137,180,250,.28); color: var(--lavender); border-radius: 2px; padding: 0 1px; }
@@ -133,7 +133,7 @@
   background: var(--surface0); color: var(--text); border: 1px solid var(--surface1);
   border-radius: var(--r-sm); height: 22px; padding: 0 6px; font-size: 12px; cursor: pointer;
 }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.find-btn:hover { background: var(--surface1); }}}}
+@media (hover:hover) and (pointer:fine){.find-btn:hover { background: var(--surface1); }}
 .find-btn.wide { padding: 0 10px; }
 .find-layer { color: transparent; }
 .find-layer .find-hit { background: rgba(249, 226, 175, .28); color: transparent; border-radius: 2px; }
@@ -158,7 +158,7 @@
 
 /* T8：状态栏保存分段 */
 .sb-item.dirty { color: var(--sky); }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.sb-item.dirty:hover { background: var(--surface1); }}}}
+@media (hover:hover) and (pointer:fine){.sb-item.dirty:hover { background: var(--surface1); }}
 
 
 /* ===== 图标/文字取舍批（2026-11-01）：图标按钮只放图标，主操作才带文字 ===== */
@@ -220,7 +220,7 @@
 .cp-hint { font-size: 11px; color: var(--surface2); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cp-spacer { flex: 1; }
 .cp-btn { height: 22px; padding: 0 9px; border-radius: var(--r-md); border: 1px solid var(--surface0); background: var(--surface0); color: var(--text); font-size: 11px; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.cp-btn:hover { background: var(--surface1); }}}}
+@media (hover:hover) and (pointer:fine){.cp-btn:hover { background: var(--surface1); }}
 .cp-btn.on { background: var(--blue); border-color: var(--blue-ink); color: #11111b; }
 .cp-body { flex: 1; overflow: auto; padding: 16px 20px; }
 .cp-body .modal { position: static; width: 100% !important; max-width: none !important; max-height: none !important; margin: 0; padding: 0; background: transparent; border: none; box-shadow: none; }
@@ -257,7 +257,7 @@ html, body {
   border-radius: var(--r-sm);
   white-space: nowrap; flex-shrink: 0;   /* 窄窗口不挤压换行、不截顶 */
 }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.menu-item:hover { background: var(--surface0); color: var(--text); }}}}
+@media (hover:hover) and (pointer:fine){.menu-item:hover { background: var(--surface0); color: var(--text); }}
 .menu-item.active { background: var(--surface1); color: var(--text); }
 .menubar .mb-brand { color: var(--surface2); font-size: 11px; letter-spacing: .18em; }
 .menubar .mb-search { height: 24px; background: #171717; border-color: #303030; }
@@ -268,7 +268,7 @@ html, body {
   height: 24px; padding: 0 10px; font-size: 12px; color: var(--subtext1);
   background: transparent; border: 1px solid transparent; border-radius: var(--r-sm);
 }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.menubar .mb-act:hover { background: var(--surface0); color: var(--text); border-color: var(--surface0); }}}}
+@media (hover:hover) and (pointer:fine){.menubar .mb-act:hover { background: var(--surface0); color: var(--text); border-color: var(--surface0); }}
 .menubar .mb-act:active { opacity: .72; }
 :root[data-theme="light"] .menubar .mb-act { color: var(--subtext0); }
 
@@ -279,7 +279,7 @@ html, body {
   background: transparent; border: 1px solid transparent; color: var(--subtext1);
   border-radius: var(--r-sm);
 }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.menubar .mb-level:hover { background: var(--surface0); color: var(--text); border-color: var(--surface0); }}}}
+@media (hover:hover) and (pointer:fine){.menubar .mb-level:hover { background: var(--surface0); color: var(--text); border-color: var(--surface0); }}
 .menubar .mb-level option { background: var(--mantle); color: var(--text); }
 :root[data-theme="light"] .menubar .mb-level { color: var(--subtext0); }
 /* Level 1 新手：隐藏专业件（!important 才能压过面板自己的内联 display） */
@@ -301,7 +301,7 @@ body.editor-level-3 .tabs { display: flex !important; }
   border-left: 2px solid transparent;
   transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
 }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.act-btn:hover { background: var(--surface0); color: var(--text); }}}}
+@media (hover:hover) and (pointer:fine){.act-btn:hover { background: var(--surface0); color: var(--text); }}
 .act-btn.active { background: var(--surface0); color: var(--lavender); border-left-color: var(--blue-ink); }
 
 /* ---- 侧栏：分区标题更小更克制；行高更矮 ---- */
@@ -311,7 +311,7 @@ body.editor-level-3 .tabs { display: flex !important; }
   font-size: 11.5px; letter-spacing: .04em; font-weight: 600;
   color: var(--subtext1);
 }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.fp-head:hover, .fp-outline-head:hover { background: var(--surface0); }}}}
+@media (hover:hover) and (pointer:fine){.fp-head:hover, .fp-outline-head:hover { background: var(--surface0); }}
 .fp-title { font-size: 11.5px; }
 .fp-tree, .fp-outline { padding: 4px 0; }
 .fp-file, .fp-dir {
@@ -319,7 +319,7 @@ body.editor-level-3 .tabs { display: flex !important; }
   font-size: 12.5px; color: var(--subtext1);
   transition: background 100ms ease, color 100ms ease;
 }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.fp-file:hover, .fp-dir:hover { background: var(--surface0); color: var(--text); }}}}
+@media (hover:hover) and (pointer:fine){.fp-file:hover, .fp-dir:hover { background: var(--surface0); color: var(--text); }}
 .fp-file.active { background: rgba(77,170,252,.16); color: var(--text); }
 .fp-outline .ol-item { padding: 3px 10px; border-radius: var(--r-sm); font-size: 12px; }
 
@@ -331,10 +331,10 @@ body.editor-level-3 .tabs { display: flex !important; }
   border-top: 1px solid transparent;
   transition: background 110ms ease, color 110ms ease;
 }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.editor-tab:hover { background: #232323; color: var(--text); }}}}
+@media (hover:hover) and (pointer:fine){.editor-tab:hover { background: #232323; color: var(--text); }}
 .editor-tab.active { background: var(--base); color: var(--text); border-top-color: var(--blue-ink); }
 .editor-tab .tab-close { opacity: .55; }
-.editor-tab.active .tab-close { opacity: 1; }@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.editor-tab:hover .tab-close { opacity: 1; }}}}
+.editor-tab.active .tab-close { opacity: 1; }@media (hover:hover) and (pointer:fine){.editor-tab:hover .tab-close { opacity: 1; }}
 
 /* ---- 面包屑 ---- */
 .breadcrumb { height: 24px; padding: 0 12px; font-size: 12px; color: var(--surface2); }
@@ -382,19 +382,19 @@ textarea#source, .hl-layer { font-size: 13.5px; line-height: 1.6; }
   font-size: 11.5px; color: var(--subtext0);
 }
 .statusbar .sb-item { padding: 0 8px; height: 22px; display: inline-flex; align-items: center; border-radius: var(--r-xs); }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.statusbar .sb-item:hover { background: var(--surface0); color: var(--text); }}}}
+@media (hover:hover) and (pointer:fine){.statusbar .sb-item:hover { background: var(--surface0); color: var(--text); }}
 .statusbar .sb-sep { width: 1px; height: 12px; background: var(--surface0); }
 
 /* ---- 按钮 / 输入 / 焦点 ---- */
 button { height: 28px; padding: 0 14px; border-radius: var(--r-md); font-size: 12.5px; font-weight: 600; background: var(--blue); color: #0b0b0b; transition: filter 120ms ease; }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){button:hover { filter: brightness(1.12); }}}}
+@media (hover:hover) and (pointer:fine){button:hover { filter: brightness(1.12); }}
 button:disabled { opacity: .45; filter: none; cursor: not-allowed; }
 .icon-btn {
   height: 24px; min-width: 24px; padding: 0 7px; background: transparent; color: var(--subtext0);
   border: 1px solid transparent; border-radius: var(--r-sm); font-size: 12px; font-weight: 500;
   transition: background 110ms ease, color 110ms ease, border-color 110ms ease;
 }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.icon-btn:hover { background: var(--surface0); color: var(--text); border-color: #333; }}}}
+@media (hover:hover) and (pointer:fine){.icon-btn:hover { background: var(--surface0); color: var(--text); border-color: #333; }}
 input, select, textarea { font-family: inherit; }
 input[type="text"], input[type="search"], select {
   height: 28px; padding: 0 10px; border-radius: var(--r-md);
@@ -405,7 +405,7 @@ input[type="checkbox"] { accent-color: var(--blue-ink); }
 :focus-visible { outline: 1px solid var(--blue); outline-offset: -1px; }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: #3a3a3a; border-radius: 4px; border: 2px solid transparent; background-clip: content-box; }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){::-webkit-scrollbar-thumb:hover { background: #4a4a4a; }}}}
+@media (hover:hover) and (pointer:fine){::-webkit-scrollbar-thumb:hover { background: #4a4a4a; }}
 
 /* ---- 中心页面（设置/UI 设计） ---- */
 .center-page { background: var(--base); border-top: 1px solid var(--surface0); }
@@ -413,7 +413,7 @@ input[type="checkbox"] { accent-color: var(--blue-ink); }
 .cp-title { font-size: 12.5px; font-weight: 600; color: var(--text); }
 .cp-hint { color: var(--surface2); }
 .cp-btn { height: 24px; background: transparent; border: 1px solid var(--surface0); color: var(--subtext1); font-weight: 500; }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.cp-btn:hover { background: var(--surface0); color: var(--text); }}}}
+@media (hover:hover) and (pointer:fine){.cp-btn:hover { background: var(--surface0); color: var(--text); }}
 .cp-btn.on { background: rgba(77,170,252,.18); border-color: var(--blue-ink); color: var(--lavender); }
 .cp-body { padding: 18px 22px; }
 .set-tabs { width: 150px; border-right: 1px solid var(--surface0); padding-right: 10px; }
@@ -435,7 +435,7 @@ input[type="checkbox"] { accent-color: var(--blue-ink); }
 #richToolbar { gap: 6px !important; padding: 5px 8px !important; border-bottom: 1px solid var(--surface0) !important; }
 #richToolbar .icon-btn { width: 26px; min-width: 26px; padding: 0; align-items: center; justify-content: center; }
 #richToolbar select { height: 24px; padding: 0 6px; min-width: 76px; font-size: 12px; background: #171717; border: 1px solid var(--surface0); color: var(--text); border-radius: var(--r-sm); }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){#richToolbar select:hover { border-color: var(--surface2); }}}}
+@media (hover:hover) and (pointer:fine){#richToolbar select:hover { border-color: var(--surface2); }}
 
 /* 视觉打磨修正 2：代码字号/行高保持 14px×1.6（与 editor_pro.js 的 LINE_H=22.4 一致，避免行号/当前行漂移） */
 .line-numbers { font-size: 14px; line-height: 1.6; }
@@ -448,7 +448,7 @@ textarea#source, .hl-layer { font-size: 14px; line-height: 1.6; }
 .editor-tab { border-radius: var(--r-md) var(--r-md) 0 0; margin-right: 1px; }
 .editor-tab.active { border-radius: var(--r-md) var(--r-md) 0 0; }
 #richToolbar .icon-btn { border: 1px solid transparent; }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){#richToolbar .icon-btn:hover { border-color: #333; }}}}
+@media (hover:hover) and (pointer:fine){#richToolbar .icon-btn:hover { border-color: #333; }}
 #richToolbar .icon-btn[data-rich="b"] { font-weight: 800; }
 #richToolbar .icon-btn[data-rich="i"] i { font-style: italic; font-family: Georgia, serif; }
 #richToolbar select { margin-right: 2px; }
@@ -484,13 +484,13 @@ textarea#source, .hl-layer { font-size: 14px; line-height: 1.6; }
 }
 .menubar .mb-search { background: var(--input-bg); border-color: #303030; }
 .file-pane { background: #1a1a1a; }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.editor-tab:hover { background: var(--hover-bg); }}}}
+@media (hover:hover) and (pointer:fine){.editor-tab:hover { background: var(--hover-bg); }}
 input[type="text"], input[type="search"], select { background: var(--input-bg); }
 ::-webkit-scrollbar-thumb { background: var(--scroll-thumb); }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); }}}}
+@media (hover:hover) and (pointer:fine){::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); }}
 .cp-body .set-pane { background: var(--card-bg); }
 .editor-toolbar .tb-btn { border-color: var(--border-strong); }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.icon-btn:hover { border-color: var(--border-strong); }}}}
+@media (hover:hover) and (pointer:fine){.icon-btn:hover { border-color: var(--border-strong); }}
 #richToolbar select { background: var(--input-bg); }
 .set-search { background: var(--input-bg); }
 .preview-img-wrap { background: radial-gradient(circle at 1px 1px, var(--preview-dot) 1px, transparent 1.5px) 0 0 / 14px 14px, var(--deep-bg); }
@@ -502,7 +502,7 @@ input[type="text"], input[type="search"], select { background: var(--input-bg); 
   background: transparent; border: 1px solid transparent; color: var(--subtext0);
   border-radius: var(--r-xs); cursor: pointer;
 }
-@media (hover:hover) and (pointer:fine){@media (hover:hover) and (pointer:fine) {@media (hover:hover) and (pointer:fine){.statusbar .sb-lang:hover { background: var(--surface0); color: var(--text); border-color: var(--surface0); }}}}
+@media (hover:hover) and (pointer:fine){.statusbar .sb-lang:hover { background: var(--surface0); color: var(--text); border-color: var(--surface0); }}
 .statusbar .sb-lang option { background: var(--mantle); color: var(--text); }
 
 /* ---- 浅色主题 ---- */
