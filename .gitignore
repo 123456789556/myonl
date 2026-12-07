@@ -93,3 +93,6 @@ credentials.json
 
 # 截图产物（每次改完重跑生成，不入库）
 docs/images/preview/
+
+# 本地泄露体检用的账户名词表，不进库
+tools/leak-names.local.txt

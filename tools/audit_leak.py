@@ -7,6 +7,8 @@
 命中就以退出码 1 结束，可以挂进 CI 或 pre-push。
 规则来源：制度区/总纲分册/第一章-总则-1.md「公开仓库」。
 """
+import os
+import pathlib
 import re
 import subprocess
 import sys
@@ -22,8 +24,13 @@ TOKEN = re.compile(r"\b(?:ghp_|gho_|ghs_|github_pat_|AKIA|sk-)[A-Za-z0-9_\-]{12,
 PRIVKEY = re.compile(r"BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY")
 MAIL = re.compile(r"[\w.+-]+@(?:qq|163|126|gmail|outlook|hotmail)\.com", re.I)
 
-# 本机账户名之类的定向词，按需自己加。留空也行。
-NAMES = ["chenjing"]
+# 本机账户名之类的定向词从本地文件读，不写进源码——写进来本身就是泄露。
+# 用法：在仓库根放 tools/leak-names.local.txt（已 gitignore），一行一个；
+#      或者设环境变量 MYONL_LEAK_NAMES=a,b。
+LOCAL_NAMES = pathlib.Path(__file__).resolve().parents[1] / "tools" / "leak-names.local.txt"
+NAMES = [n.strip() for n in os.environ.get("MYONL_LEAK_NAMES", "").split(",") if n.strip()]
+if LOCAL_NAMES.exists():
+    NAMES += [ln.strip() for ln in LOCAL_NAMES.read_text(encoding="utf-8").splitlines() if ln.strip()]
 
 CHECKS = [
     ("本机绝对路径", WIN_ABS),
