@@ -197,6 +197,11 @@ class SpriteMixin:
             img = self._sprite_image(sp, speaking)
             if img is None:
                 # ④ 占位改为渐变剪影（深色渐变 + 模糊人形轮廓，画面上不写文件名）
+                # P477：复刻工程要求「不许凭空补一张假立绘」，sprites.placeholder=false 时直接不画，
+                # 缺哪张图由素材审计脚本去报，不靠占位糊过去。
+                scfg = getattr(self.config, "data", {}).get("sprites") or {}
+                if scfg.get("placeholder", True) is False:
+                    continue
                 base = (min(int(w / n), 280), 420)
                 rect = self._sprite_rect(base, sp, i, n)
                 self._draw_sprite_placeholder(rect, target)

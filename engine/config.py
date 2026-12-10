@@ -121,7 +121,7 @@ DEFAULTS = {
     # 立绘版式：behind_dialog = true 时横屏让立绘站到画面底部、由对话框压住脚
     # （galgame 常见构图，也是《机械恋心》原作的摆法）；竖屏不受影响，脚底仍踩面板上沿。
     # 缺省 false = 立绘底边停在对话框上沿（旧行为，老项目零变化）。
-    "sprites": {"behind_dialog": False, "height_unify": True},
+    "sprites": {"behind_dialog": False, "height_unify": True, "placeholder": True},
     # P0-1 对话框 DSL：几何/底色/边宽（主题侧，游戏开发者可改）；
     # 缺省值 = 原硬编码常量，不写 config.json 时行为零变化
     "dialogue": {
