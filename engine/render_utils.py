@@ -137,11 +137,18 @@ def _scale_to_cover(img, w, h):
 
 
 def _wrap_text(text, font, max_width, measure=None):
-    """按宽度折行（字符级，不做词级断行），保留显式换行。
+    """按宽度折行（字符级，不做词级断行），保留显式换行，带中文避头尾。
 
     measure：可选的量宽函数 text -> 像素宽；缺省用 font.size(text)[0]（无缓存）。
     T8 起渲染层传入带缓存的 TextMixin._font_width，这里是折行算法的唯一实现，
     避免缓存版与直出版各写一份、日后改一处漏一处。
+
+    P467：加避头尾。原来的字符级折行会把「……」「。」挤到下一行开头，
+    复刻《机械恋心》时屏幕上真的出现过一整行只有一个「…」的情况。
+    规则两条：
+    - 行首禁则：`，。、；：？！…）〕》」』】%` 不能落在行首，遇到就把上一字一起带下去；
+    - 行尾禁则：`（〔《「『【` 不能留在行尾，遇到同样把上一字带下去。
+    宁可让上一行短一个字，也不出孤零零的标点行。
     """
     width_of = measure if measure is not None else (lambda s: font.size(s)[0])
     lines = []
@@ -150,9 +157,17 @@ def _wrap_text(text, font, max_width, measure=None):
         for ch in para:
             if not cur or width_of(cur + ch) <= max_width:
                 cur += ch
-            else:
-                lines.append(cur)
-                cur = ch
+                continue
+            # 该断了。先把不该留在行尾 / 落到行首的字处理掉
+            carry = ""
+            if ch in NO_LINE_START and len(cur) > 1:
+                carry = cur[-1]
+                cur = cur[:-1]
+            elif cur[-1] in NO_LINE_END and len(cur) > 1:
+                carry = cur[-1]
+                cur = cur[:-1]
+            lines.append(cur)
+            cur = carry + ch
         lines.append(cur)
     return lines
 
@@ -182,6 +197,10 @@ UI_IDLE_BG_ALPHA = 180
 DIALOG_FG = (255, 255, 255)
 DIALOG_FG_DIM = (150, 150, 150)
 SPRITE_MARGIN = 20                  # @show pos=左/右 时立绘贴边留白（像素）
+
+# 避头尾字集（P467）：折行时这些字不能落在行首 / 行尾，避免出现只有标点的一行
+NO_LINE_START = "，。、；：？！…）〕》」』】”’%‰℃"
+NO_LINE_END = "（〔《「『【“‘"
 # ---- 资源管理（20GB 级项目：运行时内存与素材总量解耦）----
 IMG_CACHE_MAX = 256                 # 图片 LRU 上限（张数）
 IMG_CACHE_MAX_BYTES = 512 * 1024 * 1024  # 图片 LRU 上限（估算字节，w*h*4）

@@ -423,12 +423,17 @@ def _copy_video_frames(root: str, assets_dir: str, names: list[str]):
     return manifest, missing
 
 
-def build_web(project_root: str, out_dir: str, *, title: str = "") -> dict:
-    """编译一个项目成竖屏网页包；返回统计（含缺失素材清单）。"""
+def build_web(project_root: str, out_dir: str, *, title: str = "",
+              script: str = "") -> dict:
+    """编译一个项目成竖屏网页包；返回统计（含缺失素材清单）。
+
+    `script` 可选，指定入口剧本（相对工程根）。用来单独导一段 demo：
+    工程配的是五章合集时，导「三分之一 demo」不必改 config.json。
+    """
     root = os.path.abspath(project_root)
     if not os.path.isdir(root):
         raise FileNotFoundError(f"项目目录不存在：{root}")
-    script_path = _pick_script(root)
+    script_path = _pick_script(root, script)
     ins = parser_mod.parse_file(script_path)
     _strip_local_paths(ins)
     nova_hits = _nova_leftovers(ins)
@@ -703,7 +708,8 @@ def _js_safe(text: str) -> str:
     return text.replace("</script", "<\\/script").replace("</SCRIPT", "<\\/SCRIPT")
 
 
-def build_single(project_root: str, out_file: str, *, title: str = "") -> dict:
+def build_single(project_root: str, out_file: str, *, title: str = "",
+                 script: str = "") -> dict:
     """把整个游戏编成**一个 .html 文件**：图片转 base64 内嵌，播放器内联。
 
     为什么单独做一个：网页包是一堆文件（index.html + pack.json + 4 个 js + assets/），
@@ -728,7 +734,7 @@ def build_single(project_root: str, out_file: str, *, title: str = "") -> dict:
             "改用「导出手机版」里的网页版 ZIP——素材外置、按需加载，电脑上到 10 GB 都能跑。")
 
     with tempfile.TemporaryDirectory() as tmp:
-        stat = build_web(project_root, tmp, title=title)
+        stat = build_web(project_root, tmp, title=title, script=script)
         with open(os.path.join(tmp, "pack.json"), encoding="utf-8") as f:
             pack = json.load(f)
 
@@ -1015,11 +1021,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("project", help="项目目录，如 games\\\\教程示例")
     ap.add_argument("-o", "--out", default="", help="输出目录，默认 dist\\\\web\\\\<项目名>")
     ap.add_argument("--title", default="", help="覆盖标题")
+    ap.add_argument("--script", default="",
+                    help="指定入口剧本（相对工程根），用来单独导一段 demo")
     ap.add_argument("--single", default="", help="导出单文件 .html（可直接双击/发微信），传输出路径")
     args = ap.parse_args(argv)
     if args.single:
         try:
-            s = build_single(args.project, args.single, title=args.title)
+            s = build_single(args.project, args.single, title=args.title,
+                             script=args.script)
         except FileNotFoundError as e:
             print(f"失败：{e}")
             return 1
@@ -1046,7 +1055,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     out = args.out or os.path.join("dist", "web", os.path.basename(os.path.abspath(args.project)))
     try:
-        stat = build_web(args.project, out, title=args.title)
+        stat = build_web(args.project, out, title=args.title, script=args.script)
     except FileNotFoundError as e:
         print(f"失败：{e}")
         return 1

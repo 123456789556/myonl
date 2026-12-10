@@ -13,7 +13,8 @@ import json
 import os
 import re
 
-def _pick_script(root: str) -> str:
+
+def _pick_script(root: str, override: str = "") -> str:
     """找主剧本。
 
     P466：原来只有一条规则——先 root/script.gal，再取根目录名字最小的 .gal。
@@ -21,11 +22,19 @@ def _pick_script(root: str) -> str:
     导出就静默挑走那份旧稿，手机上玩的是半成品（还带没转换完的 Nova 代码）。
     现在按可靠度排：
 
-    1. config.json 的 `script`（相对路径，作者说了算）；
-    2. root/script.gal；
-    3. `剧本/*.gal`：只有一份就用它；多份时优先带 @include 的那份（合集入口），
+    1. 调用方显式给的 `override`（命令行 --script，用来单独导一段 demo）；
+    2. config.json 的 `script`（相对路径，作者说了算）；
+    3. root/script.gal；
+    4. `剧本/*.gal`：只有一份就用它；多份时优先带 @include 的那份（合集入口），
        仍分不出就报错并列出候选——宁可停下，也不替作者猜。
     """
+    named = str(override or "").strip()
+    if named:
+        path = named if os.path.isabs(named) else os.path.join(root, named)
+        if not os.path.isfile(path):
+            raise FileNotFoundError(f"--script 指向的剧本不存在：{named}")
+        return path
+
     cfg = _load_config(root)
     named = str(cfg.get("script") or "").strip()
     if named:

@@ -594,6 +594,9 @@
   }
 
   // ---------- 折行（按字符，CJK 友好；拉丁词尽量不劈开） ----------
+  // P467：与桌面同一套避头尾规则，不然同一句在两端断行位置不同。
+  const NO_LINE_START = "，。、；：？！…）〕》」』】”’%‰℃";
+  const NO_LINE_END = "（〔《「『【“‘";
   function wrap(text, maxW) {
     const out = [];
     for (const para of String(text || "").split("\n")) {
@@ -610,7 +613,19 @@
           while (j < para.length && /[A-Za-z0-9'’]/.test(para[j])) { j++; }
           token = para.slice(i, j);
         }
-        if (line && ctx.measureText(line + token).width > maxW) { out.push(line); line = ""; }
+        if (line && ctx.measureText(line + token).width > maxW) {
+          // 避头尾：断点前先把不该留在行尾 / 落到行首的字挪到下一行
+          let carry = "";
+          if (NO_LINE_START.indexOf(token[0]) >= 0 && line.length > 1) {
+            carry = line.slice(-1);
+            line = line.slice(0, -1);
+          } else if (NO_LINE_END.indexOf(line.slice(-1)) >= 0 && line.length > 1) {
+            carry = line.slice(-1);
+            line = line.slice(0, -1);
+          }
+          out.push(line);
+          line = carry;
+        }
         if (!line && ctx.measureText(token).width > maxW) {
           for (const c of token) {
             if (ctx.measureText(line + c).width > maxW && line) { out.push(line); line = ""; }
@@ -3293,11 +3308,16 @@
       state.exitRect = null;
       drawScene();
       drawChapter();
-      drawChoiceVeil();
-      drawDialogue(vis);
-      drawChoices(vis);
-      drawMinigameCard(vis);
-      drawMgToast();
+      // P467：章节卡是独立演出，卡还在播时不画台词/选项。
+      // 桌面端 _draw_chapter 返回 True 就直接提前返回，网页端原来是照画不误，
+      // 结果卡片下方压着上一句台词（实测：黑场卡 + 「她的名字是——」同时出现）。
+      if (!state.chapter) {
+        drawChoiceVeil();
+        drawDialogue(vis);
+        drawChoices(vis);
+        drawMinigameCard(vis);
+        drawMgToast();
+      }
       drawMute();
       drawMenuButton();
       drawOrbit();
