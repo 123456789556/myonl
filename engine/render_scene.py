@@ -213,6 +213,9 @@ class SceneMixin:
         else:
             k = 1.0
         w, h = self.size
+        # P469：章节卡自己起黑场。原来直接往上一帧上盖半透明黑，淡入/淡出期间
+        # （k<1，实际只盖到 91%）上一句台词会透出来，看着像标题卡下面压着一行字。
+        self._screen.fill((0, 0, 0))
         veil = pygame.Surface((w, h), pygame.SRCALPHA)
         veil.fill((0, 0, 0, int(232 * k)))
         self._screen.blit(veil, (0, 0))
