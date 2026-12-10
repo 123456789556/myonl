@@ -252,6 +252,15 @@ class SpriteMixin:
             fade_k = self._sprite_fade_alpha(char, sp)
             alpha_now = fade_k * (disp.get("alpha", 1.0) if disp else 1.0)
             alpha_now *= float(sp.get("tint_a", 1.0) or 1.0)
+            # P479：单对象着色（@paint 角色 #rrggbb [a=] [secs=]）。叠在 @show 的 tint 之上，
+            # 让剧本能在演出中途改一个角色的颜色/透明度（原作 tint(obj) 与 anim:tint）。
+            pv = self._paint_value(char)
+            if pv:
+                p_color, p_alpha = pv
+                scaled = scaled.copy()
+                if p_color != (255, 255, 255):
+                    scaled.fill(p_color, special_flags=pygame.BLEND_RGB_MULT)
+                alpha_now *= p_alpha
             if alpha_now < 1.0:
                 scaled = scaled.copy()   # 缓存里的 Surface 不能就地改 alpha
                 scaled.set_alpha(int(255 * max(0.0, min(1.0, alpha_now))))

@@ -13,7 +13,7 @@ import re
 from pathlib import Path
 
 from . import expr
-from .parse_tint import parse_blur, parse_box, parse_glow, parse_tint
+from .parse_tint import parse_blur, parse_box, parse_glow, parse_paint, parse_tint
 from .errors import error_dict, suggest_hint
 
 __all__ = ["GalSyntaxError", "parse_text", "parse_file", "dump_text", "dumps", "loads"]
@@ -555,6 +555,10 @@ class _Parser:
 
         if head == "tint":
             return self._parse_tint(n, argstr)
+
+        if head == "paint":
+            # P479：单对象着色 @paint 对象 #rrggbb [a=] [secs=]，校验在 engine/parse_tint.py
+            return parse_paint(n, argstr, self.error)
 
         if head == "box":
             # P470：@box hide [secs=] / @box show（对话显隐），参数校验在 engine/parse_tint.py

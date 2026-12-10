@@ -71,6 +71,54 @@ def _tint_num(n: int, key: str, text: str, err) -> float:
     return value
 
 
+def parse_paint(n: int, argstr: str, err) -> dict:
+    """@paint 对象 #rrggbb [a=0~1] [secs=秒] ／ @paint 对象 无 [secs=秒]。
+
+    P479：单对象着色（原作 tint(obj, color) 与 anim:tint(obj, color, duration)）。
+    和 @tint 的区别：@tint 是整屏调色层，@paint 只乘这一个对象
+    （角色名 / bg / fg / cg）的 RGB 与 alpha，别的元素不受影响。
+    """
+    parts = argstr.split()
+    if len(parts) < 2:
+        raise err(n, "@paint 需要 2 个参数（对象 #rrggbb），可追加 a=0~1 / secs=秒；清掉写 @paint 对象 无")
+    target = parts[0]
+    if not re.fullmatch(r"[\w\u4e00-\u9fff]+", target):
+        raise err(n, f'@paint 的对象名不合法：只能含中英文、数字和下划线，实际 "{target}"')
+    color, alpha, secs = None, 0.0, 0.0
+    if parts[1] == "无":
+        if len(parts) > 3:
+            raise err(n, "@paint 对象 无 最多再带一个 secs=秒")
+        rest = parts[2:]
+    else:
+        m = HEX_COLOR.fullmatch(parts[1])
+        if not m:
+            raise err(n, f'@paint 的颜色要写成 #rrggbb 或 无，实际 "{parts[1]}"')
+        h = m.group(1)
+        color = [int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)]
+        alpha = 1.0
+        rest = parts[2:]
+    for tok in rest:
+        if "=" not in tok:
+            raise err(n, f'@paint 的扩展参数要写成 key=值，实际 "{tok}"')
+        key, value = tok.split("=", 1)
+        if key == "a":
+            if not NUMBER.fullmatch(value):
+                raise err(n, f'@paint a 应为 0~1 的数字，实际为 "{value}"')
+            alpha = float(value)
+            if not 0.0 <= alpha <= 1.0:
+                raise err(n, f"@paint a 范围 0~1，实际为 {value}")
+        elif key == "secs":
+            if not NUMBER.fullmatch(value):
+                raise err(n, f'@paint secs 应为秒数，实际为 "{value}"')
+            secs = float(value)
+            if secs < 0.0:
+                raise err(n, f"@paint secs 不能为负，实际为 {value}")
+        else:
+            raise err(n, f'@paint 不认识的参数 "{key}"（只认 a / secs）')
+    return {"op": "paint", "target": target, "color": color,
+            "alpha": round(alpha, 3), "secs": secs, "line": n}
+
+
 def parse_blur(n: int, argstr: str, err) -> dict:
     """@blur 强度0~1 [秒数] ／ @blur 无 [秒数] —— 镜头模糊（原作 vfx cam lens_blur）。"""
     parts = argstr.split()

@@ -228,6 +228,15 @@ class Renderer(TextMixin, SceneMixin, SpriteMixin, MediaMixin, DialogMixin,
         self._glow_surf = None
         self._sprite_anim = {}           # P30-C-c：角色ID -> {x,y,alpha,scale} 补间后的显示值
         self._sprite_fade = {}           # P478：角色ID -> (起算毫秒, 时长秒)，进场淡入用
+        # P479：单对象着色（@paint 角色/bg/fg/cg）。_paints_state 每帧从 state 取，
+        # 其余几个表按对象记「上一档 → 这一档」做线性淡变，写法与 @tint 的 _tint_from/_to 一致。
+        self._paints_state = {}
+        self._paint_cur = {}         # 对象 -> (rgb, alpha) 上一帧画出来的值
+        self._paint_from = {}
+        self._paint_to = {}
+        self._paint_secs = {}
+        self._paint_t0 = {}
+        self._paint_key = {}
         self._layer_cache = {}           # P30-C-d：分层立绘合成结果缓存（逐帧不重拼）
         # 镜头：只有持久状态留在 renderer（动画本身挂在 Timeline 的 camera 轨上）
         self._cam_dx = 0.0               # 持久平移偏移 x（pan 后停留）
@@ -288,6 +297,7 @@ class Renderer(TextMixin, SceneMixin, SpriteMixin, MediaMixin, DialogMixin,
             self._vis_t0 = time.time()
             self._ensure_window_visible()
         self._restore_persistent_state(state)   # 读档后复原 fg / 镜头 / anim 最终态
+        self._paints_state = state.get("paints") or {}   # P479：单对象着色，本帧取一次
         self._update_pending_music()  # P26 T3：淡出到点的待切音乐（CG 分支前也要推进）
 
         bg = state.get("bg")

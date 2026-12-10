@@ -429,6 +429,48 @@
       return { op: "glow", strength: gStrength, color: gColor, secs: gSecs, line: n };
     }
 
+    if (head === "paint") {
+      // P479：与 parser.py 的 parse_paint 逐条对齐（对象 #rrggbb|无 [a=] [secs=]）
+      var pParts = argstr.split(/\s+/).filter(Boolean);
+      if (pParts.length < 2) {
+        throw synErr(n, "@paint 需要 2 个参数（对象 #rrggbb），可追加 a=0~1 / secs=秒；清掉写 @paint 对象 无");
+      }
+      var pTarget = pParts[0];
+      if (!/^[\w\u4e00-\u9fff]+$/.test(pTarget)) {
+        throw synErr(n, '@paint 的对象名不合法：只能含中英文、数字和下划线，实际 "' + pTarget + '"');
+      }
+      var pColor = null, pAlpha = 0, pSecs = 0, pRest = [];
+      if (pParts[1] === "无") {
+        if (pParts.length > 3) throw synErr(n, "@paint 对象 无 最多再带一个 secs=秒");
+        pRest = pParts.slice(2);
+      } else {
+        var pcm = /^#([0-9a-fA-F]{6})$/.exec(pParts[1]);
+        if (!pcm) throw synErr(n, '@paint 的颜色要写成 #rrggbb 或 无，实际 "' + pParts[1] + '"');
+        pColor = [parseInt(pcm[1].slice(0, 2), 16), parseInt(pcm[1].slice(2, 4), 16),
+          parseInt(pcm[1].slice(4, 6), 16)];
+        pAlpha = 1;
+        pRest = pParts.slice(2);
+      }
+      for (var pi = 0; pi < pRest.length; pi++) {
+        var ptok = pRest[pi], peq = ptok.indexOf("=");
+        if (peq < 0) throw synErr(n, '@paint 的扩展参数要写成 key=值，实际 "' + ptok + '"');
+        var pKey = ptok.slice(0, peq), pVal = ptok.slice(peq + 1);
+        if (pKey === "a") {
+          if (!NUMBER.test(pVal)) throw synErr(n, '@paint a 应为 0~1 的数字，实际为 "' + pVal + '"');
+          pAlpha = parseFloat(pVal);
+          if (!(pAlpha >= 0 && pAlpha <= 1)) throw synErr(n, "@paint a 范围 0~1，实际为 " + pVal);
+        } else if (pKey === "secs") {
+          if (!NUMBER.test(pVal)) throw synErr(n, '@paint secs 应为秒数，实际为 "' + pVal + '"');
+          pSecs = parseFloat(pVal);
+          if (pSecs < 0) throw synErr(n, "@paint secs 不能为负，实际为 " + pVal);
+        } else {
+          throw synErr(n, '@paint 不认识的参数 "' + pKey + '"（只认 a / secs）');
+        }
+      }
+      return { op: "paint", target: pTarget, color: pColor,
+        alpha: Math.round(pAlpha * 1000) / 1000, secs: pSecs, line: n };
+    }
+
     if (head === "tint") {
       // P461：与 parser.py 的 _parse_tint 逐条对齐（gray/color/alpha/secs，或「无」清空）
       var tParts = argstr.split(/\s+/).filter(Boolean);

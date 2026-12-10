@@ -1419,8 +1419,14 @@
   // 居中裁掉的是两边各三成，人脸常常被切 —— 给一个锚点就不用改图。
   function blitNamed(name, alpha) {
     const key = pickBgName(name);
-    const img = getAsset(key) || getAsset(name);
+    let img = getAsset(key) || getAsset(name);
     if (!img) return false;
+    // P479：背景层单对象着色（@paint bg …）
+    const paint = paintValue("bg");
+    if (paint) {
+      if (paint.hex) img = tintedSprite(img, paint.hex);
+      alpha = (alpha === undefined ? 1 : alpha) * paint.a;
+    }
     const f = FOCAL[name] || FOCAL[key];
     const m = sceneMargin();
     const scale = Math.max(L.viewW / img.width, L.viewH / img.height) * m;
@@ -1825,6 +1831,50 @@
     return cv;
   }
 
+  // ---------- P479：单对象着色（原作 tint(obj) / anim:tint）----------
+  // state.paints[对象] = {color:[r,g,b]|null, alpha, secs}；对象可以是角色名，也可以是 bg / fg / cg。
+  // 与桌面端 SceneMixin._paint_value 同一套语义：secs>0 时从上一档线性过渡到新一档，
+  // 回到「白 + 不透明」时返回 null，调用方走零成本快路径。
+  const _paintTrack = Object.create(null);
+  function rgbToHex(rgb) {
+    return "#" + rgb.map(function (v) {
+      const c = Math.max(0, Math.min(255, Math.round(v))).toString(16);
+      return c.length < 2 ? "0" + c : c;
+    }).join("");
+  }
+  function paintValue(target) {
+    const paints = state.paints || {};
+    const spec = paints[target];
+    const key = spec
+      ? (spec.color ? spec.color.join(",") : "w") + "|" + spec.alpha + "|" + spec.secs
+      : "none";
+    let tr = _paintTrack[target];
+    if (!tr) tr = _paintTrack[target] = {key: null, cur: {rgb: [255, 255, 255], a: 1}};
+    const nowP = performance.now();
+    if (tr.key !== key) {
+      tr.key = key;
+      tr.from = {rgb: tr.cur.rgb.slice(), a: tr.cur.a};
+      if (!spec) {
+        tr.to = {rgb: [255, 255, 255], a: 1};
+        tr.secs = 0;
+      } else {
+        tr.to = {rgb: spec.color ? spec.color.slice() : [255, 255, 255],
+                 a: (spec.alpha === null || spec.alpha === undefined) ? 1 : Number(spec.alpha)};
+        tr.secs = Number(spec.secs) || 0;
+      }
+      tr.t0 = nowP;
+    }
+    if (!tr.to) return null;
+    const p = tr.secs <= 0 ? 1
+      : Math.min(1, Math.max(0, (nowP - tr.t0) / (tr.secs * 1000)));
+    const rgb = tr.from.rgb.map(function (v, i) { return v + (tr.to.rgb[i] - v) * p; });
+    const a = tr.from.a + (tr.to.a - tr.from.a) * p;
+    tr.cur = {rgb: rgb, a: a};
+    const white = rgb[0] >= 254.5 && rgb[1] >= 254.5 && rgb[2] >= 254.5;
+    if (white && a >= 0.999) return null;
+    return {hex: white ? null : rgbToHex(rgb), a: a};
+  }
+
   function drawSprites() {
     const list = state.sprites || [];
     if (!list.length) return;
@@ -1848,7 +1898,10 @@
       if (!rawImg) return;
       // P478：立绘着色（@show ... tint=#rrggbb）。对应原作 show 的第四个颜色参数，
       // 只乘这一张立绘，和全屏调色层无关。纯色图层最多几张图，按「图+色」缓存。
-      const img = sp.tint ? tintedSprite(rawImg, sp.tint) : rawImg;
+      let img = sp.tint ? tintedSprite(rawImg, sp.tint) : rawImg;
+      // P479：单对象着色叠在 @show 的 tint 之上（剧本中途改色/淡入淡出）
+      const paint = paintValue(sp.char);
+      if (paint && paint.hex) img = tintedSprite(img, paint.hex);
       const disp = animDisp(sp.char);
       // N-1：写了 pos/scale 的立绘按桌面端 _sprite_rect 落位：原图 × scale，超屏等比收进，
       // 左/右贴边留 margin；没写 pos/scale 的走旧的槽位均分逻辑，行为不变。
@@ -1908,7 +1961,8 @@
       const dimTo = (speakerOnStage && n >= 2 && sp.char && sp.char !== speaker) ? 0.72 : 1;
       const dimV = spriteDim(sp.char, dimTo, nowT);
       const alpha = Math.max(0, Math.min(1, disp.alpha)) * fadeIn
-        * Math.max(0, Math.min(1, sp.tint_a === undefined ? 1 : Number(sp.tint_a)));
+        * Math.max(0, Math.min(1, sp.tint_a === undefined ? 1 : Number(sp.tint_a)))
+        * (paint ? Math.max(0, Math.min(1, paint.a)) : 1);
       if (alpha <= 0) return;
       const idle = idleMotion(i, nowT);
       ctx.save();
@@ -1941,10 +1995,15 @@
   function drawFg() {
     const fg = state.fg;
     if (!fg || !fg.name) return;
-    const img = getAsset(fg.name);
+    let img = getAsset(fg.name);
     if (!img) return;
     const k = L.viewW / 1280;
-    const a = Math.max(0, Math.min(1, fg.alpha === undefined ? 1 : fg.alpha));
+    let a = Math.max(0, Math.min(1, fg.alpha === undefined ? 1 : fg.alpha));
+    const paint = paintValue("fg");   // P479：前景层单对象着色（@paint fg …）
+    if (paint) {
+      if (paint.hex) img = tintedSprite(img, paint.hex);
+      a *= Math.max(0, Math.min(1, paint.a));
+    }
     if (a <= 0) return;
     const s = Math.max(L.viewW / img.width, L.viewH / img.height);
     const w = img.width * s;
@@ -1960,7 +2019,7 @@
   // 语义与桌面端一致：@cg 上图 → 一直盖着（盖住背景和立绘）→ 直到下一条 @bg 才退场。
   function drawCg() {
     if (!state.cg) return;
-    const img = getAsset(state.cg);
+    let img = getAsset(state.cg);
     if (!img) {
       ctx.fillStyle = "#191c26";
       ctx.fillRect(0, 0, L.viewW, L.viewH);
@@ -1969,6 +2028,13 @@
       ctx.textBaseline = "middle";
       ctx.font = `400 ${Math.round(Math.min(L.viewW, L.viewH) * 0.036)}px ${FACE}`;
       ctx.fillText("CG 素材缺失：" + state.cg, L.viewW / 2, L.viewH / 2);
+      return;
+    }
+    // P479：CG 单对象着色（@paint cg …）
+    const paint = paintValue("cg");
+    if (paint) {
+      if (paint.hex) img = tintedSprite(img, paint.hex);
+      blitCover(img, Math.max(0, Math.min(1, paint.a)));
       return;
     }
     blitCover(img, 1);

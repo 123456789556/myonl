@@ -109,6 +109,7 @@ class Runtime:
             "camera_zoom": 1.0,         # @camera zoom 持久缩放比（reset=1.0；pan/zoom 偏移 runtime 算不出，不进）
             "anim_final": {},           # char -> {param: final_value}；@anim to 值（最终态）
             "tint": None,               # @tint 当前调色层 {"gray","color","alpha","secs"}；None=原色
+    "paints": {},               # P479：单对象着色 {对象: {"color","alpha","secs"}}，无键=原样
             "blur": None,               # P473：@blur 镜头模糊 {"strength","secs"}；None=不糊
             "glow": None,               # P475：@glow 叠光 {"strength","color","secs"}；None=不叠
         }
@@ -267,6 +268,18 @@ class Runtime:
                 frame[1] += 1
                 return self._emit({"type": "camera", "kind": kind,
                                    "args": list(args), "line": line})
+            if op == "paint":  # P479 单对象着色：持久状态（一个对象一条，无则删键）
+                paints = st.setdefault("paints", {})
+                if ins["color"] is None and ins["alpha"] <= 0.0:
+                    paints.pop(ins["target"], None)
+                else:
+                    paints[ins["target"]] = {"color": ins["color"],
+                                             "alpha": ins["alpha"],
+                                             "secs": ins["secs"]}
+                frame[1] += 1
+                return self._emit({"type": "paint", "target": ins["target"],
+                                   "color": ins["color"], "alpha": ins["alpha"],
+                                   "secs": ins["secs"], "line": line})
             if op == "tint":  # 全屏调色层：持久状态（读档后由 renderer 按 state 复原）
                 st["tint"] = {"gray": ins["gray"], "color": ins["color"],
                               "alpha": ins["alpha"], "secs": ins["secs"]}

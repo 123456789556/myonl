@@ -48,6 +48,8 @@ CASES = [
     ("blur-clear", "@blur 无\n@label x\n@end\n"),
     ("glow", "@glow 0.4 color=#fff4d6 secs=0.6\n@label x\n@end\n"),
     ("glow-clear", "@glow 无\n@label x\n@end\n"),
+    ("paint", "@paint 林晚 #999999 a=0.9 secs=0.4\n@label x\n@end\n"),
+    ("paint-clear", "@paint bg 无 secs=0.5\n@label x\n@end\n"),
     ("cg", "@cg 特写\n@label x\n@end\n"),
     ("fg", "@fg 前景\n@label x\n@end\n"),
     ("transition", "@transition dissolve 0.6\n@label x\n@end\n"),

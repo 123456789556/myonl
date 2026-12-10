@@ -140,11 +140,64 @@ class SceneMixin:
         img = self._load_image(fg["name"])
         if img is None:
             return
+        img = self._painted(img, "fg")   # P479：前景层单对象着色
         alpha = fg.get("alpha", 1.0)
         if alpha < 1.0:
             img = img.copy()          # 缓存里的 Surface 不能就地改 alpha
             img.set_alpha(int(255 * max(0.0, alpha)))
         target.blit(img, (fg.get("x", 0), fg.get("y", 0)))
+
+    def _paint_value(self, target: str):
+        """P479：取一个对象当前的着色值 (rgb元组, alpha)；None = 原样不着色。
+
+        对象可以是角色名，也可以是图层名 bg / fg / cg。state["paints"] 里没有这个键、
+        或淡变已经回到「白 + 不透明」时返回 None，让调用方走零成本快路径。
+        secs>0 时从上一档线性过渡到新一档（原作 anim:tint 的 duration）。
+        """
+        paints = getattr(self, "_paints_state", None) or {}
+        spec = paints.get(target)
+        key = None if spec is None else (tuple(spec.get("color") or ()),
+                                         spec.get("alpha"), spec.get("secs"))
+        if self._paint_key.get(target, "init") != key:
+            self._paint_key[target] = key
+            self._paint_from[target] = self._paint_cur.get(target, ((255, 255, 255), 1.0))
+            if spec is None:
+                self._paint_to[target] = ((255, 255, 255), 1.0)
+                self._paint_secs[target] = 0.0
+            else:
+                color = tuple(spec.get("color") or (255, 255, 255))
+                alpha = spec.get("alpha")
+                self._paint_to[target] = (color, 1.0 if alpha is None else float(alpha))
+                self._paint_secs[target] = float(spec.get("secs") or 0.0)
+            self._paint_t0[target] = self._now_ms()
+        if target not in self._paint_to:
+            return None
+        secs = self._paint_secs.get(target, 0.0)
+        if secs <= 0:
+            p = 1.0
+        else:
+            p = (self._now_ms() - self._paint_t0[target]) / (secs * 1000.0)
+            p = min(1.0, max(0.0, p))
+        (fc, fa), (tc, ta) = self._paint_from[target], self._paint_to[target]
+        color = tuple(int(round(fc[i] + (tc[i] - fc[i]) * p)) for i in range(3))
+        alpha = fa + (ta - fa) * p
+        self._paint_cur[target] = (color, alpha)
+        if color == (255, 255, 255) and alpha >= 0.999:
+            return None
+        return (color, alpha)
+
+    def _painted(self, surf: pygame.Surface, target: str):
+        """把 _paint_value 的结果乘到一张图上；不需要着色时原样返回（不复制）。"""
+        pv = self._paint_value(target)
+        if pv is None or surf is None:
+            return surf
+        color, alpha = pv
+        out = surf.copy()
+        if color != (255, 255, 255):
+            out.fill(color, special_flags=pygame.BLEND_RGB_MULT)
+        if alpha < 1.0:
+            out.set_alpha(int(255 * max(0.0, min(1.0, alpha))))
+        return out
 
     def _apply_blur_layer(self, state, now: int) -> None:
         """P473：镜头模糊（@blur，原作 vfx cam lens_blur / gaussian_blur）。
@@ -373,6 +426,7 @@ class SceneMixin:
             self._draw_bg_placeholder((0, 0, w, h), target)
             return
         scaled = _scale_to_cover(img, w, h)
+        scaled = self._painted(scaled, "bg")   # P479：背景层单对象着色
         target.fill((0, 0, 0))
         # cover 后图可能比画布大，按锚点决定裁掉哪一边（缺省 0.5 = 居中裁）。
         # 竖窗口配横背景图时，居中裁的正中间，人脸常在两侧 —— 锚点就是为这个存在的。
@@ -409,6 +463,7 @@ class SceneMixin:
             self._draw_bg_placeholder((0, 0, w, h), self._screen)
         else:
             scaled = _scale_to_fit(img, w, h)
+            scaled = self._painted(scaled, "cg")   # P479：CG 单对象着色
             self._screen.blit(scaled, ((w - scaled.get_width()) // 2,
                                        (h - scaled.get_height()) // 2))
         if show_hint:
