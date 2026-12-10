@@ -383,6 +383,6 @@ def test_存档内容不含任何UI状态():
     assert set(payload["state"]) == {
         "script", "stack", "bg", "music", "video", "sprites", "vars",
         "characters", "history", "pending_choice", "pending_wait", "finished", "gallery",
-        "fg", "camera_zoom", "anim_final", "tint", "blur",
+        "fg", "camera_zoom", "anim_final", "tint", "blur", "glow",
     }
     assert "mode" not in payload["state"] and "cursor" not in payload["state"]

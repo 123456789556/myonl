@@ -217,6 +217,39 @@ class SceneMixin:
             overlay.set_alpha(int(255 * min(1.0, alpha)))
             self._scene.blit(overlay, (0, 0))
 
+    def _apply_glow_layer(self, state, now: int) -> None:
+        """P475：叠光（@glow，原作 vfx cam mix_add / glow / flare）。
+
+        原作的 mix_add 是往渲染结果上做加法混合，画面整体提亮、发暖，高光处最容易看出来。
+        这里用同一招：一张纯色面叠加法混合贴上去，强度 = 叠加强度，色由 color 指定。
+        只作用于场景层，压在调色层与模糊层之后（原作的 bloom 也在调色之后）。
+        """
+        glow = state.get("glow") if isinstance(state, dict) else None
+        key = None if not glow else (glow.get("strength"),
+                                     tuple(glow.get("color") or ()), glow.get("secs"))
+        if key != self._glow_key:
+            self._glow_key = key
+            self._glow_from = self._glow_cur
+            self._glow_to = float(glow.get("strength") or 0.0) if glow else 0.0
+            self._glow_color = tuple(glow.get("color") or ()) if glow else ()
+            self._glow_secs = float(glow.get("secs") or 0.0) if glow else 0.0
+            self._glow_t0 = now
+        if self._glow_secs <= 0:
+            p = 1.0
+        else:
+            p = (now - self._glow_t0) / (self._glow_secs * 1000.0)
+            p = min(1.0, max(0.0, p))
+        strength = self._glow_from + (self._glow_to - self._glow_from) * p
+        self._glow_cur = strength
+        if strength <= 0.01:
+            return
+        color = self._glow_color or (255, 244, 214)
+        w, h = self._scene.get_size()
+        if self._glow_surf is None or self._glow_surf.get_size() != (w, h):
+            self._glow_surf = pygame.Surface((w, h)).convert()
+        self._glow_surf.fill(tuple(int(c * min(1.0, strength)) for c in color))
+        self._scene.blit(self._glow_surf, (0, 0), special_flags=pygame.BLEND_ADD)
+
     def play_transition(self, kind: str | None, args) -> None:
         """登记待用转场（dissolve/wipe/slide），作用于下一次背景切换。
 

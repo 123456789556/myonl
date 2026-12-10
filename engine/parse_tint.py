@@ -94,6 +94,50 @@ def parse_blur(n: int, argstr: str, err) -> dict:
     return {"op": "blur", "strength": strength, "secs": secs, "line": n}
 
 
+def parse_glow(n: int, argstr: str, err) -> dict:
+    """@glow 强度0~1 [秒数]／@glow 强度 color=#rrggbb secs=秒／@glow 无 [秒数]。
+
+    原作 `vfx(cam, {'mix_add' / 'glow' / 'flare', 1})` 是往画面上叠一层加法光，
+    整屏发亮、发暖。这里用「叠加强度 + 叠色」表示，强度 0 就是关掉。
+    """
+    parts = argstr.split()
+    if not parts:
+        raise err(n, "@glow 需要一个强度 0~1（或 @glow 无）")
+    if parts[0] == "无":
+        strength = 0.0
+    elif NUMBER.fullmatch(parts[0]):
+        strength = _num(parts[0])
+        if strength > 1.0:
+            raise err(n, f"@glow 强度范围 0~1，实际为 {parts[0]}")
+    else:
+        raise err(n, f'@glow 强度应为数字，实际为 "{parts[0]}"')
+    secs, color = 0.0, None
+    seen_pos = False
+    for tok in parts[1:]:
+        if "=" not in tok:
+            if not NUMBER.fullmatch(tok):
+                raise err(n, f'@glow 第二个参数应为秒数，实际为 "{tok}"')
+            if seen_pos:
+                raise err(n, "@glow 只接受一个位置秒数，多了请用 secs=秒")
+            seen_pos = True
+            secs = _num(tok)
+            continue
+        key, value = tok.split("=", 1)
+        if key == "secs":
+            if not NUMBER.fullmatch(value):
+                raise err(n, f'@glow secs 应为数字，实际为 "{value}"')
+            secs = _num(value)
+        elif key == "color":
+            m = HEX_COLOR.fullmatch(value)
+            if not m:
+                raise err(n, f'@glow color 要写成 #rrggbb，实际为 "{value}"')
+            h = m.group(1)
+            color = [int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)]
+        else:
+            raise err(n, f'@glow 不认识的参数 "{key}"（color/secs）')
+    return {"op": "glow", "strength": strength, "color": color, "secs": secs, "line": n}
+
+
 def parse_box(n: int, argstr: str, err) -> dict:
     """@box hide [secs=秒] ／ @box show —— 对话框显隐。
 

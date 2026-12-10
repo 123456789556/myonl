@@ -28,6 +28,7 @@
     "fg", "anim", "video",   // P73：前景贴图 / 立绘补间 / 帧序列背景（之前只有桌面端有）
     "tint",                  // P461：全屏调色层（去饱和 / 叠色）
     "blur",                  // P473：镜头模糊（原作 vfx cam lens_blur）
+    "glow",                  // P475：叠光（原作 vfx cam mix_add / glow / flare）
     "voice", "chapter", "transition",   // P73：语音 / 章节卡 / 转场（之前只 console.warn）
     "minigame",              // P290：小游戏入口最小运行时（停住 + 卡 + 继续 + 记录，不启沙箱）
   ]);
@@ -448,6 +449,13 @@
             const b = {strength: Number(ins.strength) || 0, secs: Number(ins.secs) || 0};
             state.blur = b;
             return {type: "blur", strength: b.strength, secs: b.secs};
+          }
+          case "glow": {
+            // P475：叠光，与桌面端 runtime 同一套字段，状态进存档
+            const g = {strength: Number(ins.strength) || 0,
+                       color: ins.color || null, secs: Number(ins.secs) || 0};
+            state.glow = g;
+            return {type: "glow", strength: g.strength, color: g.color, secs: g.secs};
           }
           case "camera": {
             // 与桌面端 runtime 同一套语义：zoom 的终值持久（进存档），pan/shake 是瞬时的

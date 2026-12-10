@@ -109,7 +109,8 @@ class Runtime:
             "camera_zoom": 1.0,         # @camera zoom 持久缩放比（reset=1.0；pan/zoom 偏移 runtime 算不出，不进）
             "anim_final": {},           # char -> {param: final_value}；@anim to 值（最终态）
             "tint": None,               # @tint 当前调色层 {"gray","color","alpha","secs"}；None=原色
-        "blur": None,               # P473：@blur 镜头模糊 {"strength","secs"}；None=不糊
+            "blur": None,               # P473：@blur 镜头模糊 {"strength","secs"}；None=不糊
+            "glow": None,               # P475：@glow 叠光 {"strength","color","secs"}；None=不叠
         }
         # 项目级角色库（characters.json）：角色=一等资产；剧本里的 @character 仍可覆盖同名条目
         try:
@@ -278,6 +279,13 @@ class Runtime:
                 frame[1] += 1
                 return self._emit({"type": "blur", "strength": ins["strength"],
                                    "secs": ins["secs"], "line": line})
+            if op == "glow":  # P475 叠光：持久状态，读档后由 renderer 按 state 复原
+                st["glow"] = {"strength": ins["strength"], "color": ins["color"],
+                              "secs": ins["secs"]}
+                frame[1] += 1
+                return self._emit({"type": "glow", "strength": ins["strength"],
+                                   "color": ins["color"], "secs": ins["secs"],
+                                   "line": line})
             if op == "transition":  # 纯展示层：作用于下一次背景切换，不进 state（读档后重放无意义）
                 frame[1] += 1
                 return self._emit({"type": "transition", "kind": ins["kind"],

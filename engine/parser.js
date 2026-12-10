@@ -390,6 +390,45 @@
       return { op: "blur", strength: bStrength, secs: bSecs, line: n };
     }
 
+    if (head === "glow") {
+      // P475：与 parser.py 的 parse_glow 逐条对齐（强度 0~1、color=#rrggbb、secs=秒，或「无」）
+      var gParts = argstr.split(/\s+/).filter(Boolean);
+      if (!gParts.length) throw synErr(n, "@glow 需要一个强度 0~1（或 @glow 无）");
+      var gStrength = 0;
+      if (gParts[0] !== "无") {
+        if (!NUMBER.test(gParts[0])) throw synErr(n, '@glow 强度应为数字，实际为 "' + gParts[0] + '"');
+        gStrength = num(gParts[0]);
+        if (gStrength > 1) throw synErr(n, "@glow 强度范围 0~1，实际为 " + gParts[0]);
+      }
+      var gSecs = 0;
+      var gColor = null;
+      var gSeenPos = false;
+      for (var gi = 1; gi < gParts.length; gi++) {
+        var gTok = gParts[gi];
+        if (gTok.indexOf("=") < 0) {
+          if (!NUMBER.test(gTok)) throw synErr(n, '@glow 第二个参数应为秒数，实际为 "' + gTok + '"');
+          if (gSeenPos) throw synErr(n, "@glow 只接受一个位置秒数，多了请用 secs=秒");
+          gSeenPos = true;
+          gSecs = num(gTok);
+          continue;
+        }
+        var gk = gTok.slice(0, gTok.indexOf("="));
+        var gv = gTok.slice(gTok.indexOf("=") + 1);
+        if (gk === "secs") {
+          if (!NUMBER.test(gv)) throw synErr(n, '@glow secs 应为数字，实际为 "' + gv + '"');
+          gSecs = num(gv);
+        } else if (gk === "color") {
+          var gm = /^#([0-9a-fA-F]{6})$/.exec(gv);
+          if (!gm) throw synErr(n, '@glow color 要写成 #rrggbb，实际为 "' + gv + '"');
+          var gh = gm[1];
+          gColor = [parseInt(gh.slice(0, 2), 16), parseInt(gh.slice(2, 4), 16), parseInt(gh.slice(4, 6), 16)];
+        } else {
+          throw synErr(n, '@glow 不认识的参数 "' + gk + '"（color/secs）');
+        }
+      }
+      return { op: "glow", strength: gStrength, color: gColor, secs: gSecs, line: n };
+    }
+
     if (head === "tint") {
       // P461：与 parser.py 的 _parse_tint 逐条对齐（gray/color/alpha/secs，或「无」清空）
       var tParts = argstr.split(/\s+/).filter(Boolean);

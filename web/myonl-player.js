@@ -166,6 +166,7 @@
     fg: null,              // P73：@fg 前景贴图
     tint: null,            // P461：@tint 全屏调色层 {gray,color,alpha,secs,from,t0}
     blur: null,            // P473：@blur 镜头模糊 {strength,secs,from,t0}
+    glow: null,            // P475：@glow 叠光 {strength,color,secs,from,t0}
     anim: {},              // P73：@anim 补间（逐参数插值，绘制时才取当前值）
     video: null,           // P73：@video 帧序列背景
     trans: null,           // P73：@transition 待用于下一张背景
@@ -739,6 +740,22 @@
           strength: ev.strength || 0,
           secs: ev.secs || 0,
           from: from0 + ((prev.strength || 0) - from0) * p,
+          t0: performance.now(),
+        };
+        break;
+      }
+      case "glow": {
+        // P475：叠光。from 记「上一帧实际叠到多少」，secs>0 时线性过渡
+        const prevG = state.glow || {strength: 0, secs: 0};
+        const pg = prevG.secs > 0
+          ? Math.min(1, Math.max(0, (performance.now() - prevG.t0) / (prevG.secs * 1000)))
+          : 1;
+        const fromG = prevG.from || 0;
+        state.glow = {
+          strength: ev.strength || 0,
+          color: ev.color || null,
+          secs: ev.secs || 0,
+          from: fromG + ((prevG.strength || 0) - fromG) * pg,
           t0: performance.now(),
         };
         break;
@@ -2957,6 +2974,29 @@
     return s <= 0.01 ? 0 : s * L.viewH * 0.014;
   }
 
+  /* P475：@glow 的当前叠加值（0~1）。没有 ctx.filter 依赖，纯画色块，低端机也稳。 */
+  function glowLevel() {
+    const g = state.glow;
+    if (!g) return 0;
+    const p = g.secs > 0 ? Math.min(1, Math.max(0, (performance.now() - g.t0) / (g.secs * 1000))) : 1;
+    const from = g.from || 0;
+    const s = from + ((g.strength || 0) - from) * p;
+    return s <= 0.01 ? 0 : s;
+  }
+
+  /* 叠光只盖场景（对话前就画完），用加法混合，和桌面端 BLEND_ADD 同一口径 */
+  function drawGlow() {
+    const s = glowLevel();
+    if (s <= 0) return;
+    const c = state.glow && state.glow.color ? state.glow.color : [255, 244, 214];
+    const k = Math.min(1, s) / 255;
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.fillStyle = `rgba(${Math.round(c[0] * k)},${Math.round(c[1] * k)},${Math.round(c[2] * k)},1)`;
+    ctx.fillRect(0, 0, L.viewW, L.viewH);
+    ctx.restore();
+  }
+
   // 场景（背景 / 立绘 / CG）套一层镜头变换；对话框和选项永远不跟着镜头动
   function drawScene() {
     ctx.save();
@@ -2973,6 +3013,7 @@
     drawFg();
     ctx.restore();
     drawTint();
+    drawGlow();   // P475：叠光压在调色之后，和桌面端顺序一致
     drawVignette();
   }
 

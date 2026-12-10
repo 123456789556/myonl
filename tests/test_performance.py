@@ -129,7 +129,7 @@ def test_camera_zoom进state_供存档(tmp_path):
     assert set(payload["state"]) == {
         "script", "stack", "bg", "music", "video", "sprites", "vars",
         "characters", "history", "pending_choice", "pending_wait", "finished", "gallery",
-        "fg", "camera_zoom", "anim_final", "tint", "blur",
+        "fg", "camera_zoom", "anim_final", "tint", "blur", "glow",
     }
 
     rt2 = Runtime()

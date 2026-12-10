@@ -13,7 +13,7 @@ import re
 from pathlib import Path
 
 from . import expr
-from .parse_tint import parse_blur, parse_box, parse_tint
+from .parse_tint import parse_blur, parse_box, parse_glow, parse_tint
 from .errors import error_dict, suggest_hint
 
 __all__ = ["GalSyntaxError", "parse_text", "parse_file", "dump_text", "dumps", "loads"]
@@ -646,6 +646,10 @@ class _Parser:
         if head == "blur":
             # P473：@blur 0~1 [秒数] / @blur 无 —— 镜头模糊，校验在 engine/parse_tint.py
             return parse_blur(n, argstr, self.error)
+
+        if head == "glow":
+            # P475：@glow 0~1 [color=#rrggbb] [secs=秒] / @glow 无 —— 叠光（原作 vfx cam mix_add/glow/flare）
+            return parse_glow(n, argstr, self.error)
 
         if head == "box":
             # P470：@box hide [secs=秒] / @box show —— 对话框显隐，参数校验在 engine/parse_tint.py

@@ -46,6 +46,8 @@ CASES = [
     ("camera-place", "@camera place 0.25 -0.1 1.2 0.8\n@label x\n@end\n"),
     ("blur", "@blur 0.6 0.4\n@label x\n@end\n"),
     ("blur-clear", "@blur 无\n@label x\n@end\n"),
+    ("glow", "@glow 0.4 color=#fff4d6 secs=0.6\n@label x\n@end\n"),
+    ("glow-clear", "@glow 无\n@label x\n@end\n"),
     ("cg", "@cg 特写\n@label x\n@end\n"),
     ("fg", "@fg 前景\n@label x\n@end\n"),
     ("transition", "@transition dissolve 0.6\n@label x\n@end\n"),
