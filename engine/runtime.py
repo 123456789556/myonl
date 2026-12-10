@@ -420,6 +420,14 @@ class Runtime:
                 frame[1] += 1
                 return self._emit({"type": "chapter", "title": ins["title"],
                                    "secs": secs, "line": line})
+            if op == "box":
+                # P470：@box hide/show —— 收对话框看画面。
+                # 不挂 pending_wait：原作 box_hide_show(5) 的 5 秒里玩家仍可推进，
+                # 若在这里阻塞 5 秒，开场就"点了没反应"。秒数交给渲染层按时钟自己放回。
+                secs = float(ins.get("secs") or 0.0)
+                frame[1] += 1
+                return self._emit({"type": "box", "hidden": bool(ins["hidden"]),
+                                   "secs": secs, "line": line})
             if op == "wait":
                 # @wait 暂停推进：设置 pending_wait，推进下标（下一条已就绪），等 demo 倒计时完再调 step()
                 st["pending_wait"] = {"seconds": float(ins["seconds"])}

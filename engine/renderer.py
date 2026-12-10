@@ -222,6 +222,8 @@ class Renderer(TextMixin, SceneMixin, SpriteMixin, MediaMixin, DialogMixin,
         self._pending_transition: tuple[str, list] | None = None  # (kind, args) 待用转场，下一次 bg 变化时触发
         self._trans_old = None           # 转场前的旧画面 Surface（cross-fade 用）
         self._chapter = None             # U12：章节/幕间演出卡（黑场 + 标题渐显渐隐）
+        self._box_hidden = False         # P470：@box hide/show 对话框显隐
+        self._box_hide_until = None      # P470：hide 带 secs 时的自动放回时刻（ms）
         # 语音唇形：记录当前配音的起始时刻与总时长
         self._voice_t0 = None
         self._voice_length = 0.0
@@ -364,7 +366,7 @@ class Renderer(TextMixin, SceneMixin, SpriteMixin, MediaMixin, DialogMixin,
         ui_overlay = isinstance(ui_view, dict) and self._ui_mode not in (None, "playing")
 
         # 5. 对话框 + 打字机文字 / 选择提示
-        if not ui_overlay:
+        if not ui_overlay and not self._box_hidden_now():
             self._draw_dialog(history, characters, pending)
         # 6. 选项列表
         if pending and not ui_overlay:

@@ -13,6 +13,7 @@ import re
 from pathlib import Path
 
 from . import expr
+from .parse_tint import parse_box, parse_tint
 from .errors import error_dict, suggest_hint
 
 __all__ = ["GalSyntaxError", "parse_text", "parse_file", "dump_text", "dumps", "loads"]
@@ -522,6 +523,10 @@ class _Parser:
         if head == "tint":
             return self._parse_tint(n, argstr)
 
+        if head == "box":
+            # P470：@box hide [secs=] / @box show（对话显隐），参数校验在 engine/parse_tint.py
+            return parse_box(n, argstr, self.error)
+
         if head == "camera":
             parts = argstr.split()
             if len(parts) < 2:
@@ -618,6 +623,10 @@ class _Parser:
                 raise self.error(n, "@wait 的时长必须 > 0")
             seconds = value / 1000.0 if unit == "ms" else value
             return {"op": "wait", "seconds": seconds, "line": n}
+
+        if head == "box":
+            # P470：@box hide [secs=秒] / @box show —— 对话框显隐，参数校验在 engine/parse_tint.py
+            return parse_box(n, argstr, self.error)
 
         if head == "chapter":
             # U12：@chapter 第一章 雨夜 [secs=1.2] —— 章节/幕间演出卡（黑场 + 标题）
@@ -729,7 +738,7 @@ class _Parser:
         raise self.error(
             n,
             f'未知指令 "@{head}"。支持的指令：@character @bg @music @sfx @voice @video @show @hide @anim @fg '
-            f'@cg @camera @transition @wait "@[角色] 文本"（角色）/ "@ 文本"（旁白） @choice: @jump @label @if @set @end '
+            f'@cg @camera @transition @wait @box @chapter "@[角色] 文本"（角色）/ "@ 文本"（旁白） @choice: @jump @label @if @set @end '
             f'@minigame（作品注册的小游戏入口）'
             f'（角色台词用方括号，例：@[林晚] 你好。）；插件指令请用 "@plug:" 前缀，如 @plug:shake 1.0',
         )
@@ -879,60 +888,8 @@ class _Parser:
     # ---- 工具 ----
 
     def _parse_tint(self, n: int, argstr: str) -> dict:
-        """@tint gray=0~1 color=#rrggbb alpha=0~1 secs=秒 ／ @tint 无 [secs=秒]
-
-        全屏调色层：gray 去饱和（0 原色 / 1 全灰），color+alpha 叠一层纯色，
-        secs 是生效所需的过渡秒数（0 立即）。@tint 无 清回原色。
-        """
-        parts = argstr.split()
-        if not parts:
-            raise self.error(n, "@tint 需要参数（gray=/color=/alpha=/secs=）或 @tint 无")
-        if parts[0] == "无":
-            secs = 0.0
-            if len(parts) == 2 and parts[1].startswith("secs="):
-                secs = self._tint_num(n, "secs", parts[1][5:])
-            elif len(parts) > 1:
-                raise self.error(n, "@tint 无 只接受一个 secs=秒")
-            return {"op": "tint", "gray": 0.0, "color": None, "alpha": 0.0,
-                    "secs": secs, "line": n}
-        gray, color, alpha, secs = 0.0, None, 0.0, 0.0
-        for tok in parts:
-            if "=" not in tok:
-                raise self.error(n, f'@tint 参数要写成 key=值，实际 "{tok}"')
-            key, value = tok.split("=", 1)
-            if key == "gray":
-                gray = self._tint_num(n, "gray", value)
-                if not 0.0 <= gray <= 1.0:
-                    raise self.error(n, f"@tint gray 范围 0~1，实际为 {value}")
-            elif key == "alpha":
-                alpha = self._tint_num(n, "alpha", value)
-                if not 0.0 <= alpha <= 1.0:
-                    raise self.error(n, f"@tint alpha 范围 0~1，实际为 {value}")
-            elif key == "secs":
-                secs = self._tint_num(n, "secs", value)
-            elif key == "color":
-                color = self._tint_color(n, value)
-            else:
-                raise self.error(n, f'@tint 不认识的参数 "{key}"（gray/color/alpha/secs）')
-        if color is not None and alpha <= 0.0:
-            alpha = 1.0  # 只写 color 时按不透明叠色，别静默成空操作
-        return {"op": "tint", "gray": gray, "color": color, "alpha": alpha,
-                "secs": secs, "line": n}
-
-    def _tint_num(self, n: int, key: str, text: str) -> float:
-        if not _NUMBER.fullmatch(text):
-            raise self.error(n, f'@tint {key} 应为数字，实际为 "{text}"')
-        value = _num(text)
-        if value < 0.0:
-            raise self.error(n, f"@tint {key} 不能为负，实际为 {text}")
-        return value
-
-    def _tint_color(self, n: int, text: str):
-        m = _HEX_COLOR.fullmatch(text)
-        if not m:
-            raise self.error(n, f'@tint color 要写成 #rrggbb，实际为 "{text}"')
-        h = m.group(1)
-        return [int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)]
+        """@tint 的参数校验在 engine/parse_tint.py（P470 拆出，parser 行数只许降）。"""
+        return parse_tint(n, argstr, self.error)
 
     def _args(self, line: int, cmd: str, argstr: str, count: int, usage: str) -> list[str]:
         args = argstr.split()

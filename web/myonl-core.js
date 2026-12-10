@@ -410,6 +410,9 @@
           }
           case "wait":
             return {type: "wait", seconds: Number(ins.seconds) || 0};
+          case "box":
+            // P470：@box hide/show 对话框显隐；secs>0 到点自动放回（对应原作 box_hide_show）
+            return {type: "box", hidden: !!ins.hidden, secs: Number(ins.secs) || 0};
           case "music":
             state.music = ins.track || "";
             return {type: "music", track: ins.track || "",

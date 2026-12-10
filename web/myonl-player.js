@@ -167,6 +167,8 @@
     transMode: "dissolve", // 正在播的转场方式
     transDir: "左",
     chapter: null,         // P73：@chapter 章节卡 {title, until}
+    boxHidden: false,      // P470：@box hide/show 收起的对话框
+    boxUntil: 0,           // P470：带 secs 的 hide 到点自动放回
     waitUntil: 0,
     ended: false,
     continueRect: null,
@@ -739,6 +741,8 @@
       }
       case "say":
         stopVoice();                                  // 换句就掐掉上一句语音
+        state.boxHidden = false;                      // P470：有台词要出，对话框必须在
+        state.boxUntil = 0;
         state.say = ev;
         // 回顾用的历史：手机上手指一快就点过去了，漏掉的台词必须能翻回来。
         // 只留最近 80 句，够回溯一章，也不让内存跟着剧情线性涨。
@@ -758,6 +762,13 @@
         state.chapter = {title: ev.title || "", t0: performance.now(),
                          dur: Math.max(400, (Number(ev.secs) || 2) * 1000)};
         state.waitUntil = state.chapter.t0 + state.chapter.dur;
+        break;
+      case "box":
+        // P470：@box hide/show 对话框显隐；secs>0 时到点自己放回。
+        // 不占 waitUntil：原作 box_hide_show 的那几秒玩家仍可推进，卡住就成了"点了没反应"。
+        state.boxHidden = !!ev.hidden;
+        state.boxUntil = (ev.hidden && Number(ev.secs) > 0)
+          ? performance.now() + Number(ev.secs) * 1000 : 0;
         break;
       case "transition":
         // 记下"下一张背景怎么进场"，@bg 时才用得上
@@ -2976,6 +2987,17 @@
   }
 
   // ---------- 章节卡（P73）----------
+  // P470：@box hide 期间不画对话框；带 secs 的到点自己放回来。
+  function boxHiddenNow() {
+    if (!state.boxHidden) return false;
+    if (state.boxUntil && performance.now() >= state.boxUntil) {
+      state.boxHidden = false;
+      state.boxUntil = 0;
+      return false;
+    }
+    return true;
+  }
+
   // @chapter 标题 [秒数]：黑场 + 居中大标题，淡入淡出，播完自动继续。
   function drawChapter() {
     const c = state.chapter;
@@ -3313,7 +3335,8 @@
       // 结果卡片下方压着上一句台词（实测：黑场卡 + 「她的名字是——」同时出现）。
       if (!state.chapter) {
         drawChoiceVeil();
-        drawDialogue(vis);
+        // P470：@box hide 期间只留画面，不画对话框（对应原作 box_hide_show）
+        if (!boxHiddenNow()) drawDialogue(vis);
         drawChoices(vis);
         drawMinigameCard(vis);
         drawMgToast();

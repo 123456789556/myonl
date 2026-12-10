@@ -195,6 +195,33 @@ class SceneMixin:
             dur = 0.9
         self._chapter = {"title": str(title or ""), "t0": self._now_ms(), "dur": dur}
 
+    def play_box(self, hidden, secs=None) -> None:
+        """P470：@box hide [secs] / @box show —— 收放对话框。
+
+        secs > 0 时到点自己放回来（对应原作 box_hide_show(秒数)），
+        secs 缺省或 0 就一直藏着，等下一句 @box show。
+        """
+        self._box_hidden = bool(hidden)
+        self._box_hide_until = None
+        if self._box_hidden:
+            try:
+                s = float(secs or 0.0)
+            except (TypeError, ValueError):
+                s = 0.0
+            if s > 0:
+                self._box_hide_until = self._now_ms() + int(s * 1000)
+
+    def _box_hidden_now(self) -> bool:
+        """当前是否该藏对话框；带 secs 的 hide 到点自动失效。"""
+        if not getattr(self, "_box_hidden", False):
+            return False
+        until = getattr(self, "_box_hide_until", None)
+        if until is not None and self._now_ms() >= until:
+            self._box_hidden = False
+            self._box_hide_until = None
+            return False
+        return True
+
     def _draw_chapter(self) -> bool:
         """画章节卡；返回 True 表示仍在播（调用方提前返回，本帧不画对话框）。"""
         ch = getattr(self, "_chapter", None)

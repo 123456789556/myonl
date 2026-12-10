@@ -47,6 +47,8 @@ CASES = [
     ("fg", "@fg 前景\n@label x\n@end\n"),
     ("transition", "@transition dissolve 0.6\n@label x\n@end\n"),
     ("wait", "@wait 0.5\n@label x\n@end\n"),
+    ("box", "@box hide secs=2\n@box show\n@label x\n@end\n"),
+    ("box-show", "@box show\n@label x\n@end\n"),
     ("chapter", "@chapter 第一章 雨夜\n@label x\n@end\n"),
     ("chapter+secs", "@chapter 第一章 雨夜 secs=1.5\n@label x\n@end\n"),
     ("label", "@label x\n@ 旁白 一。\n@end\n"),

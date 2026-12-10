@@ -565,6 +565,30 @@
       return { op: "chapter", title: titleParts.join(" "), secs: secs, line: n };
     }
 
+    if (head === "box") {
+      // P470：@box hide [secs=秒] / @box show —— 与桌面 parser.py 同一套规则
+      var bp = argstr.split(/\s+/).filter(function (x) { return x; });
+      if (!bp.length || (bp[0] !== "hide" && bp[0] !== "show")) {
+        throw synErr(n, "@box 需要子命令(hide/show)，如 @box hide secs=2 / @box show");
+      }
+      var bsecs = 0;
+      if (bp[0] === "show") {
+        if (bp.length > 1) throw synErr(n, "@box show 不接受参数");
+      } else {
+        for (var bi = 1; bi < bp.length; bi++) {
+          var btok = bp[bi];
+          if (btok.indexOf("secs=") !== 0) {
+            throw synErr(n, '@box hide 只接受 secs=秒，实际 "' + btok + '"');
+          }
+          var bv = btok.slice(5);
+          if (!NUMBER.test(bv)) throw synErr(n, '@box hide 的 secs 应为数字，实际 "' + bv + '"');
+          bsecs = num(bv);
+          if (bsecs < 0) throw synErr(n, "@box hide 的 secs 不能为负");
+        }
+      }
+      return { op: "box", hidden: bp[0] === "hide", secs: bsecs, line: n };
+    }
+
     if (head === "label") {
       var lp2 = argstr.split(/\s+/);
       if (lp2.length !== 1 || !lp2[0]) throw synErr(n, "@label 需要 1 个参数（标签名），实际给了 " + lp2.length + " 个");
@@ -647,7 +671,7 @@
 
     var unsNames = UNSUPPORTED_DIRECTIVES.map(function (d) { return "@" + d; }).join(" / ");
     throw synErr(n, '未知指令 "@' + head + '"（手机端解析器支持：@character @bg @music @sfx @show @hide @wait '
-      + '@chapter @label @jump @end @set @if @video @voice @cg @fg @anim @camera @transition @minigame @choice: '
+      + '@chapter @box @label @jump @end @set @if @video @voice @cg @fg @anim @camera @transition @minigame @choice: '
       + '"@[角色] 文本" "@ 文本"；另外写不了的是 ' + unsNames + '）');
   };
 

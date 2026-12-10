@@ -196,6 +196,9 @@ class _FakeRen:
     def play_transition(self, *_a, **_k):
         pass
 
+    def play_box(self, *_a, **_k):  # P470：@box hide/show
+        pass
+
 
 class _FakeRt:
     def __init__(self, events):

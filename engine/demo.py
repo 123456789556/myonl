@@ -512,6 +512,11 @@ def _step(rt: Runtime, ren: Renderer) -> dict:
                       ev.get("secs"), ev.get("ease") or "linear")
     elif kind == "chapter":  # U12：章节/幕间演出卡（黑场 + 标题）
         ren.play_chapter(str(ev.get("title") or ""), ev.get("secs"))
+    elif kind == "box":  # P470：@box hide/show 对话框显隐
+        ren.play_box(ev.get("hidden"), ev.get("secs"))
+    elif kind == "say":
+        # P470：只要有台词要出，对话框一定得在。否则 @box hide 期间点过去会"看不见字"。
+        ren.play_box(False, None)
     return ev
 
 
