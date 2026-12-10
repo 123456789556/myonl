@@ -37,6 +37,12 @@ def _apply_bright(surf: pygame.Surface, factor: float) -> pygame.Surface:
     return out
 
 
+def _hex_rgb(value: str) -> tuple:
+    """`#rrggbb` → (r, g, b)。解析器已经校验过格式，这里不再兜底报错。"""
+    h = value.lstrip("#")
+    return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
+
+
 class SpriteMixin:
     """立绘层方法集（经多继承组合进 Renderer，见 engine/renderer.py）。"""
 
@@ -121,6 +127,7 @@ class SpriteMixin:
     def _clear_sprite_anim(self, char) -> None:
         """清掉某角色的补间显示值（角色退场/重出场时不继承旧偏移）。"""
         self._sprite_anim.pop(char, None)
+        self._sprite_fade.pop(char, None)
         for name in self.timeline.names():
             track = self.timeline.track(name)
             if name.startswith("anim:") and track.meta.get("char") == char:
@@ -160,6 +167,27 @@ class SpriteMixin:
                 return img
         return self._load_image(f"{char}_{expr}")  # 回退静态立绘（缺动画帧不崩）
 
+    def _sprite_fade_alpha(self, char, sp: dict) -> float:
+        """P478：进场淡入系数（1.0=不透明）。
+
+        只有剧本写了 `@show ... fade=秒` 才生效；没写的老剧本一律返回 1.0，硬切行为不变。
+        起点按角色记：同一角色换表情不会重新淡入，退场后重出场才重新起算。
+        """
+        dur = sp.get("fade")
+        try:
+            dur = float(dur)
+        except (TypeError, ValueError):
+            return 1.0
+        if dur <= 0:
+            return 1.0
+        now = self._now_ms()
+        rec = self._sprite_fade.get(char)
+        if rec is None or rec[1] != dur:
+            rec = (now, dur)
+            self._sprite_fade[char] = rec
+        k = (now - rec[0]) / 1000.0 / dur
+        return max(0.0, min(1.0, k))
+
     def _sprite_area_bottom(self) -> int:
         """立绘可用的底边。
 
@@ -180,10 +208,12 @@ class SpriteMixin:
         area_bottom = self._sprite_area_bottom()
         n = len(sprites)
         # P30-C-c：不在场的角色不保留补间偏移（@hide 由 state 驱动，这里顺手回收）
-        if self._sprite_anim:
+        if self._sprite_anim or self._sprite_fade:
             live = {sp.get("char") for sp in sprites}
             for gone in [c for c in self._sprite_anim if c not in live]:
                 self._clear_sprite_anim(gone)
+            for gone in [c for c in self._sprite_fade if c not in live]:
+                self._sprite_fade.pop(gone, None)
         if n == 0:
             return
         # P30-C-b：按 z 升序绘制（大者在上）；z 相同时稳定排序＝保持 state.sprites 原顺序，
@@ -212,9 +242,19 @@ class SpriteMixin:
                 rect = self._apply_sprite_anim(rect, disp)
             scaled = (pygame.transform.smoothscale(img, rect.size)
                       if img.get_size() != rect.size else img)
-            if disp and disp.get("alpha", 1.0) < 1.0:
+            # P478：立绘着色（@show ... tint=#rrggbb tint_a=0~1）。等价原作 show 的第四个颜色参数：
+            # 只乘这一张立绘的 RGB/alpha，不是 P461 的全屏调色层。
+            tint_hex = sp.get("tint")
+            if tint_hex:
+                scaled = scaled.copy()   # 缓存里的 Surface 不能就地改色
+                scaled.fill(_hex_rgb(tint_hex), special_flags=pygame.BLEND_RGB_MULT)
+            # P478：进场淡入（@show ... fade=秒）。按角色记起点，表情差分不重新淡入。
+            fade_k = self._sprite_fade_alpha(char, sp)
+            alpha_now = fade_k * (disp.get("alpha", 1.0) if disp else 1.0)
+            alpha_now *= float(sp.get("tint_a", 1.0) or 1.0)
+            if alpha_now < 1.0:
                 scaled = scaled.copy()   # 缓存里的 Surface 不能就地改 alpha
-                scaled.set_alpha(int(255 * max(0.0, min(1.0, disp["alpha"]))))
+                scaled.set_alpha(int(255 * max(0.0, min(1.0, alpha_now))))
             # ⑬ 立绘底部 8% 渐隐：让立绘自己变透明、露出背景。
             # 原先是往画面上盖一条「黑色渐隐」——背景一亮就成一块黑砖压在脚上，
             # 竖屏预览里特别明显。用 BLEND_RGBA_MULT 只乘 alpha，不动颜色。

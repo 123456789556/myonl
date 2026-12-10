@@ -555,6 +555,7 @@
       }
       var char = ps3[0], expr = ps3[1];
       var anim = "呼吸", pos = null, scale = null, z = null, px = null, py = null, layers = null;
+      var fade = null, tint = null, tintA = null;
       for (var q = 2; q < ps3.length; q++) {
         var p3 = ps3[q];
         if (p3.indexOf(":") >= 0) {
@@ -581,6 +582,21 @@
         } else if (k3 === "z") {
           if (!INT_ARG.test(v3)) throw synErr(n, 'z 应为整数（如 z=1 / z=-1），实际为 "' + v3 + '"');
           z = parseInt(v3, 10);
+        } else if (k3 === "fade") {
+          // P478：进场淡入时长（秒）
+          if (!NUMBER.test(v3)) throw synErr(n, 'fade 应为 0~3 的秒数（如 fade=0.6），实际为 "' + v3 + '"');
+          var fv = Number(v3);
+          if (fv < 0 || fv > 3) throw synErr(n, "fade 范围 0~3 秒，实际为 " + v3);
+          fade = num(v3);
+        } else if (k3 === "tint") {
+          // P478：立绘着色（乘色），#rrggbb
+          if (!/^#[0-9a-fA-F]{6}$/.test(v3)) throw synErr(n, 'tint 要写成 #rrggbb，实际为 "' + v3 + '"');
+          tint = v3.toLowerCase();
+        } else if (k3 === "tint_a") {
+          if (!NUMBER.test(v3)) throw synErr(n, 'tint_a 应为 0~1 的小数，实际为 "' + v3 + '"');
+          var ta = Number(v3);
+          if (ta < 0 || ta > 1) throw synErr(n, "tint_a 范围 0~1，实际为 " + v3);
+          tintA = num(v3);
         } else if (k3 === "x" || k3 === "y") {
           if (!INT_ARG.test(v3) || Math.abs(parseInt(v3, 10)) > 3000) {
             throw synErr(n, k3 + ' 应为 -3000~3000 的整数像素偏移，实际为 "' + v3 + '"');
@@ -596,6 +612,9 @@
       if (z !== null) si.z = z;
       if (px !== null) si.x = px;
       if (py !== null) si.y = py;
+      if (fade !== null) si.fade = fade;
+      if (tint !== null) si.tint = tint;
+      if (tintA !== null) si.tint_a = tintA;
       if (layers) si.layers = layers;
       return si;
     }

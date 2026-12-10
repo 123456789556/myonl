@@ -36,6 +36,7 @@ _NUMBER = re.compile(r"-?\d+(?:\.\d+)?")
 _CAM_KINDS = {"pan", "zoom", "shake", "reset", "place"}
 _TRANS_KINDS = {"dissolve", "wipe", "slide"}
 _HEX_COLOR = re.compile(r"#([0-9a-fA-F]{6})")
+_SHOW_TINT = re.compile(r"#[0-9a-fA-F]{6}")
 # P115：取值里那几个中文词加英文别名。为什么做：
 # 语法是"英文指令 + 中文参数值"的混用体，JS 端的正则要为此到处维护 CJK 字符类，
 # 而且只要哪处漏了，中文变量/标签就静默解析失败（真崩过一次）。
@@ -371,6 +372,8 @@ class _Parser:
                 raise self.error(n, f"@show 需要 2 个参数（角色ID 表情），可追加 anim=动画名 / pos=左|中|右 / scale=0.5~2.0 / z=整数 / x=像素 / y=像素 / 部位:素材，实际给了 {len(parts)} 个")
             char, expr_name = parts[0], parts[1]
             anim, pos, scale, z, pos_x, pos_y = "呼吸", None, None, None, None, None
+            fade = None
+            tint_color, tint_alpha = None, None
             layers = None
             for part in parts[2:]:
                 if ":" in part:
@@ -407,6 +410,30 @@ class _Parser:
                     if not _INT_ARG.fullmatch(value):
                         raise self.error(n, f'z 应为整数（如 z=1 / z=-1），实际为 "{value}"')
                     z = int(value)
+                elif key == "fade":
+                    # P478：进场淡入时长（秒）。原作 show(obj, key, pos, {fade, move})，
+                    # 不写时沿用旧默认（桌面硬切、网页 0.26 s，各自零变化）。
+                    try:
+                        num = float(value)
+                    except ValueError:
+                        raise self.error(n, f'fade 应为 0~3 的秒数（如 fade=0.6），实际为 "{value}"')
+                    if not (0.0 <= num <= 3.0):
+                        raise self.error(n, f"fade 范围 0~3 秒，实际为 {value}")
+                    fade = _num(value)
+                elif key == "tint":
+                    # P478：立绘着色（乘色）。等价原作 show(obj, key, pos, {r,g,b,a}) 里的颜色，
+                    # 也等价 tint(obj, color) 的静态版；只影响这一张立绘，不是全屏调色。
+                    if not _SHOW_TINT.fullmatch(value):
+                        raise self.error(n, f'tint 要写成 #rrggbb，实际为 "{value}"')
+                    tint_color = value.lower()
+                elif key == "tint_a":
+                    try:
+                        num = float(value)
+                    except ValueError:
+                        raise self.error(n, f'tint_a 应为 0~1 的小数，实际为 "{value}"')
+                    if not (0.0 <= num <= 1.0):
+                        raise self.error(n, f"tint_a 范围 0~1，实际为 {value}")
+                    tint_alpha = _num(value)
                 elif key in ("x", "y"):
                     # 场景视图（可视化）用：相对默认位置的像素偏移，负=左/上
                     if not _INT_ARG.fullmatch(value) or abs(int(value)) > 3000:
@@ -430,6 +457,12 @@ class _Parser:
                 ins["x"] = pos_x
             if pos_y is not None:
                 ins["y"] = pos_y
+            if fade is not None:
+                ins["fade"] = fade
+            if tint_color is not None:
+                ins["tint"] = tint_color
+            if tint_alpha is not None:
+                ins["tint_a"] = tint_alpha
             if layers:
                 ins["layers"] = layers
             return ins
@@ -1036,6 +1069,12 @@ def _dump(instrs: list[dict], out: list[str], level: int) -> None:
                 s += f' x={ins["x"]}'
             if ins.get("y") is not None:
                 s += f' y={ins["y"]}'
+            if ins.get("fade"):
+                s += f' fade={_fmt_num(ins["fade"])}'
+            if ins.get("tint"):
+                s += f' tint={ins["tint"]}'
+            if ins.get("tint_a") is not None:
+                s += f' tint_a={_fmt_num(ins["tint_a"])}'
             for layer_part, layer_name in (ins.get("layers") or {}).items():
                 s += f" {layer_part}:{layer_name}"
             out.append(s)

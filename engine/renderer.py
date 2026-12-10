@@ -227,6 +227,7 @@ class Renderer(TextMixin, SceneMixin, SpriteMixin, MediaMixin, DialogMixin,
         self._glow_color = ()
         self._glow_surf = None
         self._sprite_anim = {}           # P30-C-c：角色ID -> {x,y,alpha,scale} 补间后的显示值
+        self._sprite_fade = {}           # P478：角色ID -> (起算毫秒, 时长秒)，进场淡入用
         self._layer_cache = {}           # P30-C-d：分层立绘合成结果缓存（逐帧不重拼）
         # 镜头：只有持久状态留在 renderer（动画本身挂在 Timeline 的 camera 轨上）
         self._cam_dx = 0.0               # 持久平移偏移 x（pan 后停留）

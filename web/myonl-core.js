@@ -350,6 +350,9 @@
                             pos: ins.pos || null, scale: Number(ins.scale) || 0,
                             z: Number.isFinite(ins.z) ? ins.z : 0,
                             x: Number(ins.x) || 0, y: Number(ins.y) || 0,
+                            fade: Number(ins.fade) || 0,
+                            tint: ins.tint || null,
+                            tint_a: ins.tint_a === undefined ? 1 : Number(ins.tint_a),
                             layers: ins.layers || null};
             const idx = state.sprites.findIndex((s) => s.char === entry.char);
             if (idx >= 0) state.sprites[idx] = entry; else state.sprites.push(entry);

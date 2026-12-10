@@ -298,7 +298,7 @@ class Runtime:
                 frame[1] += 1
                 event = {"type": "show", "char": ins["char"], "expr": ins["expr"],
                          "anim": ins.get("anim") or "呼吸", "line": line}
-                for extra in ("pos", "scale", "z", "x", "y"):
+                for extra in ("pos", "scale", "z", "x", "y", "fade", "tint", "tint_a"):
                     if extra in ins:
                         event[extra] = ins[extra]
                 if ins.get("layers"):
@@ -801,7 +801,7 @@ class Runtime:
             if s["char"] == char:
                 s["expr"] = expr_name
                 s["anim"] = anim
-                for key in ("pos", "scale", "z", "x", "y"):  # 本次未写的布局参数回到缺省（不留上一次的）
+                for key in ("pos", "scale", "z", "x", "y", "fade", "tint", "tint_a"):  # 本次未写的布局参数回到缺省（不留上一次的）
                     if key in ins:
                         s[key] = ins[key]
                     else:
@@ -812,7 +812,7 @@ class Runtime:
                     s.pop("layers", None)
                 return
         entry = {"char": char, "expr": expr_name, "anim": anim}
-        for key in ("pos", "scale", "z", "x", "y"):
+        for key in ("pos", "scale", "z", "x", "y", "fade", "tint", "tint_a"):
             if key in ins:
                 entry[key] = ins[key]
         if ins.get("layers"):

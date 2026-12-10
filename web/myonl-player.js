@@ -1802,6 +1802,29 @@
     return DIMV[char];
   }
 
+  const _tintCache = new WeakMap();
+
+  // P478：把一张立绘按 #rrggbb 乘色，返回缓存好的离屏 canvas。
+  // 做法和桌面端 BLEND_RGB_MULT 等价：整张 RGB 乘色，alpha 通道原样保留。
+  function tintedSprite(img, tint) {
+    let bucket = _tintCache.get(img);
+    if (!bucket) { bucket = Object.create(null); _tintCache.set(img, bucket); }
+    if (bucket[tint]) return bucket[tint];
+    const cv = document.createElement("canvas");
+    cv.width = img.width;
+    cv.height = img.height;
+    const c2 = cv.getContext("2d");
+    c2.drawImage(img, 0, 0);
+    c2.globalCompositeOperation = "multiply";
+    c2.fillStyle = tint;
+    c2.fillRect(0, 0, cv.width, cv.height);
+    // 只保留原图 alpha：再用 destination-in 贴一遍原图
+    c2.globalCompositeOperation = "destination-in";
+    c2.drawImage(img, 0, 0);
+    bucket[tint] = cv;
+    return cv;
+  }
+
   function drawSprites() {
     const list = state.sprites || [];
     if (!list.length) return;
@@ -1821,8 +1844,11 @@
       .sort((a, b) => ((a.sp.z || 0) - (b.sp.z || 0)) || (a.i - b.i));
     order.forEach(({sp, i}) => {
       const key = sp.expr ? `${sp.char}_${sp.expr}` : sp.char;
-      const img = getAsset(key) || getAsset(sp.char);
-      if (!img) return;
+      const rawImg = getAsset(key) || getAsset(sp.char);
+      if (!rawImg) return;
+      // P478：立绘着色（@show ... tint=#rrggbb）。对应原作 show 的第四个颜色参数，
+      // 只乘这一张立绘，和全屏调色层无关。纯色图层最多几张图，按「图+色」缓存。
+      const img = sp.tint ? tintedSprite(rawImg, sp.tint) : rawImg;
       const disp = animDisp(sp.char);
       // N-1：写了 pos/scale 的立绘按桌面端 _sprite_rect 落位：原图 × scale，超屏等比收进，
       // 左/右贴边留 margin；没写 pos/scale 的走旧的槽位均分逻辑，行为不变。
@@ -1871,7 +1897,9 @@
           : panelTopY() + Math.round(panelHNow() * 0.09)) + disp.y * k;
       }
       const t0 = (state.spriteAt && state.spriteAt[sp.char]) || 0;
-      const fadeIn = t0 ? Math.min(1, (nowT - t0) / 0.26) : 1;
+      // P478：进场淡入时长按剧本 fade= 秒；没写 fade 的老剧本仍是 0.26 s，行为不变。
+      const fadeDur = Number(sp.fade) > 0 ? Number(sp.fade) : 0.26;
+      const fadeIn = t0 ? Math.min(1, (nowT - t0) / fadeDur) : 1;
       if (fadeIn <= 0) return;
       const speaker = state.say && state.say.char;
       // 只有"说话的人自己也在场上"才压别人。旁白、或主角（没有立绘）说话时，
@@ -1879,7 +1907,8 @@
       const speakerOnStage = !!(speaker && list.some((x) => x.char === speaker));
       const dimTo = (speakerOnStage && n >= 2 && sp.char && sp.char !== speaker) ? 0.72 : 1;
       const dimV = spriteDim(sp.char, dimTo, nowT);
-      const alpha = Math.max(0, Math.min(1, disp.alpha)) * fadeIn;
+      const alpha = Math.max(0, Math.min(1, disp.alpha)) * fadeIn
+        * Math.max(0, Math.min(1, sp.tint_a === undefined ? 1 : Number(sp.tint_a)));
       if (alpha <= 0) return;
       const idle = idleMotion(i, nowT);
       ctx.save();
