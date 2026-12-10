@@ -160,10 +160,24 @@ class SpriteMixin:
                 return img
         return self._load_image(f"{char}_{expr}")  # 回退静态立绘（缺动画帧不崩）
 
+    def _sprite_area_bottom(self) -> int:
+        """立绘可用的底边。
+
+        默认让到对话框上沿（旧行为）。config `sprites.behind_dialog = true` 时，
+        横屏按 galgame 的常见构图让立绘站到画面底部、由对话框压住脚——原作《机械恋心》
+        就是这么摆的；竖屏不改，脚底仍然踩在面板上沿，否则手机上下半屏全被立绘占死。
+        网页/手机播放器（web/myonl-player.js）已经是这个构图，这里只是让桌面端对齐。
+        """
+        w, h = self.size
+        cfg = getattr(self.config, "data", {}).get("sprites") or {}
+        if cfg.get("behind_dialog") and w >= h:
+            return h
+        return self._dialog_top()
+
     def _draw_sprites(self, sprites, speaking=None, target=None) -> None:
         target = target if target is not None else self._screen
         w, _h = self.size
-        area_bottom = self._dialog_top()
+        area_bottom = self._sprite_area_bottom()
         n = len(sprites)
         # P30-C-c：不在场的角色不保留补间偏移（@hide 由 state 驱动，这里顺手回收）
         if self._sprite_anim:
@@ -264,7 +278,7 @@ class SpriteMixin:
         - 写了 pos/scale：按原图尺寸 × scale，超屏等比收进；左/右贴边留 SPRITE_MARGIN
         """
         w, _h = self.size
-        area_bottom = self._dialog_top()
+        area_bottom = self._sprite_area_bottom()
         # 头顶留边：竖屏（手机）时立绘撑满会顶到画面上边缘、头发被切掉，
         # 竖屏给 3.5% 屏高、横屏给 2%，再从脚底往上排
         top_gap = int(round(_h * (0.035 if _h > w else 0.02)))

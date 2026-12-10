@@ -1,0 +1,11 @@
+{
+  "_说明": "玩家偏好（引擎可写）。title 显示在标题画面；splash=true 时若有开场.gal 会先播序幕。",
+  "title": "P354验收",
+  "splash": true,
+  "title_text_visible": true,
+  "window_size": [
+    1600,
+    900
+  ],
+  "display_mode": "window"
+}
