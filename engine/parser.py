@@ -13,7 +13,7 @@ import re
 from pathlib import Path
 
 from . import expr
-from .parse_tint import parse_box, parse_tint
+from .parse_tint import parse_blur, parse_box, parse_tint
 from .errors import error_dict, suggest_hint
 
 __all__ = ["GalSyntaxError", "parse_text", "parse_file", "dump_text", "dumps", "loads"]
@@ -642,6 +642,10 @@ class _Parser:
                 raise self.error(n, "@wait 的时长必须 > 0")
             seconds = value / 1000.0 if unit == "ms" else value
             return {"op": "wait", "seconds": seconds, "line": n}
+
+        if head == "blur":
+            # P473：@blur 0~1 [秒数] / @blur 无 —— 镜头模糊，校验在 engine/parse_tint.py
+            return parse_blur(n, argstr, self.error)
 
         if head == "box":
             # P470：@box hide [secs=秒] / @box show —— 对话框显隐，参数校验在 engine/parse_tint.py

@@ -146,6 +146,35 @@ class SceneMixin:
             img.set_alpha(int(255 * max(0.0, alpha)))
         target.blit(img, (fg.get("x", 0), fg.get("y", 0)))
 
+    def _apply_blur_layer(self, state, now: int) -> None:
+        """P473：镜头模糊（@blur，原作 vfx cam lens_blur / gaussian_blur）。
+
+        原作是真实高斯核，这里用「降采样再放大」近似：成本固定、手机端也扛得住，
+        强度 1.0 时大约 12 倍降采样，画面糊到只剩色块，和原作过场糊屏观感接近。
+        只作用于场景层，对话框与 UI 不受影响（与 @tint 同一口径）。
+        """
+        blur = state.get("blur") if isinstance(state, dict) else None
+        key = None if not blur else (blur.get("strength"), blur.get("secs"))
+        if key != self._blur_key:
+            self._blur_key = key
+            self._blur_from = self._blur_cur
+            self._blur_to = float(blur.get("strength") or 0.0) if blur else 0.0
+            self._blur_secs = float(blur.get("secs") or 0.0) if blur else 0.0
+            self._blur_t0 = now
+        if self._blur_secs <= 0:
+            p = 1.0
+        else:
+            p = (now - self._blur_t0) / (self._blur_secs * 1000.0)
+            p = min(1.0, max(0.0, p))
+        strength = self._blur_from + (self._blur_to - self._blur_from) * p
+        self._blur_cur = strength
+        if strength <= 0.01:
+            return
+        w, h = self._scene.get_size()
+        k = 1.0 + 11.0 * min(1.0, strength)
+        small = pygame.transform.smoothscale(self._scene, (max(1, int(w / k)), max(1, int(h / k))))
+        pygame.transform.smoothscale(small, (w, h), self._scene)
+
     def _apply_tint_layer(self, state, now: int) -> None:
         """P461：全屏调色层（@tint）——先按 gray 去饱和，再叠一层纯色，都只作用于场景层。
 

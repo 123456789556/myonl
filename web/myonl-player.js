@@ -165,6 +165,7 @@
     sprites: [],
     fg: null,              // P73：@fg 前景贴图
     tint: null,            // P461：@tint 全屏调色层 {gray,color,alpha,secs,from,t0}
+    blur: null,            // P473：@blur 镜头模糊 {strength,secs,from,t0}
     anim: {},              // P73：@anim 补间（逐参数插值，绘制时才取当前值）
     video: null,           // P73：@video 帧序列背景
     trans: null,           // P73：@transition 待用于下一张背景
@@ -723,6 +724,21 @@
             gray: fg0.gray + ((prev.gray || 0) - fg0.gray) * p,
             alpha: fg0.alpha + ((prev.alpha || 0) - fg0.alpha) * p,
           },
+          t0: performance.now(),
+        };
+        break;
+      }
+      case "blur": {
+        // P473：镜头模糊。from 记「上一帧实际糊到多少」，secs>0 时线性过渡
+        const prev = state.blur || {strength: 0, secs: 0};
+        const p = prev.secs > 0
+          ? Math.min(1, Math.max(0, (performance.now() - prev.t0) / (prev.secs * 1000)))
+          : 1;
+        const from0 = prev.from || 0;
+        state.blur = {
+          strength: ev.strength || 0,
+          secs: ev.secs || 0,
+          from: from0 + ((prev.strength || 0) - from0) * p,
           t0: performance.now(),
         };
         break;
@@ -2930,9 +2946,22 @@
     });
   }
 
+  /* P473：@blur 的当前像素半径。桌面端用降采样近似，网页端直接用 canvas filter；
+     浏览器不支持 ctx.filter（老 Safari）时这里照样算，只是画面不糊，不会报错。 */
+  function blurPx() {
+    const b = state.blur;
+    if (!b) return 0;
+    const p = b.secs > 0 ? Math.min(1, Math.max(0, (performance.now() - b.t0) / (b.secs * 1000))) : 1;
+    const from = b.from || 0;
+    const s = from + ((b.strength || 0) - from) * p;
+    return s <= 0.01 ? 0 : s * L.viewH * 0.014;
+  }
+
   // 场景（背景 / 立绘 / CG）套一层镜头变换；对话框和选项永远不跟着镜头动
   function drawScene() {
     ctx.save();
+    const bp = blurPx();
+    if (bp > 0) ctx.filter = `blur(${bp.toFixed(2)}px)`;
     const cx = L.viewW / 2;
     const cy = L.viewH / 2;
     ctx.translate(cx + cam.panX + cam.sx, cy + cam.panY + cam.sy);

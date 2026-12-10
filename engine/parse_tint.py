@@ -71,6 +71,29 @@ def _tint_num(n: int, key: str, text: str, err) -> float:
     return value
 
 
+def parse_blur(n: int, argstr: str, err) -> dict:
+    """@blur 强度0~1 [秒数] ／ @blur 无 [秒数] —— 镜头模糊（原作 vfx cam lens_blur）。"""
+    parts = argstr.split()
+    if not parts:
+        raise err(n, "@blur 需要一个强度 0~1（或 @blur 无）")
+    if len(parts) > 2:
+        raise err(n, f"@blur 最多两个参数（强度、秒数），实际 {len(parts)} 个")
+    if parts[0] == "无":
+        strength = 0.0
+    elif NUMBER.fullmatch(parts[0]):
+        strength = _num(parts[0])
+        if strength > 1.0:
+            raise err(n, f"@blur 强度范围 0~1，实际为 {parts[0]}")
+    else:
+        raise err(n, f'@blur 强度应为数字，实际为 "{parts[0]}"')
+    secs = 0.0
+    if len(parts) == 2:
+        if not NUMBER.fullmatch(parts[1]):
+            raise err(n, f'@blur 秒数应为数字，实际为 "{parts[1]}"')
+        secs = _num(parts[1])
+    return {"op": "blur", "strength": strength, "secs": secs, "line": n}
+
+
 def parse_box(n: int, argstr: str, err) -> dict:
     """@box hide [secs=秒] ／ @box show —— 对话框显隐。
 

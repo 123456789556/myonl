@@ -210,6 +210,13 @@ class Renderer(TextMixin, SceneMixin, SpriteMixin, MediaMixin, DialogMixin,
         self._tint_cur = {"gray": 0.0, "color": None, "alpha": 0.0}
         self._tint_secs = 0.0
         self._tint_t0 = 0
+        # P473 镜头模糊（@blur）：语义与调色层一致（key 判新指令、from/to 线性过渡）
+        self._blur_key = None
+        self._blur_from = 0.0
+        self._blur_to = 0.0
+        self._blur_cur = 0.0
+        self._blur_secs = 0.0
+        self._blur_t0 = 0
         self._sprite_anim = {}           # P30-C-c：角色ID -> {x,y,alpha,scale} 补间后的显示值
         self._layer_cache = {}           # P30-C-d：分层立绘合成结果缓存（逐帧不重拼）
         # 镜头：只有持久状态留在 renderer（动画本身挂在 Timeline 的 camera 轨上）
@@ -329,6 +336,7 @@ class Renderer(TextMixin, SceneMixin, SpriteMixin, MediaMixin, DialogMixin,
         self._draw_sprites(sprites, speaking, target=self._scene)
         self._draw_fg(target=self._scene)
         self._apply_tint_layer(state, now)
+        self._apply_blur_layer(state, now)   # P473：镜头模糊压在调色之后（原作也是先调色再糊）
 
         # 2. 背景切换检测：有待用转场 → 触发转场；否则走默认淡入
         if bg != self._last_bg:

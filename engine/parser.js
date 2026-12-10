@@ -371,6 +371,25 @@
       return animIns;
     }
 
+    if (head === "blur") {
+      // P473：与 parser.py 的 parse_blur 逐条对齐（强度 0~1、可选秒数、或「无」清空）
+      var bParts = argstr.split(/\s+/).filter(Boolean);
+      if (!bParts.length) throw synErr(n, "@blur 需要一个强度 0~1（或 @blur 无）");
+      if (bParts.length > 2) throw synErr(n, "@blur 最多两个参数（强度、秒数），实际 " + bParts.length + " 个");
+      var bStrength = 0;
+      if (bParts[0] !== "无") {
+        if (!NUMBER.test(bParts[0])) throw synErr(n, '@blur 强度应为数字，实际为 "' + bParts[0] + '"');
+        bStrength = num(bParts[0]);
+        if (bStrength > 1) throw synErr(n, "@blur 强度范围 0~1，实际为 " + bParts[0]);
+      }
+      var bSecs = 0;
+      if (bParts.length === 2) {
+        if (!NUMBER.test(bParts[1])) throw synErr(n, '@blur 秒数应为数字，实际为 "' + bParts[1] + '"');
+        bSecs = num(bParts[1]);
+      }
+      return { op: "blur", strength: bStrength, secs: bSecs, line: n };
+    }
+
     if (head === "tint") {
       // P461：与 parser.py 的 _parse_tint 逐条对齐（gray/color/alpha/secs，或「无」清空）
       var tParts = argstr.split(/\s+/).filter(Boolean);
