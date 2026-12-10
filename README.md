@@ -160,7 +160,7 @@ python tools/pack_apk.py --game dist/single/你的作品.html
 
 手机端签名在浏览器中完成，不需要 Java：内容摘要、RSA 签名和固定结构由 WebCrypto 处理。`crypto.subtle` 只在安全上下文（https / localhost）可用；双击打开的 `.html` 和微信内页面不具备该能力，会提示当前打开方式不能签名。
 
-固定签名用于保证覆盖安装不丢作品。仓库里的 `editor/signkey.json` 是公开测试材料，不是生产证书；正式上架需要替换为自己的证书。`android/keystore/myonl-test.p12` 不入库，CI 从 repository secret 还原。
+固定签名用于保证覆盖安装不丢作品。签名材料**不入库**：`editor/signkey.json`（前端签名用）和 `android/keystore/myonl-test.p12`（打包用）都只在本机生成，`.gitignore` 挡住，`py -3 tools/export_signkey.py` 从 p12 导出 json。换机器或新克隆先跑一次，否则编辑器导出 APK 会提示缺签名材料。
 
 ## 作品体积
 

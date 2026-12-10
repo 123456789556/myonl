@@ -22,6 +22,10 @@ LAN_IP = re.compile(r"\b(?:192\.168|10\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01]))\.\d{1
 PHONE = re.compile(r"(?<!\d)1[3-9]\d{9}(?!\d)")
 TOKEN = re.compile(r"\b(?:ghp_|gho_|ghs_|github_pat_|AKIA|sk-)[A-Za-z0-9_\-]{12,}")
 PRIVKEY = re.compile(r"BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY")
+# P476：PKCS#8 / PKCS#1 用 base64 存进 json 时没有「BEGIN PRIVATE KEY」头，只有字段名和 MII 开头
+# 所以光扫 PEM 头会漏掉整把私钥 —— 之前 editor/signkey.json 就是这么进库的。
+PRIVKEY_FIELD = re.compile(r"\"(?:privateKey|private_key|rsaPrivateKey)\"\s*:")
+PRIVKEY_B64 = re.compile(r"\"MII[A-Za-z0-9+/]{200,}")
 MAIL = re.compile(r"[\w.+-]+@(?:qq|163|126|gmail|outlook|hotmail)\.com", re.I)
 
 # 本机账户名之类的定向词从本地文件读，不写进源码——写进来本身就是泄露。
@@ -39,6 +43,8 @@ CHECKS = [
     ("手机号", PHONE),
     ("令牌前缀", TOKEN),
     ("私钥内容", PRIVKEY),
+    ("私钥字段", PRIVKEY_FIELD),
+    ("私钥 base64", PRIVKEY_B64),
     ("私人邮箱", MAIL),
 ]
 

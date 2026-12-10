@@ -1,7 +1,8 @@
 """把 p12 里的签名材料导成前端能用的 json（私钥 + 证书 + 公钥）。
 
 前端的 v2 签名走 WebCrypto：私钥要 PKCS#8 DER，证书和公钥要原样 DER。
-跑一次就够，产物 editor/signkey.json 随仓库走（公开测试证书，不保密）。
+产物 editor/signkey.json 里是完整私钥，**不随仓库走**（已进 .gitignore）：
+换机器先跑一次本脚本，仓库里只保留生成脚本和说明。
 """
 from __future__ import annotations
 

@@ -96,3 +96,6 @@ docs/images/preview/
 
 # 本地泄露体检用的账户名词表，不进库
 tools/leak-names.local.txt
+
+# P476：签名材料只在本机生成，不进版本库（tools/export_signkey.py 生成）
+editor/signkey.json

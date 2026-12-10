@@ -250,7 +250,7 @@ class ReleaseApiMixin:
                     info.create_system = item.create_system
                     zout.writestr(info, blob)
 
-            # 密码从环境变量读；没设就用这张公开测试证书的默认口令
+            # 密码从环境变量读；没设就用本地测试证书的默认口令
             ks_pass = os.environ.get("MYONL_STORE_PASS", "").strip() or "myonl-apk-2026"
             proc = subprocess.run(
                 [java, "-jar", signer, "--apks", unsigned,
@@ -364,9 +364,7 @@ class ReleaseApiMixin:
         self.wfile.write(body)
 
     def _serve_signkey(self) -> None:
-        """签名材料（私钥 + 证书 + 公钥）。
-
-        这是公开的测试证书，本来就在仓库里当开发用；真发行得换成自己的。
+        """签名材料（私钥 + 证书 + 公钥）。只在本机生成、不进版本库（P476），缺了就按 hint 跑 export_signkey。
         """
         pack_root_fn = getattr(self.app, "pack_root", None)
         base = str(pack_root_fn()) if callable(pack_root_fn) else ""
