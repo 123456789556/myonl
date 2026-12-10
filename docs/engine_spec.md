@@ -98,6 +98,7 @@ engine/timeline.py（镜头 / 转场 / 立绘补间 / 停留调度，不进 Game
 | `@cg` | `@cg CG名称` | `@cg cg_end1` | 全屏 CG 展示（占满画面、屏蔽对话框，进 gallery 解锁） |
 | `@camera` | `@camera pan 方向 秒数` / `zoom 起始 结束` / `shake 秒数 幅度` / `reset 秒数` | `@camera zoom 1.0 1.3` | 镜头控制；`zoom` 最终值进存档 |
 | `@transition` | `@transition dissolve 秒数` / `wipe 方向 秒数` / `slide 方向 秒数` | `@transition dissolve 0.3` | 下一次背景切换时触发转场；方向 左/右/上/下（也可 left/right/up/down） |
+| `@tint` | `@tint gray=0~1 color=#rrggbb alpha=0~1 secs=秒` / `@tint 无 [secs=秒]` | `@tint gray=0.6` / `@tint color=#3a5ca0 alpha=0.3 secs=1.2` | 全屏调色层：`gray` 去饱和、`color`+`alpha` 叠一层纯色，`secs` 是过渡秒数（0 立即）；只作用于场景层（背景+立绘+前景），对话框与 UI 不受影响；状态进存档 |
 | `@wait` | `@wait 秒数\|毫秒数`（无单位默认秒） | `@wait 1.5` / `@wait 500ms` | 暂停推进到倒计时完（读档后续等恢复） |
 | `@chapter` | `@chapter 章节标题 [secs=秒]` | `@chapter 第一章 雨夜` / `@chapter 幕间 secs=0.8` | 章节/幕间演出卡：黑场 + 标题渐显渐隐，播完自动恢复（时长缺省取 `pacing.chapter_fade`，同时暂停推进） |
 

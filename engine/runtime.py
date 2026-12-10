@@ -108,6 +108,7 @@ class Runtime:
             "fg": None,                 # @fg 当前前景贴图 {"name","x","y","alpha"}；None=无
             "camera_zoom": 1.0,         # @camera zoom 持久缩放比（reset=1.0；pan/zoom 偏移 runtime 算不出，不进）
             "anim_final": {},           # char -> {param: final_value}；@anim to 值（最终态）
+            "tint": None,               # @tint 当前调色层 {"gray","color","alpha","secs"}；None=原色
         }
         # 项目级角色库（characters.json）：角色=一等资产；剧本里的 @character 仍可覆盖同名条目
         try:
@@ -264,6 +265,13 @@ class Runtime:
                 frame[1] += 1
                 return self._emit({"type": "camera", "kind": kind,
                                    "args": list(args), "line": line})
+            if op == "tint":  # 全屏调色层：持久状态（读档后由 renderer 按 state 复原）
+                st["tint"] = {"gray": ins["gray"], "color": ins["color"],
+                              "alpha": ins["alpha"], "secs": ins["secs"]}
+                frame[1] += 1
+                return self._emit({"type": "tint", "gray": ins["gray"],
+                                   "color": ins["color"], "alpha": ins["alpha"],
+                                   "secs": ins["secs"], "line": line})
             if op == "transition":  # 纯展示层：作用于下一次背景切换，不进 state（读档后重放无意义）
                 frame[1] += 1
                 return self._emit({"type": "transition", "kind": ins["kind"],

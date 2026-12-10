@@ -371,6 +371,53 @@
       return animIns;
     }
 
+    if (head === "tint") {
+      // P461：与 parser.py 的 _parse_tint 逐条对齐（gray/color/alpha/secs，或「无」清空）
+      var tParts = argstr.split(/\s+/).filter(Boolean);
+      if (!tParts.length) throw synErr(n, "@tint 需要参数（gray=/color=/alpha=/secs=）或 @tint 无");
+      if (tParts[0] === "无") {
+        var clrSecs = 0;
+        if (tParts.length === 2 && tParts[1].indexOf("secs=") === 0) {
+          var csv = tParts[1].slice(5);
+          if (!NUMBER.test(csv)) throw synErr(n, '@tint secs 应为数字，实际 "' + csv + '"');
+          clrSecs = num(csv);
+        } else if (tParts.length > 1) {
+          throw synErr(n, "@tint 无 只接受一个 secs=秒");
+        }
+        return { op: "tint", gray: 0, color: null, alpha: 0, secs: clrSecs, line: n };
+      }
+      var tGray = 0, tColor = null, tAlpha = 0, tSecs = 0;
+      for (var ti = 0; ti < tParts.length; ti++) {
+        var tok = tParts[ti];
+        var eq = tok.indexOf("=");
+        if (eq < 0) throw synErr(n, '@tint 参数要写成 key=值，实际 "' + tok + '"');
+        var tKey = tok.slice(0, eq), tVal = tok.slice(eq + 1);
+        if (tKey === "gray" || tKey === "alpha" || tKey === "secs") {
+          if (!NUMBER.test(tVal)) throw synErr(n, '@tint ' + tKey + ' 应为数字，实际 "' + tVal + '"');
+          var tv = num(tVal);
+          if (tv < 0) throw synErr(n, "@tint " + tKey + " 不能为负，实际为 " + tVal);
+          if (tKey === "gray") {
+            if (tv > 1) throw synErr(n, "@tint gray 范围 0~1，实际为 " + tVal);
+            tGray = tv;
+          } else if (tKey === "alpha") {
+            if (tv > 1) throw synErr(n, "@tint alpha 范围 0~1，实际为 " + tVal);
+            tAlpha = tv;
+          } else {
+            tSecs = tv;
+          }
+        } else if (tKey === "color") {
+          var cm = /^#([0-9a-fA-F]{6})$/.exec(tVal);
+          if (!cm) throw synErr(n, '@tint color 要写成 #rrggbb，实际为 "' + tVal + '"');
+          tColor = [parseInt(cm[1].slice(0, 2), 16), parseInt(cm[1].slice(2, 4), 16),
+            parseInt(cm[1].slice(4, 6), 16)];
+        } else {
+          throw synErr(n, '@tint 不认识的参数 "' + tKey + '"（gray/color/alpha/secs）');
+        }
+      }
+      if (tColor && tAlpha <= 0) tAlpha = 1;
+      return { op: "tint", gray: tGray, color: tColor, alpha: tAlpha, secs: tSecs, line: n };
+    }
+
     if (head === "camera") {
       var camArgs = argstr.split(/\s+/).filter(Boolean);
       if (camArgs.length < 2) throw synErr(n, "@camera 需要 子命令(pan/zoom/shake/reset) + 参数");

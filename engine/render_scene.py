@@ -137,6 +137,48 @@ class SceneMixin:
             img.set_alpha(int(255 * max(0.0, alpha)))
         target.blit(img, (fg.get("x", 0), fg.get("y", 0)))
 
+    def _apply_tint_layer(self, state, now: int) -> None:
+        """P461：全屏调色层（@tint）——先按 gray 去饱和，再叠一层纯色，都只作用于场景层。
+
+        只画在 _scene 上，对话框与 UI 不受影响（原作 mono/masked_saturate 也只管画面）。
+        secs>0 时 gray 与 alpha 线性过渡；颜色本身不插值（叠色只有一层，插色反而不像）。
+        """
+        tint = state.get("tint") if isinstance(state, dict) else None
+        key = None if not tint else (tint.get("gray"), tuple(tint.get("color") or ()),
+                                     tint.get("alpha"), tint.get("secs"))
+        if key != self._tint_key:
+            self._tint_key = key
+            self._tint_from = dict(self._tint_cur)
+            if tint:
+                self._tint_to = {"gray": float(tint.get("gray") or 0.0),
+                                 "color": tuple(tint.get("color") or ()) or None,
+                                 "alpha": float(tint.get("alpha") or 0.0)}
+                self._tint_secs = float(tint.get("secs") or 0.0)
+            else:
+                self._tint_to = {"gray": 0.0, "color": None, "alpha": 0.0}
+                self._tint_secs = 0.0
+            self._tint_t0 = now
+        if self._tint_secs <= 0:
+            p = 1.0
+        else:
+            p = (now - self._tint_t0) / (self._tint_secs * 1000.0)
+            p = min(1.0, max(0.0, p))
+        gray = self._tint_from["gray"] + (self._tint_to["gray"] - self._tint_from["gray"]) * p
+        alpha = self._tint_from["alpha"] + (self._tint_to["alpha"] - self._tint_from["alpha"]) * p
+        color = self._tint_to["color"] or self._tint_from["color"]
+        self._tint_cur = {"gray": gray, "color": color, "alpha": alpha}
+        if gray <= 0.002 and (not color or alpha <= 0.002):
+            return
+        if gray > 0.002:
+            grayed = pygame.transform.grayscale(self._scene)
+            grayed.set_alpha(int(255 * min(1.0, gray)))
+            self._scene.blit(grayed, (0, 0))
+        if color and alpha > 0.002:
+            overlay = pygame.Surface(self._scene.get_size())
+            overlay.fill(tuple(color))
+            overlay.set_alpha(int(255 * min(1.0, alpha)))
+            self._scene.blit(overlay, (0, 0))
+
     def play_transition(self, kind: str | None, args) -> None:
         """登记待用转场（dissolve/wipe/slide），作用于下一次背景切换。"""
         if not kind:

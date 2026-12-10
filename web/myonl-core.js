@@ -26,6 +26,7 @@
     "character", "bg", "cg", "show", "hide", "say", "choice", "jump", "label",
     "set", "if", "wait", "end", "nvl", "music", "sfx", "camera", "stop", "play",
     "fg", "anim", "video",   // P73：前景贴图 / 立绘补间 / 帧序列背景（之前只有桌面端有）
+    "tint",                  // P461：全屏调色层（去饱和 / 叠色）
     "voice", "chapter", "transition",   // P73：语音 / 章节卡 / 转场（之前只 console.warn）
     "minigame",              // P290：小游戏入口最小运行时（停住 + 卡 + 继续 + 记录，不启沙箱）
   ]);
@@ -428,6 +429,15 @@
             // 假装下一张背景怎么进来：dissolve 淡入 / wipe·slide 按方向推入
             const args = (ins.args || []).slice();
             return {type: "transition", kind: ins.kind || "dissolve", args: args};
+          }
+          case "tint": {
+            // P461：全屏调色层，与桌面端 runtime 同一套字段，状态进存档
+            const t = {gray: Number(ins.gray) || 0,
+                       color: Array.isArray(ins.color) ? ins.color.slice() : null,
+                       alpha: Number(ins.alpha) || 0,
+                       secs: Number(ins.secs) || 0};
+            state.tint = t;
+            return {type: "tint", gray: t.gray, color: t.color, alpha: t.alpha, secs: t.secs};
           }
           case "camera": {
             // 与桌面端 runtime 同一套语义：zoom 的终值持久（进存档），pan/shake 是瞬时的

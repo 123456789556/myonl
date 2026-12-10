@@ -202,6 +202,14 @@ class Renderer(TextMixin, SceneMixin, SpriteMixin, MediaMixin, DialogMixin,
         self._scene = pygame.Surface(self.size)  # 背景+立绘合成层（镜头变换作用于此）
         self._cg_showing = None          # 当前展示的 CG 名（None=未展示）；展示时屏蔽对话框
         self._fg = None                  # P30-C-b：前景贴图 {"name","x","y","alpha"}（None=无）
+        # P461 全屏调色层（@tint）：_tint_key 用于识别 state 里的新指令，
+        # _tint_from/_tint_to 做 gray/alpha 的线性过渡，_tint_cur 是上一帧画出来的值
+        self._tint_key = None
+        self._tint_from = {"gray": 0.0, "color": None, "alpha": 0.0}
+        self._tint_to = {"gray": 0.0, "color": None, "alpha": 0.0}
+        self._tint_cur = {"gray": 0.0, "color": None, "alpha": 0.0}
+        self._tint_secs = 0.0
+        self._tint_t0 = 0
         self._sprite_anim = {}           # P30-C-c：角色ID -> {x,y,alpha,scale} 补间后的显示值
         self._layer_cache = {}           # P30-C-d：分层立绘合成结果缓存（逐帧不重拼）
         # 镜头：只有持久状态留在 renderer（动画本身挂在 Timeline 的 camera 轨上）
@@ -318,6 +326,7 @@ class Renderer(TextMixin, SceneMixin, SpriteMixin, MediaMixin, DialogMixin,
         self._draw_background(bg, video, target=self._scene)
         self._draw_sprites(sprites, speaking, target=self._scene)
         self._draw_fg(target=self._scene)
+        self._apply_tint_layer(state, now)
 
         # 2. 背景切换检测：有待用转场 → 触发转场；否则走默认淡入
         if bg != self._last_bg:

@@ -160,6 +160,7 @@
     cg: "",                // P63：全屏 CG 名（空 = 没在放）
     sprites: [],
     fg: null,              // P73：@fg 前景贴图
+    tint: null,            // P461：@tint 全屏调色层 {gray,color,alpha,secs,from,t0}
     anim: {},              // P73：@anim 补间（逐参数插值，绘制时才取当前值）
     video: null,           // P73：@video 帧序列背景
     trans: null,           // P73：@transition 待用于下一张背景
@@ -686,6 +687,25 @@
       case "camera":
         applyCamera(ev.kind || "", ev.args || []);
         break;
+      case "tint": {
+        const prev = state.tint || {gray: 0, alpha: 0};
+        const p = prev.secs > 0
+          ? Math.min(1, Math.max(0, (performance.now() - prev.t0) / (prev.secs * 1000)))
+          : 1;
+        const fg0 = prev.from || {gray: 0, alpha: 0};
+        state.tint = {
+          gray: ev.gray || 0,
+          color: ev.color || null,
+          alpha: ev.alpha || 0,
+          secs: ev.secs || 0,
+          from: {
+            gray: fg0.gray + ((prev.gray || 0) - fg0.gray) * p,
+            alpha: fg0.alpha + ((prev.alpha || 0) - fg0.alpha) * p,
+          },
+          t0: performance.now(),
+        };
+        break;
+      }
       case "show":
       case "hide": {
         state.sprites = (ev.sprites || []).slice();
@@ -2877,7 +2897,35 @@
     drawCg();
     drawFg();
     ctx.restore();
+    drawTint();
     drawVignette();
+  }
+
+  /* P461：@tint 全屏调色层。只压场景（背景/立绘/前景），对话框与 UI 在它之后画。
+     去饱和用 canvas 的 saturation 混合：铺一层中性灰会把底下的彩度压掉，
+     比逐像素改 imagedata 便宜得多；叠色就是一层纯色 + alpha。 */
+  function drawTint() {
+    const t = state.tint;
+    if (!t) return;
+    const p = t.secs > 0 ? Math.min(1, Math.max(0, (performance.now() - t.t0) / (t.secs * 1000))) : 1;
+    const from = t.from || { gray: 0, alpha: 0 };
+    const gray = from.gray + ((t.gray || 0) - from.gray) * p;
+    const alpha = from.alpha + ((t.alpha || 0) - from.alpha) * p;
+    if (gray <= 0.002 && (!t.color || alpha <= 0.002)) return;
+    ctx.save();
+    if (gray > 0.002) {
+      ctx.globalAlpha = Math.min(1, gray);
+      ctx.globalCompositeOperation = "saturation";
+      ctx.fillStyle = "hsl(0, 0%, 50%)";
+      ctx.fillRect(0, 0, L.viewW, L.viewH);
+      ctx.globalCompositeOperation = "source-over";
+    }
+    if (t.color && alpha > 0.002) {
+      ctx.globalAlpha = Math.min(1, alpha);
+      ctx.fillStyle = `rgb(${t.color[0]},${t.color[1]},${t.color[2]})`;
+      ctx.fillRect(0, 0, L.viewW, L.viewH);
+    }
+    ctx.restore();
   }
 
   /* 横屏暗角：横屏画面宽，背景常常是一片渐变，边角不收一下就容易「一整块平色」。
