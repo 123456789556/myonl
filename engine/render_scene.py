@@ -180,10 +180,16 @@ class SceneMixin:
             self._scene.blit(overlay, (0, 0))
 
     def play_transition(self, kind: str | None, args) -> None:
-        """登记待用转场（dissolve/wipe/slide），作用于下一次背景切换。"""
+        """登记待用转场（dissolve/wipe/slide），作用于下一次背景切换。
+
+        P471：带上登记时刻。转场只对「紧接着的那次切景」有效，超过 3 秒还没切景就作废。
+        原作里 trans_* 常包着一段演出（先 @anim 再 @bg），两端的间隔偶尔很长；
+        老的实现会一直挂着，结果几分钟后某次换景突然从侧面推进来。
+        """
         if not kind:
             return
         self._pending_transition = (kind, list(args or []))
+        self._pending_transition_t0 = self._now_ms()
 
     # ---- U12：章节 / 幕间演出卡（黑场 + 标题渐显渐隐）----
 

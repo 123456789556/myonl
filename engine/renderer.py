@@ -335,13 +335,20 @@ class Renderer(TextMixin, SceneMixin, SpriteMixin, MediaMixin, DialogMixin,
             self._last_bg = bg
             if self._pending_transition is not None:
                 kind, args = self._pending_transition
+                t0 = getattr(self, "_pending_transition_t0", None)
                 self._pending_transition = None
-                # 转场进度挂 Timeline 轨（dissolve/wipe/slide 共用一条，t 0~1 线性推进）
-                secs = float(args[-1]) if args else self._pacing("dissolve", TRANS_DEFAULT_SECONDS)
-                self.timeline.play("transition", secs * 1000, lambda t: t, t0=now,
-                                   meta={"kind": kind, "args": args})
-                self._trans_old = self._screen.copy()  # 转场前旧画面
-                self._fade_t0 = None
+                # P471：登记超过 3 秒还没切景 → 这次转场作废，别让它在后面某次换景突然冒出来
+                if t0 is not None and (now - t0) > 3000:
+                    self._trans_old = None
+                    self.timeline.cancel("transition")
+                else:
+                    # 转场进度挂 Timeline 轨（dissolve/wipe/slide 共用一条，t 0~1 线性推进）
+                    secs = (float(args[-1]) if args
+                            else self._pacing("dissolve", TRANS_DEFAULT_SECONDS))
+                    self.timeline.play("transition", secs * 1000, lambda t: t, t0=now,
+                                       meta={"kind": kind, "args": args})
+                    self._trans_old = self._screen.copy()  # 转场前旧画面
+                    self._fade_t0 = None
             else:
                 self.timeline.cancel("transition")
                 self._trans_old = None

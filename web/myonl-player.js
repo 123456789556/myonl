@@ -663,7 +663,7 @@
         if (state.bg && state.bg !== (ev.image || "")) {
           state.fadeFromBg = state.bg;          // 记下旧背景做交叉淡入
           state.fadeT0 = performance.now();
-          const tr = state.trans;
+          const tr = state.trans && performance.now() - (state.trans.t0 || 0) <= 3000 ? state.trans : null;  // P471：3 秒作废
           state.trans = null;                  // 只对紧接着这一张生效
           if (tr && tr.kind === "dissolve") {
             state.fadeDur = Math.max(120, (Number(tr.args[0]) || 0.3) * 1000);
@@ -772,7 +772,7 @@
         break;
       case "transition":
         // 记下"下一张背景怎么进场"，@bg 时才用得上
-        state.trans = {kind: ev.kind || "dissolve",
+        state.trans = {kind: ev.kind || "dissolve", t0: performance.now(),  // P471 3 秒作废
                        args: (ev.args || []).slice()};
         break;
       case "choice":
