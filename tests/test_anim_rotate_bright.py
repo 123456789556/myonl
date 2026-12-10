@@ -138,8 +138,9 @@ def test_defaults_have_new_dims():
 
 def test_rotate_turns_the_image(ren):
     rect = ren._sprite_rect((100, 100), SPRITE, 0, 1)
-    # 顺手转 45°：原图顶边之外的一点会进画面（顺时针为正，与画布一致）
-    x, y = rect.centerx + 35, rect.bottom - 106
+    # 转 45° 后方形立绘会往上扫，取「顶边上方 3px、正对中心」那一点：不转是黑的，转了被盖住。
+    # 坐标从 rect 现算，不写死像素（P464 统一高度后 rect 高度不再是原图像素）。
+    x, y = rect.centerx, rect.top - 3
     ren.render(STATE)
     assert _px(ren, x, y) == (0, 0, 0)
     ren.play_anim("玛丽", "rotate", None, 45, 0)   # 秒数 0 = 直达

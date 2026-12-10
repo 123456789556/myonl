@@ -102,13 +102,16 @@ def _px(ren, x, y):
 
 
 def test_渲染层_x补间按时间移动(ren):
+    rect = ren._sprite_rect((100, 100), SPRITE, 0, 1)   # P464 后高度不再是原图像素，坐标现算
     ren.render(STATE)
-    assert _px(ren, 640, 490) == (255, 0, 0)      # 基准位置
+    assert _px(ren, rect.centerx, rect.centery) == (255, 0, 0)      # 基准位置
+    assert _px(ren, rect.right + 20, rect.centery) == (0, 0, 0)     # 右缘之外是空的
     ren.play_anim("玛丽", "x", -100, 0, 1.0)
     ren.box[0] = 500
     ren.render(STATE)
-    assert _px(ren, 590, 490) == (255, 0, 0)      # 左移 50px 后仍在
-    assert _px(ren, 685, 490) == (0, 0, 0)        # 右侧已让出
+    moved = rect.move(-50, 0)
+    assert _px(ren, moved.centerx, moved.centery) == (255, 0, 0)    # 左移 50px 后仍在
+    assert _px(ren, rect.right + 20, rect.centery) == (0, 0, 0)     # 右侧已让出
     ren.box[0] = 1000
     ren.render(STATE)
     assert ren._sprite_anim["玛丽"]["x"] == 0      # 播完回到目标值，轨被收掉
@@ -117,18 +120,21 @@ def test_渲染层_x补间按时间移动(ren):
 
 def test_渲染层_alpha直达当帧生效(ren):
     ren.render(STATE)
+    rect = ren._sprite_rect((100, 100), SPRITE, 0, 1)
     ren.play_anim("玛丽", "alpha", None, 0, 0)    # 秒数 0 = 直达
     ren.render(STATE)
-    assert _px(ren, 640, 490) == (0, 0, 0)        # 当帧就看不见了
+    assert _px(ren, rect.centerx, rect.centery) == (0, 0, 0)   # 当帧就看不见了
 
 
 def test_渲染层_scale补间放大(ren):
     ren.render(STATE)
-    assert _px(ren, 640, 400) == (0, 0, 0)        # 原尺寸只有 100 高，够不到 y=400
+    rect = ren._sprite_rect((100, 100), SPRITE, 0, 1)
+    above = (rect.centerx, max(0, rect.top - 5))
+    assert _px(ren, *above) == (0, 0, 0)          # 原高度够不到这条线
     ren.play_anim("玛丽", "scale", 1, 2, 1.0)
     ren.box[0] = 500
     ren.render(STATE)
-    assert _px(ren, 640, 400) == (255, 0, 0)      # 放大到 1.5 倍后覆盖 y=400
+    assert _px(ren, *above) == (255, 0, 0)        # 放大到 1.5 倍后往上盖住
 
 
 def test_渲染层_角色退场清掉补间偏移(ren):

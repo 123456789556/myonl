@@ -131,10 +131,15 @@ def test_sprite_rect_pos_left_right(ren):
 
 
 def test_sprite_rect_scale(ren):
-    half = ren._sprite_rect((200, 200), {"scale": 0.5}, 0, 1)
-    assert half.size == (100, 100)                      # 目标宽 = 原宽 × 0.5
-    double = ren._sprite_rect((200, 200), {"scale": 2.0}, 0, 1)
-    assert double.size == (400, 400)
+    # P464 起：写了 pos/scale 就按「可用高度 × scale」统一缩放（不再按原图像素），
+    # 所以这里比的是高度倍数与宽高比，不是原图尺寸。
+    base = ren._sprite_rect((200, 200), {"pos": "中"}, 0, 1)
+    half = ren._sprite_rect((200, 200), {"pos": "中", "scale": 0.5}, 0, 1)
+    double = ren._sprite_rect((200, 200), {"pos": "中", "scale": 2.0}, 0, 1)
+    assert abs(half.height - base.height // 2) <= 2
+    assert abs(double.height - base.height * 2) <= 2
+    for r in (base, half, double):
+        assert r.width == r.height                   # 原图 1:1，缩放后仍 1:1
 
 
 def test_sprite_rect_default_unchanged(ren):

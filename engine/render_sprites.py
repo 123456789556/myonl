@@ -275,7 +275,9 @@ class SpriteMixin:
         """立绘目标矩形。
 
         - 未写 pos/scale：旧行为（等宽均分槽位，从右往左，单立绘即居中）
-        - 写了 pos/scale：按原图尺寸 × scale，超屏等比收进；左/右贴边留 SPRITE_MARGIN
+        - 写了 pos/scale：一律缩放到「可用高度 × height_ratio × scale」，
+          只有宽度放不下时才按宽度收；左/右贴边留 SPRITE_MARGIN。
+          （P464 前是按原图像素起算，小图会按原始像素画、与大图差出一倍）
         """
         w, _h = self.size
         area_bottom = self._sprite_area_bottom()
@@ -292,11 +294,26 @@ class SpriteMixin:
             tw, th = max(1, int(sw * k)), max(1, int(sh * k))
             return pygame.Rect(center_x - tw // 2, area_bottom - th, tw, th)
         scale = float(sp.get("scale") or 1.0)
-        tw, th = max(1, int(sw * scale)), max(1, int(sh * scale))
         margin = int(round(SPRITE_MARGIN * self._ui_scale))  # T10 视觉比例
         max_w, max_h = w - 2 * margin, max(1, area_bottom - top_gap)
-        k = min(1.0, max_w / tw if tw else 1.0, max_h / th if th else 1.0)
-        tw, th = max(1, int(tw * k)), max(1, int(th * k))
+        # P464：立绘高度口径统一。原先按原图像素起算再等比收进：比可用区高的图缩到
+        # 刚好放下，比可用区矮的图（剪影、低分辨率移植素材）就按原始像素画——同屏两个
+        # 角色能差出一倍。改成一律缩放到「可用高度 × height_ratio × scale」，
+        # 只有宽度放不下时才按宽度收。老工程若确实要按像素画，写 sprites.height_unify=false。
+        sprites_cfg = getattr(self.config, "data", {}).get("sprites") or {}
+        unify = bool(sprites_cfg.get("height_unify", True))
+        ratio = float(sprites_cfg.get("height_ratio", 1.0) or 1.0)
+        if unify and sh:
+            target_h = max(1, int(round(max_h * ratio * scale)))
+            k = target_h / sh
+            tw, th = max(1, int(round(sw * k))), target_h
+            if tw > max_w:  # 宽了才按宽度收，高度同比例回缩
+                k = max_w / sw
+                tw, th = max_w, max(1, int(round(sh * k)))
+        else:
+            tw, th = max(1, int(sw * scale)), max(1, int(sh * scale))
+            k = min(1.0, max_w / tw if tw else 1.0, max_h / th if th else 1.0)
+            tw, th = max(1, int(tw * k)), max(1, int(th * k))
         if pos == "左":
             x = margin
         elif pos == "右":
