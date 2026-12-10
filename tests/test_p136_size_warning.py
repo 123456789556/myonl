@@ -29,19 +29,26 @@ def _read(rel: str) -> str:
 # ---------- 1：两边阈值口径一致 ----------
 
 def test_python_thresholds_match_js():
+    """口径只有一处真源（size_policy.py），webpack 从这里取，pack.js 是它的镜像。"""
     py = _read("engine/webpack.py")
     js = _read("engine/pack.js")
-    assert "FILE_SOFT_WARN = 40 * 1024 * 1024" in py
-    assert "FILE_HARD_WARN = 80 * 1024 * 1024" in py
+    policy = _read("engine/size_policy.py")
+    assert "SINGLE_SOFT = 40 << 20" in policy
+    assert "SINGLE_HARD = 80 << 20" in policy
+    assert "FILE_SOFT_WARN = size_policy.SINGLE_SOFT" in py
+    assert "FILE_HARD_WARN = size_policy.SINGLE_HARD" in py
     assert "var FILE_SOFT_WARN = 40 * 1024 * 1024" in js
     assert "var FILE_HARD_WARN = 80 * 1024 * 1024" in js
 
 
 def test_python_emits_warning_level():
     py = _read("engine/webpack.py")
-    assert 'file_warning_level = "hard"' in py
-    assert 'file_warning_level = "soft"' in py
+    policy = _read("engine/size_policy.py")
+    # 等级现在由 size_policy 判，webpack 只负责把它塞进返回值
+    assert "file_warning_level, file_warning = size_policy.single_warning(size)" in py
     assert '"file_warning_level": file_warning_level' in py
+    assert 'return "hard"' in policy
+    assert 'return "soft"' in policy
 
 
 def test_js_emits_warning_level():
@@ -54,11 +61,13 @@ def test_js_emits_warning_level():
 def test_体积告警不要求作者压小():
     """P307 用户改口径：体积不设上限、功能优先。告警只讲载体事实，不许叫作者删素材。"""
     py = _read("engine/webpack.py")
+    policy = _read("engine/size_policy.py")
     js = _read("engine/pack.js")
     for bad in ("别再加素材", "建议删素材", "先缩图"):
         assert bad not in py, bad
+        assert bad not in policy, bad
         assert bad not in js, bad
-    assert "功能优先" in py and "功能优先" in js
+    assert "功能优先" in policy and "功能优先" in js
 
 
 # ---------- 2：后端接口透传 ----------

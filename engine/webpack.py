@@ -27,6 +27,7 @@ import sys
 from . import parser as parser_mod
 from . import pwa
 from . import minigame_inline
+from . import size_policy
 from .data import resolve_audio
 from .data import resolve_image
 from .data import find_variant_image
@@ -667,9 +668,9 @@ DECODE_EDGE_LADDER = (SHRINK_MAX_EDGE, 1280, 1024, 800)   # 逐级加狠
 
 # 单文件体积：解码内存预算管的是「同时摊在画面上要多少」，管不到「这个 HTML 自身多重」。
 # 手机 WebView 打开单文件版要先把整个 <script> 读进内存才出第一句，
-# base64 内联本身还比原图胖 37%。40 MB 开始明显慢，80 MB 大概率直接白屏。
-FILE_SOFT_WARN = 40 * 1024 * 1024
-FILE_HARD_WARN = 80 * 1024 * 1024
+# base64 内联本身还比原图胖 37%。两条线与 pack.js 同源，数字在 size_policy 里。
+FILE_SOFT_WARN = size_policy.SINGLE_SOFT
+FILE_HARD_WARN = size_policy.SINGLE_HARD
 
 
 def _estimate_decode(blob: bytes, edge: int) -> int:
@@ -760,6 +761,20 @@ def build_single(project_root: str, out_file: str, *, title: str = "") -> dict:
     """
     import base64
     import tempfile
+
+    # 先按工程目录量一遍素材体量。单文件要把每张图、每段音频 base64 塞进 HTML，
+    # 还得先整个读进内存——超过这条线不是"慢"，是进程会被拖死，所以提前拒，
+    # 并把该走哪条路说清楚，别让人等到一半才失败。
+    try:
+        from .asset_scan import scan as _scan
+        _assets = _scan(os.path.abspath(project_root)).get("asset_bytes", 0)
+    except Exception:   # noqa: BLE001 — 量不出来就不拦，宁可慢也别把导出拦死
+        _assets = 0
+    if _assets * 1.37 > size_policy.SINGLE_REFUSE:
+        raise ValueError(
+            f"素材 {size_policy.human(_assets)}，单文件撑不住："
+            "浏览器要先把这个 HTML 整个读进内存才出第一句。"
+            "改用「导出手机版」里的网页版 ZIP——素材外置、按需加载，电脑上到 10 GB 都能跑。")
 
     with tempfile.TemporaryDirectory() as tmp:
         stat = build_web(project_root, tmp, title=title)
@@ -926,22 +941,7 @@ def build_single(project_root: str, out_file: str, *, title: str = "") -> dict:
     size = os.path.getsize(out)
     file_mb = size / (1024 * 1024)
     # P131：movies 已内联进 pack_json，总体积自然计入；视频内联成 base64 比原文件再胖约 37%。
-    if size > FILE_HARD_WARN:
-        file_warning_level = "hard"
-        file_warning = (
-            f"单文件 {file_mb:.0f} MB：这个量级浏览器很可能打不开。"
-            f"功能不砍、素材不压，改打 APK 更稳（APK 几百 MB 也能装，只是安装慢）。"
-            f"如果一定要单文件，得接受打开很慢或白屏的事实。"
-        )
-    elif size > FILE_SOFT_WARN:
-        file_warning_level = "soft"
-        file_warning = (
-            f"单文件 {file_mb:.0f} MB：低端机打开会慢。功能优先，不用为这条线删素材或缩图；"
-            f"嫌慢就改打 APK（视频内联成 base64 会再胖约 37%，这是事实不是配额）。"
-        )
-    else:
-        file_warning_level = ""
-        file_warning = ""
+    file_warning_level, file_warning = size_policy.single_warning(size)
     return {
         "out": out,
         "title": pack["title"],

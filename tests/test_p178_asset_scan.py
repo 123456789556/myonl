@@ -21,12 +21,21 @@ def _mk(root, rel, content=b"x"):
 
 
 def test_分档阈值():
+    # 手机：单文件 30 MB 以上转 APK，APK 撑到 2 GB
     assert band_for(1 << 20)[0] == "single"
     assert band_for(30 << 20)[0] == "single"
     assert band_for((30 << 20) + 1)[0] == "apk"
-    assert band_for(300 << 20)[0] == "apk"
-    assert band_for((300 << 20) + 1)[0] == "external"
+    assert band_for(1 << 30)[0] == "apk"
+    assert band_for((2 << 30) + 1)[0] == "external"
     assert band_for(5 << 30)[0] == "download"
+
+
+def test_电脑端分档到十吉():
+    # 电脑：单文件 30 MB 以上走文件夹包，文件夹包到 10 GB
+    assert band_for(1 << 20, "desktop")[0] == "single"
+    assert band_for(1 << 30, "desktop")[0] == "folder"
+    assert band_for(10 << 30, "desktop")[0] == "folder"
+    assert band_for((10 << 30) + 1, "desktop")[0] == "split"
 
 
 def test_人读体积():

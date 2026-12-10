@@ -195,6 +195,8 @@ CAM_ZOOM_SECONDS = 1.0              # @camera zoom 默认时长（参数只给�
 CAM_SHAKE_PX = 30                   # 震动基础像素幅度（再乘 args[1] 幅度系数）
 TRANS_DEFAULT_SECONDS = 0.3         # 默认淡入时长（与原 FADE_SECONDS 一致）
 # P30-C-c：@anim 可补间的立绘参数及缺省显示值
-SPRITE_ANIM_DEFAULTS = {"x": 0.0, "y": 0.0, "alpha": 1.0, "scale": 1.0}
+# rotate 单位度（顺时针为正）、bright 为亮度倍率（1.0 原样）
+SPRITE_ANIM_DEFAULTS = {"x": 0.0, "y": 0.0, "alpha": 1.0, "scale": 1.0,
+                        "rotate": 0.0, "bright": 1.0}
 # P30-C-d：分层立绘的固定叠放顺序（身体在下、皮肤/服装居中、表情在上）；未列出的部位接在后面
 LAYER_ORDER = ("身体", "皮肤", "表情")

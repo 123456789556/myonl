@@ -196,6 +196,18 @@ class ReleaseApiMixin:
             self._send_json(500, {"ok": False, "message": f"导不出单文件，APK 也就打不了：{e}"})
             return
 
+        # 电脑这条 APK 是把单文件塞进模板包，整份要先进内存再重签。
+        # 2 GB 以上不试了：内存和签名时间都不可控，直说改走网页版 ZIP。
+        from . import size_policy
+        single_bytes = os.path.getsize(single) if os.path.isfile(single) else 0
+        if single_bytes > size_policy.MOBILE_APK_MAX:
+            self._send_json(400, {
+                "ok": False,
+                "message": f"这一份 {size_policy.human(single_bytes)}，超过手机包 2 GB 上限。"
+                           f"改导「网页版 ZIP」（电脑上到 10 GB 都能跑），或者分章再打 APK。",
+            })
+            return
+
         template = os.path.join(base, "android", "template.apk")
         signer = os.path.join(base, "tools", "vendor", "uber-apk-signer.jar")
         keystore = os.path.join(base, "android", "keystore", "myonl-test.p12")

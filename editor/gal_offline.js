@@ -1556,9 +1556,16 @@
       // 30 MB 是个分水岭：以下照旧全内联（一个文件最省事），
       // 以上改走外链——素材作为独立条目进包，HTML 只剩剧本。
       // 不这么做，素材一多，浏览器要先把整个 HTML 读进内存才显示第一句。
+      // 上限口径与 engine/size_policy.py 一致：手机包 1.5 GB 提醒、2 GB 硬线。
       var ext = r.bytes > 30 * 1048576 ? window.MYONLPack.externalize(r.pack) : null;
-      if (ext && r.bytes > 300 * 1048576) {
-        toast("素材超过 300 MB，手机内存可能顶不住，建议先分成几章", true);
+      if (ext) {
+        var mb = r.bytes / 1048576;
+        if (mb > 2048) {
+          toast("素材约 " + mb.toFixed(0) + " MB，超过手机包 2 GB 上限：能打，但首启会非常久，"
+            + "建议分章——一章一个作品", true);
+        } else if (mb > 1536) {
+          toast("素材约 " + mb.toFixed(0) + " MB，接近手机包上限，安装和首启会明显变慢");
+        }
       }
       var html = window.MYONLPack.renderSingle(ext ? ext.pack : r.pack, src);
       var payload = new TextEncoder().encode(html);

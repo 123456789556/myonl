@@ -10,6 +10,15 @@ import json
 import os
 import zipfile
 
+# 已经压缩过的格式再 deflate 一遍：CPU 白烧，体积几乎不变。
+# 一个几百 MB 的语音库压一遍要多花几分钟到几十分钟，换来的通常是 0%。
+_STORED_EXT = {
+    ".jpg", ".jpeg", ".png", ".webp", ".gif", ".avif",
+    ".mp3", ".ogg", ".m4a", ".aac", ".opus",
+    ".mp4", ".webm", ".mov", ".mkv",
+    ".zip", ".gz", ".woff2",
+}
+
 
 def zip_web_folder(folder: str, zip_path: str, *, title: str = "") -> dict:
     """把已经编好的分目录网页包压成一个 .zip。
@@ -43,7 +52,17 @@ def zip_web_folder(folder: str, zip_path: str, *, title: str = "") -> dict:
     tmp = zip_path + ".tmp"
     if os.path.exists(tmp):
         os.remove(tmp)
-    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
+
+    def _put(zf, rel, src):
+        """媒体直存、文本压缩。存进去的字节和磁盘一致，解压后不变。"""
+        ext = os.path.splitext(rel)[1].lower()
+        if ext in _STORED_EXT:
+            zf.write(src, rel, compress_type=zipfile.ZIP_STORED)
+        else:
+            zf.write(src, rel, compress_type=zipfile.ZIP_DEFLATED, compresslevel=6)
+
+    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, compresslevel=6,
+                         allowZip64=True) as zf:
         for root, _dirs, names in os.walk(folder):
             for name in sorted(names):
                 src = os.path.join(root, name)
@@ -52,9 +71,10 @@ def zip_web_folder(folder: str, zip_path: str, *, title: str = "") -> dict:
                     continue  # 以这次根据 pack.json 重新生成的为准
                 total += os.path.getsize(src)
                 if rel == "index.html":
-                    zf.writestr(rel, html)
+                    zf.writestr(rel, html, compress_type=zipfile.ZIP_DEFLATED,
+                                compresslevel=6)
                 else:
-                    zf.write(src, rel)
+                    _put(zf, rel, src)
                 files += 1
         zf.writestr("pack.js", pack_js)
         files += 1

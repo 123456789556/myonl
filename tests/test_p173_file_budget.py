@@ -50,7 +50,7 @@ FILE_BUDGET: dict[str, int] = {
     "editor/editor_uidesign.js": 1610,  # P408 +83：打开配置/台词与预览全部加超时、AbortController、请求序号；手机画布补错误覆盖层，超时不再只剩旧图或空白
     "editor/editor_uidesign_stage.js": 305,  # P403 预览加真实台词条、比例标签与快捷栏图例，275→305
     "editor/editor_uidesign_copy.js": 44,  # P400 读第一屏台词；P402 再读首屏 @bg
-    "editor/gal_offline.js": 2224,   # P408 +12：文本导出优先走流式保存桥，base64 只算一次；素材缩略图扫描加前后台/空列表早退，视频列表按 revision 缓存
+    "editor/gal_offline.js": 2231,   # 体积改造 +7：手机打 APK 的提示从 300 MB 改成 1.5 GB 提醒 / 2 GB 硬线。P408 +12：文本导出优先走流式保存桥，base64 只算一次；素材缩略图扫描加前后台/空列表早退，视频列表按 revision 缓存
     "editor/editor_scene.js": 1157,  # P285 舞台预览段（背景/视频/角色贴片 + 拖动定位）整块拆到 editor_scene_stage.js，1282→1152（-130）；P279 场景列表改成一幕一行摘要 + 素材收进唯一 .sf-asset 区块，结构改造未涨行（1282→1282）；P274 场景页「底板」条 +8（背景/视频/音乐搬出折叠 + 补间默认值，1266→1274）；P273 演出面板钩子 +59
     "editor/editor_scene_stage.js": 160,  # P285 舞台预览段新文件：chipPercent/placeChip/renderStage + 拖动监听，宿主闭包经 window.__sceneHost 取活值
     "editor/editor_perf.js": 334,    # P274 第 6 条指令 @anim 的整套（scan/line/card/read + 22 条缓动中文标签 + 角色候选，+70，262→332）；P273 新文件（5 条指令）
@@ -83,11 +83,11 @@ FILE_BUDGET: dict[str, int] = {
     "editor/css/mobile/45-release-log.css": 87,   # P409 新文件；P410 +15：版本摘要、改动点数、分组小标题，仍单列不挤 40-scene。
     "engine/editor.py": 1870,    # P406 +11：外观预览接首屏背景与真实台词（签名 + 路由透传 + 背景绘制）；P410 +1：更新日志渲染器路由
     "engine/editor_asset_api.py": 398,  # P349 素材清单/读取/导入/网址抓取，新文件
-    "engine/editor_release_api.py": 560,  # P349 可迁移包/单文件/APK/打包任务，新文件
+    "engine/editor_release_api.py": 572,  # 体积改造 +12：APK 打完按 2 GB 前置拒绝并指路网页版 ZIP。P349 可迁移包/单文件/APK/打包任务，新文件
     "engine/editor_preview_api.py": 237,  # P351 检查/预览/补全/卡片转文本四个路由处理体，新文件
     "engine/editor_project.py": 432,  # P351 追加工程配置读写 + 方向/画布尺寸辅助（原路径/多文件辅助仍在）
     "engine/project_api.py": 271,  # P351 扩成工程生命周期：工作台/切换/新建/方向/体积；P290 复制/改名/选目录
-    "engine/parser.py": 1089,   # P325 +2：@minigame 名字后可带任意参数（args 数组，原样给小游戏）。P289 @minigame 解析分支 + 还原写回 + 支持清单文案（+7，1080→1087）
+    "engine/parser.py": 1095,   # @anim 维度扩展 +6：rotate / bright 各一条范围校验与对应的报错原文（文案必须与 parser.js 逐字一致，压不进一行）。P325 +2：@minigame 名字后可带任意参数（args 数组，原样给小游戏）。P289 @minigame 解析分支 + 还原写回 + 支持清单文案（+7，1080→1087）
     "engine/minigame.py": 178,   # P298 加写入口 entry_problem/add_entry/drop_entry/entries（编辑器面板与手机端离线内核共用这一口径，+72，100→172）；P289 小游戏注册表校验纯函数（validate / validate_instructions），新文件
     "engine/naming.py": 54,     # P287 跨端同名后缀纯规则（safe_name / unique_name），新文件
 }

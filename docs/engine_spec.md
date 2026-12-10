@@ -88,7 +88,7 @@ engine/timeline.py（镜头 / 转场 / 立绘补间 / 停留调度，不进 Game
 |---|---|---|---|
 | `@show` | `@show 角色ID 表情 [anim=呼吸\|walk] [pos=左\|中\|右] [scale=0.5~2.0] [z=整数] [x=像素] [y=像素] [部位:素材]` | `@show 双叶 身体:默认 表情:微笑 pos=中 z=1` | 分层立绘；`anim` 默认呼吸；`pos` 默认中，也可 `left/center/right`；`x`/`y` 是相对默认位置的像素偏移；分层立绘逐个部位查素材 |
 | `@hide` | `@hide 角色ID` | `@hide 双叶` | 撤下立绘（同时清掉 anim_final） |
-| `@anim` | `@anim 角色ID 参数=起始~结束\|目标 秒数 [ease=曲线]` | `@anim 双叶 x=-100~0 0.8 ease=ease_out` | 立绘参数补间：x / y / alpha（0~1）/ scale（0.5~2.0）；曲线名取自 `timeline.EASINGS` |
+| `@anim` | `@anim 角色ID 参数=起始~结束\|目标 秒数 [ease=曲线]` | `@anim 双叶 x=-100~0 0.8 ease=ease_out` | 立绘参数补间：x / y / alpha（0~1）/ scale（0.5~2.0）/ rotate（-180~180 度，顺时针为正）/ bright（0~2 亮度倍率）；曲线名取自 `timeline.EASINGS` |
 
 ### 2.4 视觉演出
 

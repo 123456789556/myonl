@@ -793,11 +793,10 @@
           big.style.cssText = "margin-top:10px;padding:12px 14px;border-radius:4px;"
             + "background:rgba(255,77,77,.14);border:1px solid rgba(255,77,77,.55);color:#ffb3b3;";
           big.textContent = "⚠ 硬线告警：这一份 " + (resp.file_mb || "?") + " MB：" + resp.file_warning
-            + " 不精简素材就发出去，对方手机很可能打不开。";
+            + " 想发出去又不卡，改导网页版 ZIP（素材外置，电脑端到 10 GB）。";
         } else {
           big.style.color = "#ff9d9d";
-          big.textContent = "这一份 " + (resp.file_mb || "?") + " MB：" + resp.file_warning
-            + "（想瘦下来，把进游戏的图先缩到 1280 长边）";
+          big.textContent = "这一份 " + (resp.file_mb || "?") + " MB：" + resp.file_warning;
         }
         msg.parentNode.appendChild(big);
       }
@@ -860,7 +859,7 @@
       if (resp.zip_url) {
         const z = document.createElement("a");
         z.href = new URL(resp.zip_url, window.location.href).href;
-        z.textContent = "下载网页版 ZIP（素材外置，大素材用）";
+        z.textContent = "下载网页版 ZIP（素材外置，电脑端到 10 GB）";
         msg.appendChild(z); z.style.marginLeft = "12px";
         msg.appendChild(document.createTextNode(
           "（" + (resp.zip_mb || 0) + " MB / " + (resp.zip_files || 0) + " 个文件）"));

@@ -948,7 +948,7 @@
       if (!s) return;
       if (n < 0) return;
       var proj = projName();
-      s.textContent = (proj ? proj + " · " : "") + "素材约 " + fmtMB(n);
+      s.textContent = (proj ? proj + " · " : "") + "素材约 " + fmtMB(n) + "（单文件 40 MB 以内最稳；打 APK 到 2 GB）";
       s.style.display = "";
     });
   }

@@ -32,7 +32,7 @@
     "ease_in_sine", "ease_out_sine", "ease_in_out_sine",
     "ease_in_expo", "ease_out_expo", "ease_in_out_expo",
     "ease_in_back", "ease_out_back", "ease_in_out_back"];
-  var ANIM_PARAM = { x: "左右位移", y: "上下位移", alpha: "透明度", scale: "缩放" };
+  var ANIM_PARAM = { x: "左右位移", y: "上下位移", alpha: "透明度", scale: "缩放", rotate: "旋转(度)", bright: "亮度" };
 
   function num(v, d) { var n = Number(v); return isFinite(n) ? n : d; }
   function fmt(n) { return String(Number(n)); }

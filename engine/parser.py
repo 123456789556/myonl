@@ -29,7 +29,8 @@ _INLINE_COMMENT = re.compile(r"\s#")
 _ANIM_ARG = re.compile(r"anim=(\w+)", re.UNICODE)
 _FPS_ARG = re.compile(r"fps=(\d+)")
 _INT_ARG = re.compile(r"-?\d+")
-_ANIM_PARAMS = ("x", "y", "alpha", "scale")   # P30-C-c：@anim 可补间的立绘参数
+# @anim 可补间的立绘参数。rotate 单位是度（顺时针为正），bright 是亮度倍率。
+_ANIM_PARAMS = ("x", "y", "alpha", "scale", "rotate", "bright")
 _NUMBER = re.compile(r"-?\d+(?:\.\d+)?")
 _CAM_KINDS = {"pan", "zoom", "shake", "reset"}
 _TRANS_KINDS = {"dissolve", "wipe", "slide"}
@@ -436,7 +437,7 @@ class _Parser:
             return {"op": "hide", "char": char, "line": n}
 
         if head == "anim":
-            # P30-C-c：给立绘参数挂补间（x / y / alpha / scale）
+            # P30-C-c：给立绘参数挂补间（x / y / alpha / scale / rotate / bright）
             parts = argstr.split()
             if len(parts) < 3 or len(parts) > 4:
                 raise self.error(
@@ -447,7 +448,8 @@ class _Parser:
                 raise self.error(n, f'@anim 的参数应为 参数=值（如 x=-100~0），实际为 "{parts[1]}"')
             param, raw = parts[1].split("=", 1)
             if param not in _ANIM_PARAMS:
-                raise self.error(n, f'@anim 支持的参数：x / y / alpha / scale，实际为 "{param}"')
+                raise self.error(
+                    n, f'@anim 支持的参数：x / y / alpha / scale / rotate / bright，实际为 "{param}"')
             from_value = None
             if "~" in raw:
                 left, raw = raw.split("~", 1)
@@ -879,7 +881,7 @@ class _Parser:
         return args
 
     def _anim_value(self, line: int, param: str, text: str):
-        """@anim 的数值校验：x/y 不限、alpha 0~1、scale 0.5~2.0。"""
+        """@anim 的数值校验：x/y 不限、alpha 0~1、scale 0.5~2.0、rotate -180~180、bright 0~2。"""
         if not _NUMBER.fullmatch(text):
             raise self.error(line, f'@anim 的数值应为数字，实际为 "{text}"')
         value = _num(text)
@@ -887,6 +889,10 @@ class _Parser:
             raise self.error(line, f"alpha 范围 0~1，实际为 {text}")
         if param == "scale" and not (0.5 <= value <= 2.0):
             raise self.error(line, f"scale 范围 0.5~2.0，实际为 {text}")
+        if param == "rotate" and not (-180.0 <= value <= 180.0):
+            raise self.error(line, f"rotate 范围 -180~180（度），实际为 {text}")
+        if param == "bright" and not (0.0 <= value <= 2.0):
+            raise self.error(line, f"bright 范围 0~2，实际为 {text}")
         return value
 
     def _check_name(self, line: int, name: str, what: str) -> None:

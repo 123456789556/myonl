@@ -17,6 +17,26 @@ from .render_utils import (
 )
 
 
+def _apply_bright(surf: pygame.Surface, factor: float) -> pygame.Surface:
+    """按倍率改亮度，返回新 Surface（原图可能是缓存，不能就地改）。
+
+    factor < 1 走 BLEND_RGBA_MULT（整张乘一个灰），> 1 走 BLEND_RGBA_ADD（整张加一个灰）。
+    加法那支的天花板是 255，所以 2.0 以上靠近纯白会糊成一片——这是 pygame 无损路线的上限，
+    不引入 numpy 换精度：立绘补间的亮度只用来做"暗一下/亮一下"的演出，不是调色。
+    """
+    out = surf.copy()
+    layer = pygame.Surface(surf.get_size(), pygame.SRCALPHA)
+    if factor <= 1.0:
+        v = max(0, min(255, int(round(255 * factor))))
+        layer.fill((v, v, v, 255))          # alpha 不参与：仍留 255，乘完透明度不变
+        out.blit(layer, (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
+    else:
+        v = max(0, min(255, int(round(255 * (factor - 1.0)))))
+        layer.fill((v, v, v, 0))            # alpha 加 0：只提亮颜色，不把透明处涂实
+        out.blit(layer, (0, 0), special_flags=pygame.BLEND_RGBA_ADD)
+    return out
+
+
 class SpriteMixin:
     """立绘层方法集（经多继承组合进 Renderer，见 engine/renderer.py）。"""
 
@@ -70,7 +90,7 @@ class SpriteMixin:
         return canvas
 
     def play_anim(self, char, param, from_value, to_value, secs, easing="linear") -> None:
-        """P30-C-c：给某个立绘参数挂一条补间轨（x / y / alpha / scale）。
+        """P30-C-c：给某个立绘参数挂一条补间轨（x / y / alpha / scale / rotate / bright）。
 
         - `from_value` 为 None 时从"当前显示值"起步（DSL 的 `参数=目标` 写法）
         - `from_value` 显式给出时先把显示值放到起点（DSL 的 `参数=起始~结束` 写法）
@@ -188,7 +208,19 @@ class SpriteMixin:
                     pygame.draw.line(fade, (255, 255, 255, a), (0, j), (rect.width, j))
                 scaled.blit(fade, (0, rect.height - fade_h),
                             special_flags=pygame.BLEND_RGBA_MULT)
-            target.blit(scaled, rect)
+            # @anim 的 bright / rotate：先叠亮度（纯像素乘法），再整张旋转。
+            # 旋转后按「底部中心」锚回原位，脚底仍踩在原来那条线上，不会一转就浮起来。
+            if disp and float(disp.get("bright", 1.0)) != 1.0:
+                scaled = _apply_bright(scaled, float(disp["bright"]))
+            angle = float(disp.get("rotate", 0.0)) if disp else 0.0
+            if angle:
+                # pygame 的正角是逆时针，画布的正角是顺时针：取负号让两端转法一致
+                scaled = pygame.transform.rotozoom(scaled, -angle, 1.0)
+                anchor = scaled.get_rect()
+                anchor.midbottom = rect.midbottom
+                target.blit(scaled, anchor)
+            else:
+                target.blit(scaled, rect)
 
     def _apply_sprite_anim(self, rect, disp):
         """把补间显示值叠加到立绘 rect：scale 以底部中心为锚，再平移 x/y。"""

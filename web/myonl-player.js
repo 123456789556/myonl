@@ -1675,7 +1675,7 @@
   // @anim 的当前显示值：逐参数补间取进度。@anim 的 x/y 是「1280 宽基准的像素」，
   // 和桌面端同一套数字，所以这里除缩放系数后面统一换算。
   function animDisp(char) {
-    const out = {x: 0, y: 0, alpha: 1, scale: 1};
+    const out = {x: 0, y: 0, alpha: 1, scale: 1, rotate: 0, bright: 1};
     const rec = state.anim && state.anim[char];
     if (!rec) return out;
     const now = performance.now();
@@ -1803,17 +1803,17 @@
       if (alpha < 1) ctx.globalAlpha = alpha;
       // 压暗用亮度而不是透明度：半透明的苏晴会透出背后的栏杆，成了"幽灵"。
       // brightness 只降她的亮度、仍不透明，才读得出"退后一步"。老设备不支持 filter 时退回 alpha。
-      if (dimV < 0.999) {
-        if (typeof ctx.filter === "string") {
-          ctx.filter = "brightness(" + dimV.toFixed(3) + ") saturate(" +
-                       (0.80 + 0.20 * dimV).toFixed(3) + ")";
-        } else {
-          ctx.globalAlpha = alpha * dimV;
-        }
+      // @anim 的 bright 与压暗共用同一条 filter：分两次赋值后一次会盖掉前一次，只剩半个效果。
+      const brightV = dimV * (disp.bright > 0 ? disp.bright : 1);
+      const dimOn = dimV < 0.999;
+      if (brightV !== 1 || dimOn) {
+        if (typeof ctx.filter === "string") ctx.filter = "brightness(" + brightV.toFixed(3)
+          + ") saturate(" + (dimOn ? 0.80 + 0.20 * dimV : 1).toFixed(3) + ")";
+        else if (dimOn) ctx.globalAlpha = alpha * dimV;
       }
       // 以脚底中心为锚：先落点，再微摆，再呼吸缩放——顺序决定缩放不会把脚抬离地面
       ctx.translate(cx, bottom);
-      ctx.rotate(idle.sway);
+      ctx.rotate(idle.sway + (disp.rotate || 0) * Math.PI / 180);   // 旋转为正即顺时针
       ctx.scale(1 - idle.breath * 0.55, 1 + idle.breath);
       const srcH = hasPos ? img.height : tall ? Math.round(img.height * 0.62) : img.height;
       ctx.drawImage(img, 0, 0, img.width, srcH, -w / 2, -h, w, h);

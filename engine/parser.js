@@ -85,20 +85,22 @@
     "ease_in_expo", "ease_out_expo", "ease_in_out_expo",
     "ease_in_back", "ease_out_back", "ease_in_out_back"];
 
-  // @anim 的参数只能补这 4 个（照 parser.py 的 _ANIM_PARAMS）
-  var ANIM_PARAMS = ["x", "y", "alpha", "scale"];
+  // @anim 的参数只能补这 6 个（照 parser.py 的 _ANIM_PARAMS）
+  var ANIM_PARAMS = ["x", "y", "alpha", "scale", "rotate", "bright"];
 
   function num(s) {
     var v = Number(s);
     return v === Math.floor(v) ? Math.floor(v) : v;
   }
 
-  // 等价 parser.py 的 _anim_value：x/y 不限、alpha 0~1、scale 0.5~2.0
+  // 等价 parser.py 的 _anim_value：x/y 不限、alpha 0~1、scale 0.5~2.0、rotate -180~180、bright 0~2
   function animValue(line, param, text) {
     if (!NUMBER.test(text)) throw synErr(line, '@anim 的数值应为数字，实际为 "' + text + '"');
     var v = num(text);
     if (param === "alpha" && (v < 0 || v > 1)) throw synErr(line, "alpha 范围 0~1，实际为 " + text);
     if (param === "scale" && (v < 0.5 || v > 2)) throw synErr(line, "scale 范围 0.5~2.0，实际为 " + text);
+    if (param === "rotate" && (v < -180 || v > 180)) throw synErr(line, "rotate 范围 -180~180（度），实际为 " + text);
+    if (param === "bright" && (v < 0 || v > 2)) throw synErr(line, "bright 范围 0~2，实际为 " + text);
     return v;
   }
 
@@ -325,7 +327,7 @@
     }
 
     if (head === "anim") {
-      /* P274：立绘参数补间（x / y / alpha / scale）。以前这条只能在电脑端写，
+      /* P274：立绘参数补间（x / y / alpha / scale / rotate / bright）。以前这条只能在电脑端写，
          手机端解析器直接报「暂时写不了」，但播放器（myonl-core.js / myonl-player.js）
          早就会演了 —— 只差这一层语法。字段与校验逐条照 engine/parser.py。 */
       var animArgs = argstr.split(/\s+/).filter(Boolean);
@@ -340,7 +342,7 @@
       var apName = animArgs[1].split("=")[0];
       var apVal = animArgs[1].slice(apName.length + 1);
       if (ANIM_PARAMS.indexOf(apName) < 0) {
-        throw synErr(n, '@anim 支持的参数：x / y / alpha / scale，实际为 "' + apName + '"');
+        throw synErr(n, '@anim 支持的参数：x / y / alpha / scale / rotate / bright，实际为 "' + apName + '"');
       }
       var animFrom = null;
       if (apVal.indexOf("~") >= 0) {
