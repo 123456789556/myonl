@@ -665,7 +665,115 @@
     };
   }
 
+  /* P465：台词富文本。与桌面端 engine/richtext.py 同口径：
+     花括号 `{b}` 与尖括号 `<b>` 两种写法等价，支持 b / i / color / size，
+     `{{` `}}` 转义成字面花括号，未闭合在句尾自动闭合，不认识的标签原样保留。
+     纯函数、不碰 DOM，播放器和 node 对拍都用它。 */
+  const RICH_BRACE = /\{(\/?)(b|i|color|size)(=[^}]*)?\}/g;
+  const RICH_ANGLE = /<(\/?)(b|i|color|size)(=[^>]*)?>/g;
+
+  function richMatches(text) {
+    const found = [];
+    for (const rx of [RICH_BRACE, RICH_ANGLE]) {
+      rx.lastIndex = 0;
+      let m;
+      while ((m = rx.exec(text)) !== null) found.push(m);
+    }
+    found.sort(function (a, b) { return a.index - b.index; });
+    return found;
+  }
+
+  function parseRich(text) {
+    const src = String(text == null ? "" : text)
+      .replace(/\{\{/g, "\u0000").replace(/\}\}/g, "\u0001");
+    const segs = [];
+    let bold = false, italic = false, color = null, size = null;
+    const stacks = {b: [], i: [], color: [], size: []};
+    const restore = function (s) {
+      return s.replace(/\u0000/g, "{").replace(/\u0001/g, "}");
+    };
+    let pos = 0;
+    for (const m of richMatches(src)) {
+      if (m.index > pos) {
+        segs.push({text: restore(src.slice(pos, m.index)),
+                   bold: bold, italic: italic, color: color, size: size});
+      }
+      const closing = m[1] === "/";
+      const name = m[2];
+      const argRaw = m[3] || "";
+      const arg = argRaw ? argRaw.slice(1).trim() : "";
+      let literal = false;
+      if (!closing) {
+        if (name === "size") {
+          const n = parseInt(arg, 10);
+          if (!isFinite(n) || n < 8 || n > 128) literal = true;
+          else { stacks.size.push(size); size = n; }
+        } else if (name === "color") {
+          if (!arg) literal = true;
+          else { stacks.color.push(color); color = arg; }
+        } else if (name === "b") {
+          stacks.b.push(bold); bold = true;
+        } else {
+          stacks.i.push(italic); italic = true;
+        }
+      } else if (arg) {
+        literal = true;
+      } else if (stacks[name].length) {
+        const prev = stacks[name].pop();
+        if (name === "b") bold = prev;
+        else if (name === "i") italic = prev;
+        else if (name === "color") color = prev;
+        else size = prev;
+      } else {
+        literal = true;
+      }
+      if (literal) {
+        segs.push({text: restore(m[0]),
+                   bold: bold, italic: italic, color: color, size: size});
+      }
+      pos = m.index + m[0].length;
+    }
+    if (pos < src.length) {
+      segs.push({text: restore(src.slice(pos)),
+                 bold: bold, italic: italic, color: color, size: size});
+    }
+    return segs.filter(function (s) { return s.text; });
+  }
+
+  function stripRich(text) {
+    return parseRich(text).map(function (s) { return s.text; }).join("");
+  }
+
+  /* 把「折好的纯文本行」与「带样式的片段」映射成逐行逐段，供 canvas 逐段绘制。
+     返回 [[{text, style}...], ...]，行数与 lines 一致；不改变折行结果。 */
+  function richLines(text, lines) {
+    const chars = [];
+    for (const seg of parseRich(text)) {
+      for (const ch of seg.text) chars.push(seg);
+    }
+    const out = [];
+    let idx = 0;
+    for (const line of lines) {
+      const row = [];
+      for (const ch of line) {
+        const st = chars[idx] || {bold: false, italic: false, color: null, size: null};
+        idx += 1;
+        const last = row[row.length - 1];
+        if (last && last.bold === st.bold && last.italic === st.italic
+            && last.color === st.color && last.size === st.size) {
+          last.text += ch;
+        } else {
+          row.push({text: ch, bold: st.bold, italic: st.italic,
+                    color: st.color, size: st.size});
+        }
+      }
+      out.push(row);
+    }
+    return out;
+  }
+
   const api = {createVM: createVM, interpolate: interpolate, compare: compare,
+               parseRich: parseRich, stripRich: stripRich, richLines: richLines,
                resolveMinigame: resolveMinigame, minigameCardLabel: minigameCardLabel,
                createMinigameSession: createMinigameSession,
                applyVarsFromMinigame: applyVarsFromMinigame,

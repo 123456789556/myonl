@@ -27,6 +27,9 @@ CONFIG_FILE = "config.json"
 # 默认值：与 P29 前的硬编码常量一一对应，保证不写 config.json 时行为零变化
 DEFAULTS = {
     "window_title": "MYONL",
+    # P466：主剧本入口（相对工程根）。留空 = 由打包器按 script.gal / 剧本/ 自己找；
+    # 工程里有旧稿或分卷剧本时写清这一项，免得静默挑错文件。
+    "script": "",
     "title_music": "",     # P33：标题画面 BGM（音乐名，空 = 不播）；进标题淡入、离开淡出
     # T10：逻辑画布尺寸（默认 1280×720，可配 1920×1080 等）；
     # 所有 UI 坐标按此尺寸排版，物理窗口由 settings.json window_size 控制（等比 letterbox）。

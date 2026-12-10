@@ -238,7 +238,7 @@
     if (!state.say) return;
     const before = typedCount();
     ctx.font = `${L.fs}px ${FACE}`;
-    state.lines = wrap(state.say.text || "", L.textW);
+    state.lines = wrap(CORE.stripRich(state.say.text || ""), L.textW);
     const total = totalChars(state.lines);
     state.typedBefore = Math.min(before, total);
     state.typeStart = performance.now();
@@ -731,7 +731,7 @@
         state.history.push({char: ev.char || "", text: ev.text || ""});
         if (state.history.length > 80) state.history.shift();
         ctx.font = `${L.fs}px ${FACE}`;
-        state.lines = wrap(ev.text, L.textW);
+        state.lines = wrap(CORE.stripRich(ev.text), L.textW);
         state.typeStart = performance.now();
         state.typedBefore = 0;
         break;
@@ -2110,7 +2110,7 @@
     let lines = state.lines;
     const narrowed = innerW < L.textW - 1;
     if (narrowed) {
-      lines = wrap(say.text || "", innerW);
+      lines = wrap(CORE.stripRich(say.text || ""), innerW);
       state.lines = lines;      // 同一句下一帧还要用，别每帧重算
     }
     const tx0 = narrowed ? rect.x + padX : textLeft(rect) + padX;
@@ -2166,6 +2166,9 @@
     ctx.globalAlpha = 1;   // 面板/皮肤绘制可能留下半透明状态，台词必须不透明
     ctx.font = `${L.fs}px ${FACE}`;
     ctx.textBaseline = "top";
+    // P465：逐段绘制。state.lines 是按去标签后的纯文本折的，这里把样式按可视字符
+    // 映射回每一行（rich），逐段设字体/颜色再画；打字机仍按可视字符截断。
+    const rich = CORE.richLines(say.text || "", lines);
     const tx = tx0;
     const maxRows = Math.min(rect.rows, L.maxTextRows);
     // 垂直居中：面板高度是按行数补间的（短句的面板本来就矮），
@@ -2177,15 +2180,28 @@
     const ty = innerTop + Math.max(0, Math.round((innerH - textH) / 2));
     for (let i = 0; i < lines.length && i < maxRows; i++) {
       const line = lines[i];
-      const txt = line.slice(0, Math.max(0, Math.min(line.length, left)));
+      let remain = Math.max(0, Math.min(line.length, left));
       left -= line.length;
-      if (!txt) continue;
+      if (!remain) continue;
+      const row = rich[i] || [];
       ctx.save();
       ctx.shadowColor = "rgba(0,0,0,.55)";
       ctx.shadowBlur = 8;
       ctx.shadowOffsetY = 2;
       ctx.fillStyle = vis.textColor;
-      ctx.fillText(txt, tx, ty + i * L.lineH);
+      let x = tx;
+      for (let k = 0; k < row.length && remain > 0; k++) {
+        const chunk = row[k];
+        let part = chunk.text;
+        if (part.length > remain) part = part.slice(0, remain);
+        remain -= part.length;
+        if (!part) continue;
+        const style = (chunk.italic ? "italic " : "") + (chunk.bold ? "600 " : "");
+        ctx.font = `${style}${L.fs}px ${FACE}`;
+        ctx.fillStyle = chunk.color || vis.textColor;
+        ctx.fillText(part, x, ty + i * L.lineH);
+        x += ctx.measureText(part).width;
+      }
       ctx.restore();
     }
 
@@ -3619,7 +3635,7 @@
     // 别让"读档"变成一个纯黑画面。
     if (!state.say && !state.choice && !state.ended && d.say) {
       state.say = {char: d.char || "", text: String(d.say)};
-      state.lines = wrap(String(d.say), L.textW);
+      state.lines = wrap(CORE.stripRich(String(d.say)), L.textW);
       state.typeStart = performance.now() - 9999;
       state.typedBefore = 0;
     }

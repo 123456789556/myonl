@@ -30,6 +30,15 @@ from . import minigame_inline
 from . import size_policy
 from .data import resolve_audio
 from .data import resolve_image
+from .webpack_inputs import (
+    _collect_image_names,
+    _collect_show_specs,
+    _load_config,
+    _nova_leftovers,
+    _pick_script,
+    _sprite_source,
+    _walk,
+)
 from .data import find_variant_image
 from .data import DataError
 
@@ -281,75 +290,6 @@ def _strip_local_paths(node) -> None:
             _strip_local_paths(value)
 
 
-def _pick_script(root: str) -> str:
-    """找主剧本：优先 script.gal，其次任意 *.gal（按名字排序取第一个）。"""
-    direct = os.path.join(root, "script.gal")
-    if os.path.isfile(direct):
-        return direct
-    cands = sorted(f for f in os.listdir(root) if f.endswith(".gal"))
-    if not cands:
-        raise FileNotFoundError(f"{root} 里没有剧本（需要 script.gal 或 *.gal）")
-    return os.path.join(root, cands[0])
-
-
-def _load_config(root: str) -> dict:
-    path = os.path.join(root, "config.json")
-    if not os.path.isfile(path):
-        return {}
-    try:
-        with open(path, encoding="utf-8") as f:
-            data = json.load(f)
-        return data if isinstance(data, dict) else {}
-    except (OSError, ValueError):
-        return {}
-
-
-def _collect_image_names(ins: list, cfg: dict) -> list[str]:
-    """从 IR + 配置里收集要用到的图片名（去重，保持出现顺序）。"""
-    names: list[str] = []
-
-    def add(n):
-        n = str(n or "").strip()
-        if n and n not in names:
-            names.append(n)
-
-    for item in ins:
-        _walk(item, add)
-    for group in ("default", "nvl"):
-        dlg = (cfg.get("dialogue") or {}).get(group) or {}
-        add(dlg.get("panel_image"))
-        add(dlg.get("panel_texture"))
-    return names
-
-
-def _walk(node, add) -> None:
-    if isinstance(node, dict):
-        op = node.get("op")
-        if op == "bg":
-            add(node.get("image"))
-        elif op == "cg":
-            # P63：CG 是全屏大图，之前根本没收集，导到手机端就是一张空白
-            add(node.get("name"))
-        elif op == "show":
-            char = str(node.get("char") or "")
-            expr = str(node.get("expr") or "")
-            add(f"{char}_{expr}" if char and expr else char)
-        elif op == "fg":
-            # P73：前景贴图（雨雪/光效/蒙版），手机端已能画，图片必须一起带走
-            # @fg 无 是「清掉前景」，不是素材名，别当缺失报给作者
-            nm = str(node.get("name") or "")
-            if not node.get("reset") and nm not in ("无", "none"):
-                add(nm)
-        for key in ("body", "else", "options", "ins"):
-            val = node.get(key)
-            if isinstance(val, list):
-                for child in val:
-                    _walk(child, add)
-            elif isinstance(val, dict):
-                _walk(val, add)
-    elif isinstance(node, list):
-        for child in node:
-            _walk(child, add)
 
 
 def _collect_audio_names(ins: list) -> list[str]:
@@ -491,6 +431,7 @@ def build_web(project_root: str, out_dir: str, *, title: str = "") -> dict:
     script_path = _pick_script(root)
     ins = parser_mod.parse_file(script_path)
     _strip_local_paths(ins)
+    nova_hits = _nova_leftovers(ins)
     cfg = _load_config(root)
 
     out = os.path.abspath(out_dir)
@@ -498,6 +439,7 @@ def build_web(project_root: str, out_dir: str, *, title: str = "") -> dict:
     os.makedirs(assets_dir, exist_ok=True)
 
     images = _collect_image_names(ins, cfg)
+    show_specs = _collect_show_specs(ins)
     manifest: dict[str, str] = {}
     missing: list[str] = []
     # 标题页封面：拿工程里**最大的那张背景图**（按文件体积判断）。
@@ -509,7 +451,13 @@ def build_web(project_root: str, out_dir: str, *, title: str = "") -> dict:
         try:
             src = resolve_image(root, name)
         except DataError:
-            missing.append(name)
+            # P466：分层工程（images/layers/角色/部位_表情.png）在网页端没有运行时合成，
+            # 打包时替它拼成一张平铺图；拼不出来才算真缺。
+            made = _sprite_source(root, name, show_specs.get(name), assets_dir)
+            if made is None:
+                missing.append(name)
+                continue
+            manifest[name] = "assets/" + os.path.basename(made)
             continue
         ext = os.path.splitext(src)[1].lower()
         dst_name = name + ext
@@ -594,6 +542,8 @@ def build_web(project_root: str, out_dir: str, *, title: str = "") -> dict:
         "cover": cover_name,
         # 桌面端有、移动端暂不实现的指令：告给作者，不假装支持
         "unsupported": log,
+        # P466：没转换完的 Nova 脚本行（有就是剧本脏了，别当正常台词播）
+        "nova": [{"file": f, "line": n} for f, n, _t in nova_hits],
     }
     with open(os.path.join(out, "pack.json"), "w", encoding="utf-8") as f:
         json.dump(pack, f, ensure_ascii=False, separators=(",", ":"))
@@ -626,6 +576,7 @@ def build_web(project_root: str, out_dir: str, *, title: str = "") -> dict:
         "movies": len(movie_manifest),
         "missing": missing,
         "unsupported": log,
+        "nova": nova_hits,
         "pwa": pwa_files,
     }
 
@@ -1107,6 +1058,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  [缺素材 {len(stat['missing'])}]：" + "、".join(stat["missing"]))
     if stat["unsupported"]:
         print(f"  [桌面端有、移动端暂不支持]：" + "、".join(stat["unsupported"]))
+    if stat.get("nova"):
+        print(f"  [剧本有 {len(stat['nova'])} 行没转换完的 Nova 代码，会当台词播]：")
+        for hit in stat["nova"][:5]:
+            print(f"    {hit['file']} 第 {hit['line']} 行")
     print("  本地预览：双击 index.html，或起个静态服务再看（视频/音频需要 http）")
     return 0
 
