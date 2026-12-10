@@ -12,6 +12,7 @@ from __future__ import annotations
 import time
 
 from . import data
+from . import config as cfgapi
 from . import i18n
 from . import save as save_api
 
@@ -430,6 +431,27 @@ class UI:
 
     # ==================== 视图导出 ====================
 
+    def _pack_title(self) -> str:
+        """工程自报的作品名（config.json 的 title / window_title）。
+
+        P463：原来标题画面只认 settings.title 与剧本首行注释，工程里明明写了
+        window_title 却仍显示「未命名作品」。只认**工程显式写过的键**，
+        引擎内置默认值 "MYONL" 不算（否则每个工程都会变成 MYONL）。
+        """
+        cfg = self._config
+        data = getattr(cfg, "data", None) if cfg is not None else None
+        if not isinstance(data, dict):
+            return ""
+        for key in ("title", "window_title"):
+            val = data.get(key)
+            if isinstance(val, str) and val.strip():
+                # Config.data 是「默认值深合并后的结果」，引擎内置的 "MYONL" 也会在里面；
+                # 只有和内置默认不同的才算工程自报的名字。
+                if key == "window_title" and val.strip() == cfgapi.DEFAULTS["window_title"]:
+                    continue
+                return val.strip()
+        return ""
+
     def view(self, now_ms=None) -> dict:
         """导出当前模式的绘制数据（renderer 只读，不反向操作 UI）。
 
@@ -440,8 +462,10 @@ class UI:
         self._last_now_ms = now
         v = {
             "mode": self._mode,
-            # ⑪ 作品名三级回退：settings.title → 剧本首行 # 注释 → 未命名作品
-            "title": self._game_title or self._script_title or "未命名作品",
+            # ⑪ 作品名四级回退：settings.title → 工程 config 作品名 →
+            # 剧本首行 # 注释 → 未命名作品
+            "title": (self._game_title or self._pack_title()
+                      or self._script_title or "未命名作品"),
             "items": None,
             "cursor": self._cursor,
             "slots": None,        # None 表示不在存档列表模式

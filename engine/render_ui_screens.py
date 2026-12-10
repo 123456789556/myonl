@@ -166,7 +166,10 @@ class UiScreensMixin:
         """
         align = str(self.config.ui_value("title", "align", "center") or "center")
         left = align == "left"
-        visible = bool(self.settings.get("title_text_visible", not has_bg))
+        # P463：作品名是否叠在标题图上，原来只有「有图就不叠」一条硬规则；
+        # 移植作品自带的标题图往往只有画、没有标题字，需要工程能自己说「照叠」。
+        default_visible = bool(self.config.ui_value("title", "text_visible", not has_bg))
+        visible = bool(self.settings.get("title_text_visible", default_visible))
         logo_y = int(self.settings.get(
             "title_text_y", self._ui_int("title", "logo_y", 150)))
         return {

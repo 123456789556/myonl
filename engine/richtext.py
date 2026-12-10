@@ -6,6 +6,7 @@
     {b}粗体{/b}  {i}斜体{/i}
     {color=#ff6666}红字{/color}  {color=red}颜色名也行{/color}
     {size=40}大字{/size}
+    尖括号写法等价：<b>粗体</b> <i>斜体</i> <color=#ff6666>红字</color> <size=40>大字</size>
     {{ 与 }} 输出字面花括号；标记可嵌套；未闭合的标记在句尾自动闭合；
     不识别的 {标签} 按原文显示（不吞字）。
 
@@ -23,6 +24,10 @@ import re
 BASE_STYLE = (False, False, None, None)
 
 _TAG = re.compile(r"\{(/?)(b|i|color|size)(=[^}]*)?\}")
+# P462：尖括号写法同样认（<b>粗</b>），给移植过来的 Unity 剧本用——
+# 它们原文写的就是 HTML 风格标签，不能要求作者全量改写成花括号。
+_TAG_ANGLE = re.compile(r"<(/?)(b|i|color|size)(=[^>]*)?>")
+_TAGS = (_TAG, _TAG_ANGLE)
 _SIZE_RE = re.compile(r"^=\s*(\d{1,3})\s*$")
 _ESC_L = "\x00"  # {{ 转义占位符（解析前替换，输出前还原为 {）
 _ESC_R = "\x01"  # }} 转义占位符（还原为 }）
@@ -30,6 +35,15 @@ _ESC_R = "\x01"  # }} 转义占位符（还原为 }）
 
 def _esc(text: str) -> str:
     return text.replace("{{", _ESC_L).replace("}}", _ESC_R)
+
+
+def _tag_matches(text: str) -> list:
+    """两种写法的标记按出现位置合成一条序列（花括号 + 尖括号）。"""
+    found = []
+    for rx in _TAGS:
+        found.extend(rx.finditer(text))
+    found.sort(key=lambda m: m.start())
+    return found
 
 
 def _unesc(text: str) -> str:
@@ -48,7 +62,7 @@ def parse(text: str) -> list:
     bold, italic, color, size = BASE_STYLE
     stacks: dict = {"b": [], "i": [], "color": [], "size": []}
     pos = 0
-    for m in _TAG.finditer(text):
+    for m in _tag_matches(text):
         if m.start() > pos:
             segs.append((_unesc(text[pos:m.start()]),
                          (bold, italic, color, size)))
@@ -116,7 +130,7 @@ def visible_prefix(text: str, n: int) -> str:
     out: list = []
     seen = 0
     pos = 0
-    for m in _TAG.finditer(work):
+    for m in _tag_matches(work):
         chunk = work[pos:m.start()]
         take = n - seen
         if len(chunk) >= take:

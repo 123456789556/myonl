@@ -395,17 +395,30 @@ class MediaMixin:
             names = os.listdir(os.path.join(self.assets_root, "images"))
         except OSError:
             names = []
+        # P463：移植作品的背景常是中文名（市中心.png / 酒吧.png），既不含 bg 也不以 cg 开头，
+        # 于是永远挑不到封面、退成空包渐变。第二圈兜底：不限命名，只挑体积最大的那张图，
+        # 但跳过 title_* 与 layers 子目录里的立绘分件。
+        fallback, fallback_size = None, 0
         for fn in names:
             stem = os.path.splitext(fn)[0]
             low = stem.lower()
-            if ("bg" not in low and not low.startswith("cg")) or "title" in low:
+            path = os.path.join(self.assets_root, "images", fn)
+            if os.path.isdir(path) or not fn.lower().endswith((".png", ".jpg", ".jpeg", ".webp")):
                 continue
             try:
-                size = os.path.getsize(os.path.join(self.assets_root, "images", fn))
+                size = os.path.getsize(path)
             except OSError:
+                continue
+            if "title" in low:
+                continue
+            if size > fallback_size:
+                fallback, fallback_size = stem, size
+            if "bg" not in low and not low.startswith("cg"):
                 continue
             if size > best_size:
                 best, best_size = stem, size
+        if best is None:
+            best = fallback
         surf = self._load_image(best) if best else None
         self._title_cover_cache = (surf, False)
         return self._title_cover_cache
