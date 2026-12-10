@@ -43,6 +43,7 @@ CASES = [
     ("voice", "@ 林晚 你好。\n@voice 01\n@label x\n@end\n"),
     ("video", "@video 片头\n@label x\n@end\n"),
     ("camera", "@camera zoom 1.0 1.3\n@label x\n@end\n"),
+    ("camera-place", "@camera place 0.25 -0.1 1.2 0.8\n@label x\n@end\n"),
     ("cg", "@cg 特写\n@label x\n@end\n"),
     ("fg", "@fg 前景\n@label x\n@end\n"),
     ("transition", "@transition dissolve 0.6\n@label x\n@end\n"),

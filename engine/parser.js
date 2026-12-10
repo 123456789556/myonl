@@ -420,12 +420,26 @@
 
     if (head === "camera") {
       var camArgs = argstr.split(/\s+/).filter(Boolean);
-      if (camArgs.length < 2) throw synErr(n, "@camera 需要 子命令(pan/zoom/shake/reset) + 参数");
+      if (camArgs.length < 2) throw synErr(n, "@camera 需要 子命令(pan/zoom/shake/reset/place) + 参数");
       var ck = camArgs[0];
-      if (["pan", "zoom", "shake", "reset"].indexOf(ck) < 0) {
-        throw synErr(n, '@camera 子命令 "' + ck + '" 不支持（pan/zoom/shake/reset）');
+      if (["pan", "zoom", "shake", "reset", "place"].indexOf(ck) < 0) {
+        throw synErr(n, '@camera 子命令 "' + ck + '" 不支持（pan/zoom/shake/reset/place）');
       }
       var ca = camArgs.slice(1);
+      if (ck === "place") {
+        if (ca.length !== 3 && ca.length !== 4) throw synErr(n, "@camera place 格式：@camera place x y 缩放 [秒数]");
+        for (var pi = 0; pi < 3; pi++) {
+          if (!NUMBER.test(ca[pi])) throw synErr(n, "@camera place 的 x/y/缩放应为数字");
+        }
+        if (!(Number(ca[2]) > 0)) throw synErr(n, "@camera place 的缩放必须 > 0");
+        var ps = 0.6;
+        if (ca.length === 4) {
+          if (!NUMBER.test(ca[3])) throw synErr(n, '@camera place 的秒数应为数字，实际 "' + ca[3] + '"');
+          ps = num(ca[3]);
+        }
+        if (!(ps > 0)) throw synErr(n, "@camera place 的秒数必须 > 0");
+        return { op: "camera", kind: "place", args: [num(ca[0]), num(ca[1]), num(ca[2]), ps], line: n };
+      }
       if (ck === "pan") {
         if (ca.length !== 2 || !DIRS[ca[0]]) {
           throw synErr(n, "@camera pan 格式：@camera pan 方向(左/右/上/下，也可 left/right/up/down) 秒数");

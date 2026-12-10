@@ -74,10 +74,14 @@
     const a1 = args && args[1];
     if (kind === "zoom") {
       // 从"当前实际缩放"补间到目标：连续两条 zoom 不会跳变
-      cam.zoomFrom = cam.zoom;
-      cam.zoomTo = Number(a1) || 1;
-      cam.zoomT0 = t;
-      cam.zoomDur = ZOOM_MS;
+      cam.zoomFrom = cam.zoom; cam.zoomTo = Number(a1) || 1;
+      cam.zoomT0 = t; cam.zoomDur = ZOOM_MS;
+    } else if (kind === "place") {   // P472 绝对机位：x/y 画幅比例，zoom 目标缩放
+      const secs = Math.max(0.2, Number(args[3]) || 0.6);
+      const px = Number(a0) || 0, py = Number(args[1]) || 0, cover = 1 + 2 * Math.max(Math.abs(px), Math.abs(py));
+      cam.panFromX = cam.panX; cam.panFromY = cam.panY; cam.panT0 = t; cam.panDur = secs * 1000;
+      cam.panToX = px * L.viewW; cam.panToY = py * L.viewH;
+      cam.zoomFrom = cam.zoom; cam.zoomTo = (Number(a1) || 1) * cover; cam.zoomT0 = t; cam.zoomDur = secs * 1000;
     } else if (kind === "pan") {
       const dir = String(a0 || "");
       const secs = Math.max(0.2, Number(a1) || 1);

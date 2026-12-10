@@ -23,7 +23,7 @@
       "name": "camera_unknown_kind",
       "script": "@label start\n@camera dolly 1\n@end\n",
       "line": 2,
-      "message": "@camera 子命令 \"dolly\" 不支持（pan/zoom/shake/reset）"
+      "message": "@camera 子命令 \"dolly\" 不支持（pan/zoom/shake/reset/place）"
     },
     {
       "name": "voice_without_say",

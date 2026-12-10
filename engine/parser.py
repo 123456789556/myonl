@@ -33,7 +33,7 @@ _INT_ARG = re.compile(r"-?\d+")
 # @anim 可补间的立绘参数。rotate 单位是度（顺时针为正），bright 是亮度倍率。
 _ANIM_PARAMS = ("x", "y", "alpha", "scale", "rotate", "bright")
 _NUMBER = re.compile(r"-?\d+(?:\.\d+)?")
-_CAM_KINDS = {"pan", "zoom", "shake", "reset"}
+_CAM_KINDS = {"pan", "zoom", "shake", "reset", "place"}
 _TRANS_KINDS = {"dissolve", "wipe", "slide"}
 _HEX_COLOR = re.compile(r"#([0-9a-fA-F]{6})")
 # P115：取值里那几个中文词加英文别名。为什么做：
@@ -530,11 +530,30 @@ class _Parser:
         if head == "camera":
             parts = argstr.split()
             if len(parts) < 2:
-                raise self.error(n, "@camera 需要 子命令(pan/zoom/shake/reset) + 参数")
+                raise self.error(n, "@camera 需要 子命令(pan/zoom/shake/reset/place) + 参数")
             kind = parts[0]
             if kind not in _CAM_KINDS:
-                raise self.error(n, f'@camera 子命令 "{kind}" 不支持（pan/zoom/shake/reset）')
+                raise self.error(n, f'@camera 子命令 "{kind}" 不支持（pan/zoom/shake/reset/place）')
             args = parts[1:]
+            if kind == "place":
+                # P472：绝对机位。x/y 是画幅比例（0 = 居中，1 = 偏出一整屏），zoom 是缩放
+                if len(args) not in (3, 4):
+                    raise self.error(n, '@camera place 格式：@camera place x y 缩放 [秒数]')
+                try:
+                    vals = [_num(a) for a in args[:3]]
+                except ValueError:
+                    raise self.error(n, "@camera place 的 x/y/缩放应为数字")
+                secs = 0.6
+                if len(args) == 4:
+                    try:
+                        secs = _num(args[3])
+                    except ValueError:
+                        raise self.error(n, f'@camera place 的秒数应为数字，实际 "{args[3]}"')
+                if secs <= 0:
+                    raise self.error(n, "@camera place 的秒数必须 > 0")
+                if vals[2] <= 0:
+                    raise self.error(n, "@camera place 的缩放必须 > 0")
+                return {"op": "camera", "kind": "place", "args": vals + [secs], "line": n}
             if kind == "pan":
                 if len(args) != 2 or args[0] not in _DIR_ALIAS:
                     raise self.error(n, '@camera pan 格式：@camera pan 方向(左/右/上/下，也可 left/right/up/down) 秒数')

@@ -90,6 +90,15 @@ class SceneMixin:
             self.timeline.play("camera", secs * 1000,
                                lambda t: (sx + (tx - sx) * t, sy + (ty - sy) * t, ss),
                                t0=now, meta=meta)
+        elif kind == "place":
+            # P472：绝对机位。x/y 按画幅比例给偏移（0 = 居中），zoom 直接是目标缩放
+            fx, fy, to_s, secs = (float(v) for v in (list(args) + [0.6])[:4])
+            tx, ty = fx * self.size[0], fy * self.size[1]
+            to_s *= 1.0 + 2.0 * max(abs(fx), abs(fy))     # 偏移 1 幅要放大 1+2 幅才够铺满，别露黑边
+            self.timeline.play("camera", max(0.1, secs) * 1000,
+                               lambda t: (sx + (tx - sx) * t, sy + (ty - sy) * t,
+                                          ss + (to_s - ss) * t),
+                               t0=now, meta=meta)
         elif kind == "zoom":
             from_s, to_s = float(args[0]), float(args[1])
             self.timeline.play("camera", CAM_ZOOM_SECONDS * 1000,
