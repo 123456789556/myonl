@@ -177,7 +177,8 @@ def test_preview_content_hash_cache(server, monkeypatch):
     port, _ = server
     calls = []
 
-    def fake_png(script_path, assets_root, max_frames=30, cancel=None, size=None):
+    def fake_png(script_path, assets_root, max_frames=30, cancel=None, size=None,
+                 cfg_root=None):
         calls.append(script_path)
         return b"\x89PNG-cache"
 
@@ -200,7 +201,8 @@ def test_preview_stale_request_skipped(server, monkeypatch):
     port, _ = server
     called = []
 
-    def fake_png(script_path, assets_root, max_frames=30, cancel=None, size=None):
+    def fake_png(script_path, assets_root, max_frames=30, cancel=None, size=None,
+                 cfg_root=None):
         called.append(script_path)
         return b"\x89PNG-stale"
 

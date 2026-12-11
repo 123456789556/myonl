@@ -152,7 +152,7 @@ def _completions(line: str, full_text: str = "") -> list:
 
 @dummy_video
 def _preview_png(script_path: str, assets_root: str, max_frames: int = 30,
-                 cancel=None, size=None) -> bytes:
+                 cancel=None, size=None, cfg_root: str | None = None) -> bytes:
     """无窗口跑剧本 auto 钩子，返回当前帧 PNG bytes。
 
     用 dummy 视频驱动，复用 Runtime + Renderer（demo.run 内部会关闭 Renderer，
@@ -165,7 +165,9 @@ def _preview_png(script_path: str, assets_root: str, max_frames: int = 30,
     rt = Runtime()
     # 预览离屏跑：注入虚拟时钟替代 60FPS 限帧，避免每帧真实睡眠（画面结果不变）
     clock = _FastForwardClock()
-    ren = Renderer(assets_root=assets_root,          # T10：画布尺寸从 config.json 读取
+    # cfg_root 是作品根（config.json 与 images/ 所在处）；assets_root 是剧本目录，
+    # 只用于 @include 基准。两者不同时以前者为准，否则预览读到空配置、找不到图。
+    ren = Renderer(assets_root=cfg_root or assets_root,   # T10：画布尺寸从 config.json 读取
                    clock=clock, now_ms=lambda: clock.now, size=size)
     png_path = ""
     try:

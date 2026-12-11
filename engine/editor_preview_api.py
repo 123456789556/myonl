@@ -131,9 +131,8 @@ class PreviewApiMixin:
         except ValueError as e:
             self._send_json(400, {"ok": False, "message": str(e)})
             return
-        # 素材根必须是剧本所在目录：工程根可能是一整个仓库（--script games/xxx/script.gal），
-        # 拿仓库根当素材根会去找 repo/images/bg_夜站，预览直接黑屏。
-        cache_key = _preview_cache_key(text, base_dir, base_dir, frames, size)
+        # 剧本目录只管 @include 基准；配置与图片在作品根（剧本常放在 剧本/ 子目录里）。
+        cache_key = _preview_cache_key(text, base_dir, proj_root, frames, size)
         cached = _preview_cache_get(cache_key)
         if cached is not None:
             self._send_png(cached)
@@ -171,7 +170,7 @@ class PreviewApiMixin:
                         self._send_no_content()
                         return
                     png = _preview_png(tmp_path, base_dir, frames,
-                                       cancel=stale, size=size)
+                                       cancel=stale, size=size, cfg_root=proj_root)
                 finally:
                     if acquired:
                         _preview_lock.release()
