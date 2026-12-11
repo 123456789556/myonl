@@ -127,7 +127,7 @@ def test_1080p对话框顶边与余量按比例(make_renderer):
 def test_1080p立绘贴边留白按比例(make_renderer):
     ren = make_renderer(config={"canvas_size": [1920, 1080]})
     rect = ren._sprite_rect((400, 800), {"pos": "左"}, 0, 1)
-    assert rect.x == 30                                # SPRITE_MARGIN 20 × 1.5
+    assert rect.x == int(round(1920 * 0.035))           # P493：改为屏宽 3.5%（原 SPRITE_MARGIN 20×1.5=30 太贴边）
 
 
 def test_配置热重载切换ui_scale后布局跟着变(make_renderer, tmp_path):

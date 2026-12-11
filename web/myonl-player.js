@@ -2036,7 +2036,7 @@
         const fit = Math.min(availH / img.height, availW / img.width, 1);
         h = Math.max(1, Math.round(img.height * sc * fit));
         w = Math.max(1, Math.round(img.width * sc * fit));
-        const margin = Math.round(L.viewW * 0.02);
+        const margin = Math.round(L.viewW * 0.035); // P493：与桌面端 3.5% 同口径，原来 2% 太贴边
         if (sp.pos === "左") cx = colX + margin + w / 2;
         else if (sp.pos === "右") cx = colX + colW - margin - w / 2;
         else cx = colX + colW / 2;

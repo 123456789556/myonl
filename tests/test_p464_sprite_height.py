@@ -87,7 +87,7 @@ def test_scale_still_multiplies(make_ren):
 def test_narrow_sprite_clamped_by_width(make_ren, tmp_path):
     ren = make_ren()
     # 极窄极高：按高度算会超宽，必须按宽度收回
-    margin = int(round(20 * ren._ui_scale))
+    margin = max(int(round(20 * ren._ui_scale)), int(round(1280 * 0.035)))  # P493：至少留屏宽 3.5%
     rect = ren._sprite_rect((300, 3000), SPRITE, 0, 1)
     assert rect.width <= 1280 - 2 * margin
     assert rect.height <= _area_height(ren)
@@ -101,7 +101,7 @@ def test_switch_off_restores_pixel_size(make_ren):
 
 def test_pos_left_right_keep_margin(make_ren):
     ren = make_ren()
-    margin = int(round(20 * ren._ui_scale))
+    margin = max(int(round(20 * ren._ui_scale)), int(round(1280 * 0.035)))  # P493：至少留屏宽 3.5%
     left = ren._sprite_rect((600, 1200), {"char": "玛丽", "expr": "微笑", "pos": "左"}, 0, 1)
     right = ren._sprite_rect((600, 1200), {"char": "玛丽", "expr": "微笑", "pos": "右"}, 0, 1)
     assert left.x == margin and right.right == 1280 - margin

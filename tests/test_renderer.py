@@ -123,9 +123,10 @@ def test_cg_missing_returns_none(ren):
 def test_sprite_rect_pos_left_right(ren):
     size = (200, 200)
     left = ren._sprite_rect(size, {"pos": "左"}, 0, 2)
-    assert left.x == 20 and left.bottom == 540          # 左边距 20px，脚踩对话框上沿
+    m = int(round(1280 * 0.035))                        # P493：左/右留白 3.5% 屏宽
+    assert left.x == m and left.bottom == 540            # 脚踩对话框上沿
     right = ren._sprite_rect(size, {"pos": "右"}, 0, 2)
-    assert right.right == 1280 - 20                     # 右缘贴边留 20px
+    assert right.right == 1280 - m                       # 右缘留 3.5% 屏宽
     mid = ren._sprite_rect(size, {"pos": "中"}, 0, 2)
     assert mid.centerx == 640
 

@@ -358,6 +358,9 @@ class SpriteMixin:
             return pygame.Rect(center_x - tw // 2, area_bottom - th, tw, th)
         scale = float(sp.get("scale") or 1.0)
         margin = int(round(SPRITE_MARGIN * self._ui_scale))  # T10 视觉比例
+        # P493：pos=左/右 原来固定留 20px，1280 宽画布上立绘几乎贴着边缘、脸挤在屏幕最右。
+        # 改成至少留屏宽 3.5%（与网页端 myonl-player.js 的 0.035 同口径）。
+        margin = max(margin, int(round(w * 0.035)))
         max_w, max_h = w - 2 * margin, max(1, area_bottom - top_gap)
         # P464：立绘高度口径统一。原先按原图像素起算再等比收进：比可用区高的图缩到
         # 刚好放下，比可用区矮的图（剪影、低分辨率移植素材）就按原始像素画——同屏两个
