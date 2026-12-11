@@ -82,6 +82,19 @@ def _release_readme() -> str:
 _PLAYER_DATA_DIRS = ("saves",)
 _PLAYER_DATA_FILES = ("persistent.json",)
 
+# P508：pip 元数据里带构建机的绝对路径。PyInstaller 收 pyc 时把
+# `C:/Users/<用户名>/AppData/...` 原样记进 RECORD / DELVEWHEEL / INSTALLER，
+# 发行包是给人下载的东西，不能带本机信息。licenses/ 子目录保留（合规要求），
+# 其余元数据文件不进包——它们对运行没有任何用处。
+_META_SKIP_FILES = ("RECORD", "DELVEWHEEL", "INSTALLER", "METADATA", "WHEEL",
+                    "top_level.txt", "entry_points.txt", "REQUESTED")
+_META_SKIP_DIRS = ("sboms",)
+# 调试符号随包走：体积不大，但带着构建环境的符号路径，也没人用得上。
+_SKIP_SUFFIX = (".pdb",)
+# P508：签名私钥绝不进发行包。`editor.spec` 把整个 editor/ 目录打进 _internal，
+# `editor/signkey.json` 是老漏洞——旧包 001/002 里就躺着一把完整私钥。
+_SKIP_NAMES = ("signkey.json",)
+
 # 发行包要带的文档：相对 docs/ 的路径，拷贝时保留子目录（docs 分 mobile/ 与 desktop/ 之后，
 # 平铺会让"快速上手"里的相对链接在包内断掉）。
 _DOCS = (
@@ -92,12 +105,47 @@ _DOCS = (
     "engine_spec.md",
     "素材导入指南.md",
     "文档分区说明.md",
+    # P508：`desktop/开发者使用指南.md` 里链到这两篇，包内缺了就是死链；
+    # 打包验证一直在跑「包内所有 md 的相对链接能不能解析」，这次终于把它抓出来。
+    "产品说明书.md",
+    "架构说明.md",
+    "存档与升级.md",
 )
 
 # 控制台默认 GBK：子进程输出里的非 GBK 字符（emoji/箭头）会让 print 崩，统一 UTF-8
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
+
+def _doc_closure(docs_root: Path) -> list[str]:
+    """包内 md 的相对链接要能解析：从 _DOCS 出发，被引用且确实在 docs 里的文件全带上。
+
+    P508：以前是一张手写清单，`开发者使用指南.md` 加了一句「详见版本规则」，
+    包里的链接就死了，而打包验证跑的就是这条，一跑就红。闭包比清单省心。
+    """
+    seen = list(_DOCS)
+    stack = list(_DOCS)
+    root = docs_root.resolve()
+    while stack:
+        rel = stack.pop()
+        src = docs_root / rel
+        if not src.is_file():
+            continue
+        text = src.read_text(encoding="utf-8", errors="ignore")
+        for link in re.findall(r"\]\(([^)\s]+?\.md)(?:#[^)]*)?\)", text):
+            if link.startswith(("http://", "https://")):
+                continue
+            try:
+                cand = (src.parent / link).resolve().relative_to(root).as_posix()
+            except (ValueError, OSError):
+                continue        # 指到 docs 外面（仓库根 README 之类），包里没有这些文件
+            if cand in seen:
+                continue
+            if (docs_root / cand).is_file():
+                seen.append(cand)
+                stack.append(cand)
+    return seen
 
 
 def _add_tree(zf: zipfile.ZipFile, src: Path, arc_prefix: str) -> int:
@@ -113,7 +161,21 @@ def _add_tree(zf: zipfile.ZipFile, src: Path, arc_prefix: str) -> int:
             continue
         if rel.name in _PLAYER_DATA_FILES:
             continue
-        arc = f"{arc_prefix}/{rel.as_posix()}"
+        # P508：pip 元数据（RECORD 等）与调试符号不带 —— 前者写着构建机的绝对路径；
+        # signkey.json 更狠，那是一把完整私钥，发行包是给陌生人下载的东西。
+        if rel.name in _SKIP_NAMES:
+            continue
+        posix = rel.as_posix()
+        if rel.suffix.lower() in _SKIP_SUFFIX:
+            continue
+        if ".dist-info/" in posix:
+            tail = posix.split(".dist-info/", 1)[1]
+            head, _, rest = tail.partition("/")
+            if not rest and head in _META_SKIP_FILES:
+                continue
+            if rest and head in _META_SKIP_DIRS:
+                continue
+        arc = f"{arc_prefix}/{posix}"
         zf.write(path, arc)
         count += 1
     return count
@@ -141,8 +203,11 @@ def build(version: str, out: Path) -> Path:
             entries += 1
         # 文档按 docs/ 的原结构进 文档/（P193 起 docs 分 mobile/ 与 desktop/）：
         # 保留子目录，快速上手里的相对链接（desktop/开发者使用指南.md 这类）才能在包内解析
-        for doc in _DOCS:
-            zf.write(ROOT / "docs" / doc, f"{prefix}/文档/{doc}")
+        for doc in _doc_closure(ROOT / "docs"):
+            src = ROOT / "docs" / doc
+            if not src.is_file():
+                continue        # 最小化仓库（测试造的）可能没有这几篇；真仓库缺了 verify 会红
+            zf.write(src, f"{prefix}/文档/{doc}")
             entries += 1
         entries += _add_tree(zf, ROOT / "dist" / "editor", f"{prefix}/editor")
         # 示例工程进包：教程示例（改这个）、标准示例（看结构）。
@@ -168,6 +233,20 @@ def verify(zip_path: Path, version: str) -> int:
         base = work / f"MYONL引擎-{version}"
         exe = base / "editor" / "editor.exe"
         project = base / "games" / "教程示例"
+        # P508：解压后扫文本，包里不许出现构建机的绝对路径。
+        # 打包时已经把 RECORD / DELVEWHEEL 这类元数据排掉了，这条防的是以后有新东西带进来。
+        leak = re.compile(r"(?:[A-Za-z]:[\\/]Users[\\/]|/Users/|/home/[a-z]|[A-Za-z]:\\Users\\)")
+        text_ext = {".md", ".txt", ".json", ".py", ".js", ".css", ".html", ".bat", ".spec", ".txt"}
+        for f in base.rglob("*"):
+            if not f.is_file() or f.suffix.lower() not in text_ext:
+                continue
+            try:
+                body = f.read_text(encoding="utf-8", errors="ignore")
+            except OSError:
+                continue
+            if leak.search(body):
+                print(f"验证失败：发行包内 {f.relative_to(base)} 含本机路径")
+                return 1
         # T2：发行版 README 必须只讲双击即用，不能夹带源码流程
         readme = base / "README.md"
         if not readme.is_file():
@@ -185,7 +264,7 @@ def verify(zip_path: Path, version: str) -> int:
         # 文档必须齐全，且包内所有 md 的相对链接都能解析到包里的文件
         # （P193 起 docs 分了 mobile/ desktop/，链接跨目录，光查"快速上手"一条不够）
         docs = base / "文档"
-        for name in _DOCS:
+        for name in _doc_closure(ROOT / "docs"):
             if not (docs / name).is_file():
                 print(f"验证失败：发行包缺少 文档/{name}")
                 return 1

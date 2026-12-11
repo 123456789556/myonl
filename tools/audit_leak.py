@@ -72,9 +72,54 @@ def scan(cmd_desc, paths_only):
     return hits
 
 
+def scan_zips():
+    """P508：扫发行 zip 内部。
+
+    以前只扫 git 工作树（`git grep -I` 跳过二进制），`dist/release/*.zip` 里的东西
+    一份都看不见。2026-12-12 拆开 001.000.000.007 才发现 5 个 `*.dist-info/RECORD`
+    里写着构建机的 `C:/Users/<用户名>/AppData/...` —— 树是干净的，包不干净。
+    """
+    import zipfile
+    hits = []
+    root = pathlib.Path(__file__).resolve().parents[1] / "dist" / "release"
+    if not root.is_dir():
+        return hits
+    text_ext = (".md", ".txt", ".json", ".py", ".js", ".css", ".html", ".bat", ".spec",
+                ".yml", ".yaml", ".cfg", ".ini", ".toml")
+    for zp in sorted(root.glob("*.zip")):
+        try:
+            zf = zipfile.ZipFile(zp)
+        except (OSError, zipfile.BadZipFile):
+            hits.append(("发行包打不开", str(zp)))
+            continue
+        with zf:
+            for info in zf.infolist():
+                name = info.filename
+                if info.file_size > 8 * 1024 * 1024:
+                    continue
+                if not (name.lower().endswith(text_ext) or "dist-info" in name.lower()):
+                    continue
+                try:
+                    body = zf.read(name).decode("utf-8", "ignore")
+                except (OSError, zipfile.BadZipFile):
+                    continue
+                for label, rx in CHECKS:
+                    for m in rx.finditer(body):
+                        if label == "用户目录路径" and m.group(1).lower() in PLACEHOLDER_USERS:
+                            continue
+                        hits.append((f"发行包·{label}", f"{zp.name}:{name}"))
+                        break
+                for n in NAMES:
+                    if n in body:
+                        hits.append(("发行包·账户名", f"{zp.name}:{name}"))
+                        break
+    return hits
+
+
 def main():
     history = "--history" in sys.argv
     hits = scan("", ["--", "."])
+    hits += scan_zips()
 
     if history:
         seen = set()
@@ -94,7 +139,7 @@ def main():
             hits.append(("非 noreply 提交身份", line.strip()[:200]))
 
     if not hits:
-        print("体检通过：当前树%s没有命中。" % ("和历史" if history else ""))
+        print("体检通过：当前树和发行包%s没有命中。" % ("（含历史）" if history else ""))
         return 0
 
     print("命中 %d 处：" % len(hits))

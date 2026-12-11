@@ -41,7 +41,8 @@ def _make_min_repo(tmp_path):
     # P193：docs 分了 mobile/ 与 desktop/，发行包按原结构带子目录，这里造最小结构
     for sub in ("", "mobile", "desktop"):
         (docs / sub).mkdir(parents=True, exist_ok=True)
-    for name in ("快速上手.md", "engine_spec.md", "素材导入指南.md", "文档分区说明.md"):
+    for name in ("快速上手.md", "engine_spec.md", "素材导入指南.md", "文档分区说明.md",
+                 "产品说明书.md", "架构说明.md", "存档与升级.md"):
         (docs / name).write_text("# 占位\n", encoding="utf-8")
     for name in ("mobile/手机端编游戏.md", "desktop/开发者使用指南.md",
                  "desktop/打包使用指南.md"):
