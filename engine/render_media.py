@@ -155,8 +155,14 @@ class MediaMixin:
           @music 曲名 vol=0.5 fadein=3.5   —— 起播时就带相对音量
           @music ~ vol=0.3 dur=2           —— 不换曲，音量在该秒数内滑到目标
         """
-        keep = track in (None, "", "~")  # 「~」= 沿用当前曲，只动音量
-        track = None if keep else str(track)
+        raw = track
+        stop = isinstance(raw, str) and raw.strip().lower() in ("stop", "无", "none")
+        keep = (not stop) and raw in (None, "", "~")  # 「~」= 沿用当前曲，只动音量
+        track = None if (stop or keep) else str(raw)
+        if stop:
+            self._pending_music = None
+            self._vol_tween = None
+            self._music_vol = 1.0
         if keep and self._music and vol is not None:
             self._tween_vol(vol, dur)
             return

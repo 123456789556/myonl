@@ -239,8 +239,12 @@ class Runtime:
                     ev["mute"] = True
                 return self._emit(ev)
             if op == "music":
-                if ins["track"] != "~":  # P496：「~」= 沿用当前曲，别把状态写成 "~"
-                    st["music"] = ins["track"]
+                tk = ins["track"]
+                stop = str(tk).strip().lower() in ("stop", "无", "none")  # P497：淡出到停
+                if stop:
+                    st["music"] = None
+                elif tk != "~":  # P496：「~」= 沿用当前曲，别把状态写成 "~"
+                    st["music"] = tk
                 frame[1] += 1
                 event = {"type": "music", "track": ins["track"], "line": line}
                 for k in ("fadein", "fadeout", "vol", "dur"):  # P496：音量倍率与音量补间

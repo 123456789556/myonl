@@ -44,6 +44,8 @@ CASES = [
     ("sfx+音量", "@sfx 关门 vol=0.3\n@label x\n@end\n"),
     ("music+音量与淡入", "@music 主题曲 vol=0.5 fadein=3\n@label x\n@end\n"),
     ("music 只改音量", "@music ~ vol=0.3 dur=2\n@label x\n@end\n"),
+    # P497：原作 anim:fade_out(bgm, 秒) → 淡出到停
+    ("music 淡出到停", "@music stop fadeout=2\n@label x\n@end\n"),
     ("voice", "@ 林晚 你好。\n@voice 01\n@label x\n@end\n"),
     ("video", "@video 片头\n@label x\n@end\n"),
     ("camera", "@camera zoom 1.0 1.3\n@label x\n@end\n"),

@@ -426,7 +426,10 @@
           case "music": {
             // P496：vol = 相对音量倍率（原作 anim:volume 那种），dur = 音量补间秒数；track「~」= 不换曲
             const track = ins.track || "";
-            if (track !== "~") state.music = track;
+            // P497：stop / 无 / none = 淡出到停，state.music 归空（不然读档会把「stop」当曲名去加载）
+            const stop = /^(stop|无|none)$/i.test(String(track).trim());
+            if (stop) state.music = null;
+            else if (track !== "~") state.music = track;
             return {type: "music", track,
                     fadein: ins.fadein || 0, fadeout: ins.fadeout || 0,
                     vol: ins.vol, dur: ins.dur || 0};

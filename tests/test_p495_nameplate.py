@@ -93,7 +93,7 @@ def test_网页端两处名字共用一套画法():
     assert "function drawNamePlate(" in src
     assert src.count("drawNamePlate(ctx, vis, say,") == 3, "一处定义 + 对话框一处 + 引号台词面板一处"
     assert "nameChip: !!dlg.name_chip" in src, "网页端要读同一条键"
-    assert "if (vis.nameChip) {" in src, "牌底/竖条/斜胶带只在开着时画"
+    assert "if (vis.nameChip) {" in src, "牌底/竖条只在开着时画（P497 起不再画斜胶带）"
 
 
 def test_配置默认里有这条键():

@@ -420,6 +420,17 @@
   function playMusic(track, fadein, fadeout, vol) {
     if (vol !== undefined && vol !== null) bgmVol = Math.max(0, Math.min(1, Number(vol) || 0));
     const base = Math.max(0, Math.min(1, bgmVolume * bgmVol));
+    // P497：@music stop fadeout= —— 淡出到停（原作 anim:fade_out(bgm, 秒)），不过素材表
+    const key = String(track === undefined || track === null ? "" : track).trim().toLowerCase();
+    if (key === "stop" || key === "无" || key === "none") {
+      const dead = bgm;
+      bgm = null;
+      if (dead) {
+        if (fadeout) fadeTo(dead, 0, fadeout, () => { try { dead.pause(); } catch (e) {} });
+        else { try { dead.pause(); } catch (e) {} }
+      }
+      return;
+    }
     const src = audioSrc(track);
     if (!src) { console.warn("[MYONL] 找不到音乐：" + track); return; }
     const old = bgm;
@@ -2414,15 +2425,6 @@
     const tw = ctx.measureText(say.char).width;
     if (vis.nameChip) {
       const pw = tw + Math.round(h * 0.66) * 2 + Math.round(h * 0.34);
-      if (!L.landscape) {
-        const tapeW = Math.round(h * 1.05), tapeH = Math.round(h * 0.30);
-        ctx.save();
-        ctx.translate(x + Math.round(pw * 0.22), y - Math.round(tapeH * 0.40));
-        ctx.rotate(-0.13);
-        ctx.globalAlpha = 0.85;
-        roundRect(-tapeW / 2, 0, tapeW, tapeH, Math.round(tapeH * 0.22), hexA(tint, 0.55));
-        ctx.restore();
-      }
       roundRect(x, y, pw, h, Math.round(h * 0.30), bg);
       roundRect(x + Math.round(h * 0.28), y + Math.round(h * 0.20), Math.max(2, Math.round(h * 0.105)),
                 h - Math.round(h * 0.40), 2, hexA(tint, 0.92));
@@ -2581,7 +2583,10 @@
     const n = opts.length;
     if (!n) return;
     const light = PREF.read === "light";
-    const ink = light ? "33,29,23" : "255,255,255";
+    // P497：竖屏选项板以前用的是 panelFill（读模式那套深/浅底），不认皮肤；
+    // 青瓷这种浅底皮肤下文字是深色，落在深底板上等于看不见（390×844 实测整排选项消失）。
+    // 现在跟对话框同一个底：皮肤给了 surface 就用皮肤底色，没给才退回 panelFill。
+    const ink = (vis.panelPale || (light && !vis.panelTint)) ? "33,29,23" : "255,255,255";
 
     const qfs = Math.round(L.fs * 0.95);
     const padX = Math.round(L.fs * 1.1);
@@ -2612,8 +2617,13 @@
     const y = L.viewH - Math.min(h, Math.round(L.viewH * 0.62)) - L.bottom;
     const radius = Math.max(vis.radius, 18);
 
-    // 板：和对话框同一套底（panelFill 渐变），上缘一条收口的亮线
-    roundRect(x, y, w, h, radius, panelFill(x, y, w, h));
+    // 板：和对话框同一套底（皮肤给了 panel 色就用它 + 同一支不透明度，没给才退回 panelFill）
+    if (vis.panelTint) roundRect(x, y, w, h, radius, vis.panelTint, vis.bgAlpha);
+    else roundRect(x, y, w, h, radius, panelFill(x, y, w, h));
+    if (vis.border && ctx.roundRect) {   // P497：模板描边要跟对话框同口径，别只描正文那块
+      ctx.save(); ctx.strokeStyle = vis.border; ctx.lineWidth = Math.max(1, Math.round(L.fs * 0.05));
+      ctx.beginPath(); ctx.roundRect(x, y, w, h, radius); ctx.stroke(); ctx.restore();
+    }
     panelHairline(x, y, w, radius);
 
     let cy = y + padTop;
@@ -2628,7 +2638,7 @@
     if (qWrap.length) {
       ctx.save();
       ctx.font = `${qfs}px ${FACE}`;
-      ctx.fillStyle = light ? "rgba(33,29,23,.86)" : "rgba(226,233,246,.86)";
+      ctx.fillStyle = vis.panelPale ? "rgba(33,29,23,.86)" : "rgba(226,233,246,.86)";
       ctx.textAlign = "left";
       ctx.textBaseline = "top";
       ctx.fillText(qWrap[0], x + padX, cy);
