@@ -494,12 +494,12 @@
     h.push(window.MYONLPerf.render(model, { images: images, audios: audios, videos: videos, chars: castNames.length ? castNames : pool }));
     var s = [];
     // P279：素材收成一个区块（图/视频/音乐/角色同一处进出）；序列帧/GIF 无独立写手不摆空格，前景归演出卡。
-    s.push('<div class="sf-asset">');
-    s.push('<div class="sf-sec sf-sec-asset">素材</div>');
-    s.push('<div class="sf-base">' +
-      '<label class="sf-base-cell">背景<select id="sfBg">' + optsHtml(images, model.bg ? model.bg.name : "", "（不变）") + "</select></label>" +
-      '<label class="sf-base-cell">视频<select id="sfVideo" title="@video 全屏视频：只有视频、没有台词的过场就靠它">' + optsHtml(videos, model.video ? model.video.name : "", "（无）") + "</select></label>" +
-      '<label class="sf-base-cell">音乐<select id="sfMusic">' + optsHtml(audios, model.music ? model.music.name : "", "（不变）") + "</select></label>" +
+    s.push('<div class="sf-asset" style="order:1">');
+    s.push('<div class="sf-sec sf-sec-asset">素材 · 这一场的图和人</div>');
+    s.push('<div class="sf-base" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">' +
+      '<label class="sf-base-cell" style="display:flex;flex-direction:column;gap:2px">背景<select id="sfBg">' + optsHtml(images, model.bg ? model.bg.name : "", "（不变）") + "</select></label>" +
+      '<label class="sf-base-cell" style="display:flex;flex-direction:column;gap:2px">视频<select id="sfVideo" title="@video 全屏视频：只有视频、没有台词的过场就靠它">' + optsHtml(videos, model.video ? model.video.name : "", "（无）") + "</select></label>" +
+      '<label class="sf-base-cell" style="display:flex;flex-direction:column;gap:2px">音乐<select id="sfMusic">' + optsHtml(audios, model.music ? model.music.name : "", "（不变）") + "</select></label>" +
       "</div>");
     s.push('<div class="sf-asset-char"><span class="sf-label">角色</span><button type="button" class="icon-btn" id="sfAddChar">＋ 加角色</button></div>');
     s.push('<div id="sfChars">');
@@ -509,7 +509,7 @@
         '<div class="sf-cast-main"><select class="sf-char">' + optsHtml(pool, c.name, pool.length ? "角色…" : "（还没建角色）") + '</select>' +
         '<button type="button" class="icon-btn sf-edit-char" data-i="' + i + '" title="编辑这个角色（会打开角色库）">✎</button>' +
         '<button type="button" class="icon-btn sf-del" data-kind="char" data-i="' + i + '">✕</button></div>' +
-        '<div class="sf-cast-extra">' +
+        '<div class="sf-cast-extra" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">' +
         '<input class="sf-expr" list="sfExprList" placeholder="表情" value="' + esc(c.expr) + '">' +
         '<input class="sf-scale" type="number" min="0.5" max="2" step="0.05" placeholder="缩放" title="scale 0.5~2" value="' + (c.scale != null ? c.scale : "") + '">' +
         '<input class="sf-z" type="number" step="1" placeholder="层级" title="z 图层顺序，大者在上" value="' + (c.z != null ? c.z : "") + '">' +
@@ -520,6 +520,10 @@
         '</div></div>');
     });
     s.push("</div></div>");
+    // P504：素材块（背景/视频/音乐/角色）从「更多设置」折叠里搬出来，直接跟在舞台下面。
+    // 原来它埋在折叠里、台词流之后，竖屏实测要滚 1631px 才见得到，用户找不到入口。
+    h.push(s.join(""));
+    s = [];
     s.push('<details class="sf-fold"><summary class="sf-sec sf-sec-res">图层 <span class="sf-hint">背景 &lt; 立绘 &lt; 前景 &lt; UI</span></summary>');
     s.push('<datalist id="sfExprList">' + Object.keys(exprs).map(function (k) { return '<option value="' + esc(k) + '">'; }).join("") + "</datalist>");
     s.push(layerPanelHtml());
