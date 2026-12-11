@@ -283,13 +283,15 @@
   }
 
   function open(name) {
+    // 直传 addEventListener 时首参是事件对象；挡不住会塞进 id 叫 "[object PointerEvent]" 的空角色，保存即写盘。
+    if (typeof name !== "string") name = "";
     page.classList.add("open"); fit(); loadAssets();
-    window.__pendingCharName = name || "";
+    window.__pendingCharName = name;
     load();
   }
   function applyPendingName() {
     var nm = window.__pendingCharName; window.__pendingCharName = "";
-    if (!nm) return;
+    if (!nm || typeof nm !== "string") return;
     var idx = -1;
     data.characters.forEach(function (ch, i) { if (ch.id === nm) idx = i; });
     if (idx < 0) { data.characters.push({ id: nm, name: nm, color: "#ffffff", kind: "default", avatars: {}, notes: "" }); idx = data.characters.length - 1; }
@@ -372,7 +374,7 @@
       var imp = document.createElement("button"); imp.type = "button"; imp.className = "icon-btn"; imp.textContent = "从素材导入";
       imp.addEventListener("click", function () { importFromAssets(); draw(); });
       var lib = document.createElement("button"); lib.type = "button"; lib.className = "icon-btn"; lib.textContent = "打开角色库";
-      lib.addEventListener("click", open);
+      lib.addEventListener("click", function () { open(); });
       bar.appendChild(imp); bar.appendChild(lib);
       body.appendChild(bar);
     }
@@ -392,7 +394,7 @@
       var b = document.createElement("button");
       b.type = "button"; b.className = "cp-btn"; b.textContent = "角色库";
       b.title = "角色与立绘素材管理";
-      b.addEventListener("click", open);
+      b.addEventListener("click", function () { open(); });
       var closeBtn = $("sceneClose");
       head.insertBefore(b, closeBtn || head.lastChild);
     }
@@ -402,7 +404,7 @@
       tb.type = "button"; tb.className = "tb-btn"; tb.id = "btnCharLib";
       tb.title = "角色库：角色与立绘素材";
       tb.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.5c0-3.1 2.5-5 5.5-5s5.5 1.9 5.5 5"/><circle cx="17" cy="9.5" r="2.2"/><path d="M15 19.5c.2-2.1 1.6-3.6 3.6-3.6"/></svg><span class="tb-txt">角色</span>';
-      tb.addEventListener("click", open);
+      tb.addEventListener("click", function () { open(); });
       bar.insertBefore(tb, bar.firstChild);
     }
   } catch (e) {}
