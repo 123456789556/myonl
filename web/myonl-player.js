@@ -2595,16 +2595,19 @@
     // 注意：这个文件里的范围收口叫 clampN（不是 clamp，那个是 layout 里的）
     const rowH = Math.round(clampN(L.fs * 3.1, 118, 200));
 
-    // 问句只取最后一行：板上要交代的是"你在回答哪句话"，不需要整段复述。
-    // 注意折行结果挂在 state.lines 上（不是 state.say.lines）。
-    let qLine = "";
-    if (state.lines && state.lines.length) qLine = String(state.lines[state.lines.length - 1] || "");
+    // 问句：整句重折，最多两行。以前只取折好的最后一行（state.lines 尾段），
+    // 句子在对话框里被折成两截时，板上就只剩后半句 —— 竖屏实测只剩
+    // 「话，几行字就写清了。」孤零零一行，看着像板子吃字。
     const innerW = L.panelW - padX * 2;
     ctx.save();
     ctx.font = `${qfs}px ${FACE}`;
-    const qWrap = qLine ? wrap(qLine, innerW).slice(-1) : [];
+    const qRaw = CORE.stripRich(say.text || "");
+    const qAll = qRaw ? wrap(qRaw, innerW) : [];
+    const qWrap = qAll.length > 2
+      ? [qAll[0], qAll[1].replace(/[，。！？、]?$/, "…")]
+      : qAll;
     ctx.restore();
-    const qH = qWrap.length ? Math.round(qfs * 1.30) : 0;
+    const qH = qWrap.length ? Math.round(qfs * 1.30) * qWrap.length : 0;
 
     const nameH = say.char ? Math.round(L.nameSize * 0.95) : 0;
     const nameGap = say.char ? Math.round(L.fs * 0.50) : 0;
@@ -2641,7 +2644,7 @@
       ctx.fillStyle = vis.panelPale ? "rgba(33,29,23,.86)" : "rgba(226,233,246,.86)";
       ctx.textAlign = "left";
       ctx.textBaseline = "top";
-      ctx.fillText(qWrap[0], x + padX, cy);
+      qWrap.forEach((ln, i) => ctx.fillText(ln, x + padX, cy + i * Math.round(qfs * 1.30)));
       ctx.restore();
       cy += qH + qGap;
     }
@@ -2690,143 +2693,10 @@
   function drawChoices(vis) {
     state.choiceRects = [];
     if (!state.choice) return;
-    // P129：竖屏走底部整块板（见 drawChoicesBoard）。横屏保持原样 ——
-    // 横屏人物在右、选项靠左占 0.42，浮着反而把两条视线分开，是标准构图。
-    if (!L.landscape) { drawChoicesBoard(vis); return; }
-    const light = PREF.read === "light";
-
-    const geom = choiceGeom();
-    const bw = geom.bw;
-    const bh = geom.bh;
-    const gap = geom.gap;
-    const n = state.choice.length;
-    const totalH = n * bh + (n - 1) * gap;
-    // 选项组压在画面 66% 高度：立绘头顶约在 28%，42% 正好挡住脸；
-    // 往下放到胸口一带，既不压角色也不贴屏幕底边
-    const startY = Math.max(L.marginX, geom.centerY - totalH / 2);
-    // 横屏选项靠左：画布 1686 长、人物站右 63%，选项居中就正好压在人腰上。
-    // 宽屏双栏：选项左缘对齐 choiceColX；非宽屏横屏沿用靠左 0.052，竖屏居中。
-    const x = L.wide
-      ? L.choiceColX
-      : L.landscape
-        ? Math.round(L.viewW * 0.052)
-        : (L.viewW - bw) / 2;
-
-    // 选项上方留一句「在答什么」：选项出现时对话框是藏起来的，
-    // 光给几个按钮玩家会失去上下文（尤其横屏一整屏空着的时候）。
-    // P124：整块对话框藏起来时，连「谁在问」一起没了 —— 两个按钮浮在腿上，
-    // 玩家只看到一句无主的问话。名字单独补一块，放在问句上方。
-    if (state.say && state.say.char) {
-      const nfs = Math.round(L.fs * 0.92);
-      ctx.save();
-      ctx.font = `600 ${nfs}px ${FACE}`;
-      const ntw = ctx.measureText(state.say.char).width;
-      const nh = Math.round(nfs * 1.6);
-      const nw = ntw + Math.round(nh * 1.5);
-      // 名字牌要和下面那句问话同一条中轴：问话是 x + bw/2 居中，横竖都一样
-      const nx = Math.round(x + bw / 2 - nw / 2);
-      // P129：3.4 行高预留 = 名字牌和问句之间空出两行多，实拍像两块不相干的东西。
-      // 收到 2.4：名字牌紧贴问句上方，读起来是「谁说的 + 说的什么」一整块。
-      const ny = startY - Math.round(bh * 0.55) - Math.round(nfs * 2.4) - nh;
-      const tint0 = state.say.color || vis.accent;
-      // 底要够实：0.075 是给对话框面板用的（面板下面还有一整片渐变兜着），
-      // 这里浮在立绘/地板上，透上来就成一块糊斑。
-      roundRect(nx, ny, nw, nh, Math.round(nh * 0.30), "rgba(10,13,20,.86)");
-      roundRect(nx + Math.round(nh * 0.28), ny + Math.round(nh * 0.20),
-                Math.max(2, Math.round(nh * 0.105)), nh - Math.round(nh * 0.40),
-                2, hexA(tint0, 0.92));
-      ctx.fillStyle = "rgba(242,246,255,.96)";
-      ctx.textAlign = "left";
-      ctx.textBaseline = "middle";
-      ctx.fillText(state.say.char, nx + Math.round(nh * 0.62), ny + nh / 2 + 1);
-      ctx.restore();
-      ctx.textAlign = "left";
-      ctx.textBaseline = "alphabetic";
-    }
-    if (state.say && state.lines && state.lines.length) {
-      const qfs = Math.round(L.fs * 0.92);
-      ctx.save();
-      ctx.font = `${qfs}px ${FACE}`;
-      const qLines = wrap(state.lines[state.lines.length - 1], bw * 0.94).slice(-2);
-      const qBottom = startY - Math.round(bh * 0.55);
-      const qCx = L.landscape ? x + bw / 2 : L.viewW / 2;
-      // 底衬：原来只有描边阴影，压在夕阳/雨街这种亮背景上就糊成一团。
-      // 用一团柔和的暗晕（径向渐变，四边都渐隐）—— 试过圆角矩形带子，
-      // 压在画面上就是一块明显的黑补丁，比字糊还难看。
-      const qBandTop = qBottom - qLines.length * qfs * 1.3 - Math.round(qfs * 0.6);
-      const qBandBot = startY - Math.round(bh * 0.18);
-      const qBw = Math.min(L.viewW - L.marginX * 2, Math.round(bw * 1.2));
-      const cy = (qBandTop + qBandBot) / 2;
-      ctx.save();
-      ctx.translate(qCx, cy);
-      ctx.scale(1, Math.max(0.35, (qBandBot - qBandTop) / qBw));
-      const rq = qBw * 0.62;
-      const bandG = ctx.createRadialGradient(0, 0, qBw * 0.10, 0, 0, rq);
-      // P124：0.80 → 0.90。P129：0.90 → 0.95。实拍里压木地板 / 白衬衫这种亮面，
-      // 字边还是糊；中心再实一点、62% 档从 0.66 提到 0.80，淡出的边收得更陡，
-      // 中间清楚、四周不显出一块黑补丁。
-      bandG.addColorStop(0, light ? "rgba(245,240,229,.97)" : "rgba(9,11,17,.95)");
-      bandG.addColorStop(0.62, light ? "rgba(245,240,229,.86)" : "rgba(9,11,17,.80)");
-      bandG.addColorStop(1, light ? "rgba(245,240,229,0)" : "rgba(9,11,17,0)");
-      ctx.fillStyle = bandG;
-      ctx.beginPath();
-      ctx.arc(0, 0, rq, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-      ctx.textAlign = "center";
-      ctx.textBaseline = "bottom";
-      ctx.fillStyle = light ? vis.textColor : "rgba(238,242,252,.94)";
-      ctx.shadowColor = light ? "rgba(245,240,229,.5)" : "rgba(0,0,0,.55)";
-      ctx.shadowBlur = 6;
-      qLines.forEach((ln, i, arr) => {
-        ctx.fillText(ln, qCx, qBottom - (arr.length - 1 - i) * qfs * 1.3);
-      });
-      ctx.restore();
-      ctx.textAlign = "left";
-    }
-
-    state.choice.forEach((opt, i) => {
-      const y = startY + i * (bh + gap);
-      const r = geom.radius;
-      // 按钮不用 3px 蓝框圈住（太像表单）：淡底 + 1px 细边 + 左侧一道 accent 竖条
-      if (geom.bg && !light) {
-        roundRect(x, y, bw, bh, r, hexA(geom.bg, 0.94));
-      } else {
-        const g2 = ctx.createLinearGradient(0, y, 0, y + bh);
-        if (light) {
-          g2.addColorStop(0, "rgba(245,240,229,.98)");
-          g2.addColorStop(1, "rgba(239,233,220,.98)");
-        } else {
-          g2.addColorStop(0, "rgba(32,38,54,.94)");
-          g2.addColorStop(1, "rgba(20,24,36,.96)");
-        }
-        roundRect(x, y, bw, bh, r, g2);
-      }
-      ctx.save();
-      ctx.strokeStyle = light ? "rgba(33,29,23,.18)" : "rgba(255,255,255,.14)";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(x + r, y);
-      ctx.arcTo(x + bw, y, x + bw, y + bh, r);
-      ctx.arcTo(x + bw, y + bh, x, y + bh, r);
-      ctx.arcTo(x, y + bh, x, y, r);
-      ctx.arcTo(x, y, x + bw, y, r);
-      ctx.closePath();
-      ctx.stroke();
-      ctx.fillStyle = vis.accent;
-      // 左侧 accent 竖条：别贴着卡片外缘画。原来在 x+1、宽 3（布局单位），2x 屏上只有 2 个
-      // 物理像素，又正好压在圆角收口的位置，看起来像屏幕边上的一颗故障小点。挪进卡片内、加厚。
-      ctx.fillRect(x + 12, y + Math.round(bh * 0.28), 5, Math.round(bh * 0.44));
-      ctx.restore();
-      ctx.fillStyle = light ? vis.textColor : (geom.fg || vis.textColor);
-      ctx.font = `500 ${L.fs}px ${FACE}`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(opt.text, x + bw / 2, y + bh / 2);
-      ctx.textAlign = "left";
-      state.choiceRects.push({x: x, y: y, w: bw, h: bh, idx: i,
-                              text: opt.text, target: opt.target});
-    });
+    // P505：横屏也走底部整块板。原来横屏是「一团径向暗晕当问句底 + 浮在画面中部的按钮」，
+    // 问句居中折断、暗晕在青瓷这种浅底皮肤上就是一块黑斑，实拍比对话框糙一档。
+    // 整板跟对话框同底同宽，名字牌 → 问句 → 行列表一路下来，横竖屏读法一致。
+    drawChoicesBoard(vis);
   }
 
   /* 标题页封面：优先用打包时挑好的那张（按文件体积算出的最大背景图），

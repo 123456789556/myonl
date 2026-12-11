@@ -31,6 +31,8 @@ def test_旁白走nameH闸门而不是直调():
 
 def test_有名字时仍然画牌():
     src = _player()
-    # 竖屏分支与横屏分支都留着自己的判断，不许为了修旁白把有名字的也一起砍掉
+    # 选项整板里名字牌也走 say.char 闸门；P505 把横屏的浮层分支并进整板后，
+    # 「有名字就画牌」只剩这一处判断，别再退回无脑直调。
     assert "const nameH = say.char ? Math.round(L.nameSize * 0.95) : 0;" in src
-    assert "if (state.say && state.say.char) {" in src
+    assert "if (say.char) {" in src
+    assert "drawChoicesBoard(vis);" in src
