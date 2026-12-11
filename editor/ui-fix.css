@@ -199,7 +199,7 @@ html.kb-open .m-sheet-body { bottom: var(--kb-h, 0px) !important; }
 
 /* 逐句/源码分段进场景页头部下方后的间距（悬浮固定条三层导航是旧病，P0 诊断）。 */
 @media (max-width: 860px), (max-height: 520px), (pointer: coarse) and (hover: none) and (max-width: 1400px) {
-  #scenePage .m-modebar { padding: 6px 12px 2px; }
+  #scenePage .m-modebar { padding: 6px 8px 2px; }
   /* 390 宽下标题会被挤成 0 宽：长说明给桌面看，手机收掉把宽度还给标题。 */
   #scenePage .cp-title { flex: 0 0 auto; min-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #scenePage .cp-hint { display: none; }

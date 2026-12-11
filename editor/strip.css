@@ -11,25 +11,26 @@
   background: var(--input-bg);
   border: 1px solid var(--surface0);
   border-radius: var(--r-md, 12px);
-  padding: 9px 10px 10px;
-  margin-bottom: 9px;
+  padding: 7px 9px 8px;
+  margin-bottom: 7px;
 }
 
 /* 卡头：序号 + 谁在说 + 配音 + 删除。这一行是辅助信息，压小 */
 .sf-card-head {
   display: flex;
   align-items: center;
-  gap: 7px;
-  margin-bottom: 7px;
+  gap: 5px;
+  margin-bottom: 5px;
 }
 
 /* P484：配音输入框——窄一点，跟角色下拉平分卡头；留空就是「不配音」 */
 .scene-page .sf-card .sf-voice,
 .sf-cards .sf-card .sf-voice {
-  flex: 0 1 30%; min-width: 84px; max-width: 190px; height: 30px; padding: 0 8px;
-  font-size: 12.5px; border: 1px solid var(--surface0); border-radius: var(--r-sm, 8px);
-  background: var(--input-bg); color: var(--text);
+  flex: 0 1 auto; min-width: 52px; max-width: 104px; height: 28px; padding: 0 7px;
+  font-size: 11.5px; border: 1px dashed var(--surface0); border-radius: var(--r-sm, 8px);
+  background: transparent; color: var(--text); opacity: .82;
 }
+/* 聚焦才展开给够宽度，平时只占一个小槽 —— 卡头不该比台词更抢眼 */ .scene-page .sf-card .sf-voice:focus, .sf-cards .sf-card .sf-voice:focus { max-width: 190px; border-style: solid; background: var(--input-bg); opacity: 1; }
 
 .sf-card-no {
   flex: 0 0 auto; min-width: 17px; height: 17px; border-radius: 5px;
@@ -40,10 +41,11 @@
 /* 下拉别独占一行，跟序号、删除挤在一排 */
 .scene-page .sf-card .sf-who,
 .sf-cards .sf-card .sf-who {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   width: auto;
-  max-width: none;
-  min-width: 0;
+  max-width: 42%;
+  min-width: 68px;
+  height: 28px; padding: 0 6px; font-size: 12px; border-radius: 14px;
 }
 
 /* 台词是主角：字号从 12.5 提到 15，手机上才写得下去。
@@ -53,10 +55,10 @@
   display: block;
   flex: 1 1 100%;
   width: 100%;
-  min-height: 52px;
-  padding: 8px 10px;
-  font-size: 15px;
-  line-height: 1.62;
+  min-height: 46px;
+  padding: 6px 8px;
+  font-size: 14.5px;
+  line-height: 1.55;
   border: none;
   border-radius: var(--r-md, 10px);
   background: transparent;

@@ -109,14 +109,14 @@
 @media (max-width: 860px), (max-height: 520px), (pointer: coarse) and (hover: none) and (max-width: 1400px) {
   /* 剧本页：先选「逐句编辑」还是「源码」——不写代码的人不用看见 @character */
   .m-modebar {
-    display: flex; gap: 2px; flex-shrink: 0;
-    padding: 2px 12px 0; background: var(--base);
+    display: flex; gap: 0; flex-shrink: 0;
+    padding: 2px 8px 0; background: var(--base);
   }
   .m-modebar .m-mode {
     /* P369：原来的两条 104×44 描边大块，像两个并排的输入框；改成文字页签，
        触控高仍 44，靠 2px 下划线报当前态。 */
-    flex: 0 0 auto; min-width: 0; padding: 0 12px; height: 44px; border: 0; border-radius: 0;
-    background: transparent; color: var(--subtext0); font-size: 13.5px; font-weight: 600; cursor: pointer;
+    flex: 0 0 auto; min-width: 0; padding: 0 7px; height: 44px; border: 0; border-radius: 0;
+    background: transparent; color: var(--subtext0); font-size: 13px; font-weight: 600; cursor: pointer;
     transition: color .16s, box-shadow .16s;
   }
   .m-modebar .m-mode.on { background: transparent;
@@ -189,10 +189,10 @@
   .scene-page .sf-cast, .scene-page .sf-say, .scene-page .sf-opt { flex-wrap: wrap; gap: 6px; padding: 8px; border-radius: 8px; align-items: flex-start; }
   .scene-page .sf-cast select, .scene-page .sf-say select, .scene-page .sf-say textarea,
   .scene-page .sf-cast input, .scene-page .sf-opt input { min-height: 44px; font-size: 14px; min-width: 0; }
-  /* 台词行横排（下拉 + 台词框 + ✕）在 360 宽下必然溢出 —— 真机上 ✕ 会被挤出屏幕右边。
-     改成分两行：下拉吃掉第一行剩余宽度，台词框强制独占第二行，删除键固定在右上。 */
-  .scene-page .sf-say select { flex: 1 1 auto !important; width: auto !important; max-width: none !important; order: 1; }
-  .scene-page .sf-say .sf-del { flex: 0 0 auto; order: 2; }
+  /* 台词行横排（下拉 + 台词框 + ✕）在 360 宽下必然溢出，改两行：台词框独占第二行。 */
+  .scene-page .sf-say select { flex: 0 0 auto !important; width: auto !important; max-width: 42% !important; min-height: 32px !important; order: 1; }
+  .scene-page .sf-say .sf-voice { flex: 0 0 auto !important; width: 88px !important; max-width: 88px !important; min-width: 0 !important; height: 32px !important; font-size: 11.5px !important; padding: 0 7px !important; order: 2; margin-left: auto !important; }
+  .scene-page .sf-say .sf-del { flex: 0 0 auto; order: 3; }
   .scene-page .sf-say textarea { flex: 1 1 100% !important; width: 100% !important; order: 3; }
   .scene-page .sf-actions { padding: 14px 0 8px; }
   .scene-page #sfSaveBtn { width: 100% !important; height: 48px !important; font-size: 15px; font-weight: 600;

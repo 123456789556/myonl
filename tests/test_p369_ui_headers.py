@@ -13,7 +13,9 @@ pytestmark = [pytest.mark.unit]
 
 
 def test_模式条是文字页签不是两块大按钮():
-    assert "padding: 2px 12px 0" in EXPORT_CSS
+    # P500：左右内边距 12→8、页签自身 12→7 —— 用户要求「这一条宽度降下来」，仍是文字页签
+    assert "padding: 2px 8px 0" in EXPORT_CSS
+    assert "padding: 0 7px; height: 44px" in EXPORT_CSS
     assert "min-width: 104px" not in EXPORT_CSS
     assert ".m-modebar .m-mode.on { background: transparent;" in EXPORT_CSS
     assert "inset 0 -2px 0 var(--blue-ink)" in EXPORT_CSS
