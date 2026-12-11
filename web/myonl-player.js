@@ -2592,13 +2592,20 @@
     const padX = Math.round(L.fs * 1.1);
     const padTop = Math.round(L.fs * 1.05);
     const padBot = Math.round(L.fs * 0.85);
+    // P506：手机横屏（844×390 这种矮屏）整板横跨时占掉七成高度，立绘只剩上半身。
+    // 收到 0.62 屏宽、贴左，右边留出人物。
+    // 判据用物理 CSS 高（L.viewH 是逻辑值，短边恒 1080，直接比 520 永远不成立）。
+    const cssH = L.viewH * (L.scale || 1);
+    const narrow = L.landscape && cssH < 520;
+    const w = narrow ? Math.round(L.viewW * 0.62) : L.panelW;
+    const x = L.panelX;
     // 注意：这个文件里的范围收口叫 clampN（不是 clamp，那个是 layout 里的）
-    const rowH = Math.round(clampN(L.fs * 3.1, 118, 200));
+    const rowH = Math.round(clampN(L.fs * 3.1, narrow ? 86 : 118, 200));
 
     // 问句：整句重折，最多两行。以前只取折好的最后一行（state.lines 尾段），
     // 句子在对话框里被折成两截时，板上就只剩后半句 —— 竖屏实测只剩
     // 「话，几行字就写清了。」孤零零一行，看着像板子吃字。
-    const innerW = L.panelW - padX * 2;
+    const innerW = w - padX * 2;
     ctx.save();
     ctx.font = `${qfs}px ${FACE}`;
     const qRaw = CORE.stripRich(say.text || "");
@@ -2615,9 +2622,8 @@
     const rowsH = n * rowH;
 
     const h = padTop + nameH + nameGap + qH + qGap + rowsH + padBot;
-    const w = L.panelW;
-    const x = L.panelX;
-    const y = L.viewH - Math.min(h, Math.round(L.viewH * 0.62)) - L.bottom;
+    // 矮屏把高度上限放到 0.78：行高已经收到 86，内容不再溢出板外，不用再靠截断兜底
+    const y = L.viewH - Math.min(h, Math.round(L.viewH * (narrow ? 0.78 : 0.62))) - L.bottom;
     const radius = Math.max(vis.radius, 18);
 
     // 板：和对话框同一套底（皮肤给了 panel 色就用它 + 同一支不透明度，没给才退回 panelFill）

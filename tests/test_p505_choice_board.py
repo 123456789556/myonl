@@ -45,3 +45,10 @@ def test_整板自己画名字牌():
     body = _fn_body(src, "drawChoicesBoard")
     assert "if (say.char) {" in body
     assert "drawNamePlate(ctx, vis, say, x + padX" in body
+
+def test_手机横屏收窄():
+    body = _fn_body(_player(), "drawChoicesBoard")
+    # 判据必须用物理 CSS 高：L.viewH 是逻辑值（短边恒 1080），拿它比 520 永远不成立
+    assert "const narrow = L.landscape && cssH < 520;" in body
+    assert "Math.round(L.viewW * 0.62)" in body
+    assert "L.viewH * (L.scale || 1)" in body
