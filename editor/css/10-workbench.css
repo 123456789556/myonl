@@ -197,7 +197,7 @@ textarea#source::selection { background: var(--surface1); }
   overflow: hidden; cursor: grab; min-width: 0; height: max-content;
 }
 @media (hover:hover) and (pointer:fine){.asset-card:hover { border-color: var(--blue-ink); }}
-.asset-card img { width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; display: block; background: var(--crust); }
+.asset-card img { width: 100%; height: auto; max-height: 172px; object-fit: contain; display: block; background: var(--crust); }
 .asset-card .ph { width: 100%; aspect-ratio: 16 / 10; height: auto; display: flex; align-items: center; justify-content: center; color: var(--overlay0); font-size: 22px; background: var(--crust); }
 .asset-card .nm {
   font-size: 11px; color: var(--text); padding: 4px 6px; white-space: nowrap;

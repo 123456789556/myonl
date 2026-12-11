@@ -1,11 +1,7 @@
-/* ===================================================================
-   场景视图·舞台预览段（P285 从 editor_scene.js 拆出）：
-   背景图 / 视频 / 角色贴片渲染，贴片拖动定位、双击复位。
-   为什么单独一个文件：editor_scene.js 顶到 1282 行预算上限，舞台整块拆这里。
-   契约：renderStage() 由 editor_scene.js 表单重画与下拉变更时调用；
-   宿主闭包（当前模型 / 表单节点 / 正文取值 / 提示 / 编辑器句柄）经
-   window.__sceneHost 注入，模型是活值，走 getter。
-   =================================================================== */
+/* 场景视图·舞台预览段（P285 从 editor_scene.js 拆出，那里顶到 1282 行上限）：
+   背景图 / 视频 / 角色贴片渲染，贴片拖动定位、双击复位。P503 起贴片直接画真立绘。
+   契约：renderStage() 由 editor_scene.js 表单重画与下拉变更时调用；宿主闭包
+   （模型 / 表单 / 正文 / 提示 / 编辑器句柄）经 window.__sceneHost 注入，模型是活值走 getter。 */
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
@@ -108,7 +104,11 @@
       chip.setAttribute("data-i", i);
       chip.style.zIndex = String(10 + (c.z || 0));   // 舞台上的前后关系跟 z 一致
       chip.title = "拖动定位；双击复位";
-      chip.innerHTML = '<b>' + esc(c.name) + '</b>' + (c.expr ? '<span>' + esc(c.expr) + '</span>' : "");
+      chip.innerHTML = '<img class="sf-sprite-pic" alt="">' + '<b>' + esc(c.name) + '</b>' + (c.expr ? '<span>' + esc(c.expr) + '</span>' : "");
+      // P503：贴片直接显示真立绘（名字_表情 → 名字_默认 两级降级），认不出的才退回名字方块
+      var pic = chip.querySelector("img"), tries = c.expr ? [c.name + "_" + c.expr, c.name + "_默认"] : [c.name + "_默认", c.name];
+      if (pic && E.assetURL) { var pi = 0; pic.src = E.assetURL("images", tries[0]); chip.classList.add("has-img"); pic.style.height = Math.max(40, Math.round(stage.clientHeight * 0.58)) + "px";
+        pic.onerror = function () { pi++; if (pi < tries.length) pic.src = E.assetURL("images", tries[pi]); else { pic.remove(); chip.classList.remove("has-img"); } }; }
       placeChip(chip, c);
       chip.addEventListener("pointerdown", function (ev) {
         ev.preventDefault();

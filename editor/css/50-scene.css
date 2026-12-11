@@ -128,6 +128,11 @@
 }
 .sf-sprite b { font-size: clamp(9px, 2.4vh, 12.5px); font-weight: 700; }
 .sf-sprite span { font-size: clamp(8.5px, 2.2vh, 11px); color: var(--subtext0); }
+/* P503：认得出立绘时贴片只画立绘，去掉黑底和边框（那层框就是用户说的「怎么有个框」） */
+.sf-sprite.has-img { background: none; border: none; padding: 0; gap: 1px; max-width: 64%; }
+.sf-sprite.has-img .sf-sprite-pic { display: block; width: auto; height: clamp(44px, 27vh, 198px); filter: drop-shadow(0 2px 6px rgba(0,0,0,.45)); pointer-events: none; }
+.sf-sprite.has-img b { background: rgba(20,20,20,.62); border-radius: 4px; padding: 1px 6px; }
+.sf-sprite.has-img span { background: rgba(20,20,20,.5); border-radius: 4px; padding: 0 5px; }
 .sf-sprite.dragging { cursor: grabbing; border-color: var(--blue-ink); box-shadow: 0 0 0 2px rgba(77,170,252,.35); }
 .sf-stage-hint { font-size: 11px; color: var(--surface2); margin-top: 5px; }
 .sf-tipbox { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 7px; }

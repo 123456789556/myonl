@@ -39,7 +39,8 @@ def test_素材分类不拉伸且照片墙收紧():
     assert "flex: 0 1 auto; min-width: 68px; height: 34px; border-radius: 6px" in LAYOUT
     assert "repeat(auto-fill, minmax(104px, 1fr))" in LAYOUT
     assert "repeat(auto-fill, minmax(104px, 1fr))" in WORKBENCH
-    assert "aspect-ratio: 16 / 10" in WORKBENCH
+    # P503：缩略图不再硬裁 16:10（立绘会被裁成一条裙子），改按原比例 + 限高
+    assert "max-height: 172px; object-fit: contain" in WORKBENCH
 
 
 def test_素材大图抽屉只占下三分之一():
