@@ -2460,8 +2460,8 @@
     // 名字占用的高度必须与 panelTargetH() 预留的一致，否则多出的空白会把面板撑松
     const nameH = say.char ? Math.round(L.nameSize * 0.9) : 0;
 
-       drawNamePlate(ctx, vis, say, tx0, rect.y + L.padY + vis.panel.padY, nameH,
-                     vis.panelPale ? "rgba(0,0,0,.055)" : "rgba(255,255,255,.075)");
+    if (nameH) drawNamePlate(ctx, vis, say, tx0, rect.y + L.padY + vis.panel.padY, nameH,
+                             vis.panelPale ? "rgba(0,0,0,.055)" : "rgba(255,255,255,.075)");
 
     const shown = typedCount();
     let left = shown;
