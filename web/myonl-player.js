@@ -2305,9 +2305,9 @@
   /* 面板底色（只给经典档用）：原来是一块死黑（rgba(10,12,18,.90)）压在背景上，边缘像贴了张黑纸。
      P97：上缘化开、往下才压实 —— 顶上不会留一条亮带。
      P101：1/2 两档根本不走矩形（drawPanel 里铺全宽渐变），底只有经典档需要，所以这里不再分档。 */
-  function panelFill(x, y, w, h, tint) {
-    // P485：作品在 dialogue.default 里写了 panel=#rrggbb 就照它画（原作 @box style=light = 白底）
-    if (tint) return hexA(tint, 0.97);
+  function panelFill(x, y, w, h, tint, alpha) {
+    // P485：作品写了 panel=#rrggbb 就照它画（原作 @box style=light 是白底）；P499 原来钉死 0.97，3% 透出身后暗立绘，白底上是一块灰渍，透明度改由 skin 的 panel_alpha 给
+    if (tint) return hexA(tint, typeof alpha === "number" ? Math.max(0, Math.min(1, alpha)) : 0.97);
     const g = ctx.createLinearGradient(0, y, 0, y + h);
     if (PREF.read === "light") {
       g.addColorStop(0, "rgba(245,240,229,.95)");
@@ -2380,7 +2380,7 @@
     // 先垫一层不透明底：贴图皮肤本体常是半透明 PNG，不垫的话背景/立绘会透上来，
     // 台词就不好读了（桌面端皮肤是在底板上叠的，这里保持同样的观感）。
     // P97：不再挂大投影 —— 幕式面板靠渐变和画面接续，再加一圈阴影又变回"纸片"。
-    roundRect(x, y, w, h, radius, panelFill(x, y, w, h, vis.panelTint));
+    roundRect(x, y, w, h, radius, panelFill(x, y, w, h, vis.panelTint, vis.panel.alpha));
     if (skin) {
       ctx.save();
       ctx.globalAlpha = vis.panel.alpha;
@@ -2444,8 +2444,8 @@
     const say = state.say;
     // 宽屏双栏（L.wide）时对话栏只有 dialogColW 宽，而折行是按整幅 L.textW 折的：
     // 800 宽的栏里塞 1224 宽的行，正文会从左边跑出屏幕（900×600 实测 x=-126，
-    // 整句看不见，只剩右边那颗「继续」圆点）。这里按栏内实际宽度重折一次。
-    const padX = vis.panel.padX;
+    // 整句看不见，只剩右边那颗「继续」圆点）。这里按栏内实际宽度重折一次；P499 作者没写 pad_x 时 padX 是 0，宽屏分支下正文贴左缘压圆角，补 0.9 字高下限（作者写更大值以作者为准）。
+    const padX = Math.max(vis.panel.padX, Math.round(L.fs * 0.9));
     const innerW = Math.max(L.fs * 6, rect.w - padX * 2);
     let lines = state.lines;
     const narrowed = innerW < L.textW - 1;

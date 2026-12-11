@@ -137,7 +137,8 @@ html.kb-open .m-sheet-body { bottom: var(--kb-h, 0px) !important; }
   .statusbar > .sb-item#sbSave { display: inline-flex !important; }
   #sbSave { cursor: pointer; }
   #sbSave.dirty { color: var(--blue-ink) !important; font-weight: 600; }
-  #status.sb-tap { cursor: pointer; text-decoration: underline dotted; }
+  /* P499：虚线下缘压住 11.5px 中文（「✓ 49 指令」看着像被划掉），offset 推 3px、厚度收 1px */
+  #status.sb-tap { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; text-decoration-thickness: 1px; }
   /* 状态栏三段挤在 390 宽里会互相压住（"检查无误 · 共 1 行"直接叠在"共 1 行"上）：
      #sbLine 有 margin-right:auto 会把右边的 #status 挤出容器，两个都不收缩 → 文字重叠。
      让行号固定宽、检查结果可收缩省略，宁可 § 也不叠字。 */

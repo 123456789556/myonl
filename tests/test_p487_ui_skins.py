@@ -111,6 +111,8 @@ def test_editor_routes_exist():
 
 
 def test_webpack_expands_skin_before_pack():
+    """展开要带 project_root：不带的话 <项目>/ui_skins/*.json 这套自定义模板在导出包里查不到，
+    名字撞上内置模板就静默退回内置那份（P499 白底面板实测踩到）。"""
     from engine import webpack as webpack_mod
     src = open(webpack_mod.__file__, encoding="utf-8").read()
-    assert "cfg = uiskins.expand(_load_config(root))" in src
+    assert "cfg = uiskins.expand(_load_config(root), root)" in src

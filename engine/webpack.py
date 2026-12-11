@@ -441,7 +441,9 @@ def build_web(project_root: str, out_dir: str, *, title: str = "",
     _strip_local_paths(ins)
     nova_hits = _nova_leftovers(ins)
     # P487：皮肤在 Python 侧展开成具体配置段再进包，网页播放器不用认得 ui_skin
-    cfg = uiskins.expand(_load_config(root))
+    # P499：expand 少了 project_root，<项目>/ui_skins/*.json 这套自定义模板在导出包里查不到，
+    # 名字撞上内置模板（如 qingci）时静默回退成内置那份 —— 桌面端是 242 的面板、网页包里是 219。
+    cfg = uiskins.expand(_load_config(root), root)
 
     out = os.path.abspath(out_dir)
     assets_dir = os.path.join(out, "assets")
