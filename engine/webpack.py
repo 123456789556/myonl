@@ -28,6 +28,7 @@ from . import parser as parser_mod
 from . import pwa
 from . import minigame_inline
 from . import size_policy
+from . import uiskins
 from .data import resolve_audio
 from .data import resolve_image
 from .webpack_inputs import (
@@ -437,7 +438,8 @@ def build_web(project_root: str, out_dir: str, *, title: str = "",
     ins = parser_mod.parse_file(script_path)
     _strip_local_paths(ins)
     nova_hits = _nova_leftovers(ins)
-    cfg = _load_config(root)
+    # P487：皮肤在 Python 侧展开成具体配置段再进包，网页播放器不用认得 ui_skin
+    cfg = uiskins.expand(_load_config(root))
 
     out = os.path.abspath(out_dir)
     assets_dir = os.path.join(out, "assets")
@@ -960,6 +962,7 @@ def _render_single_html(title: str, pack_json: str, player_scripts: str,
 {_boot_html(title)}
 {_ORIENT_JS}
 <div id="stage"><canvas id="game"></canvas></div>
+<script>window.MYONL_SHARE = 1;</script>
 <script>window.__MYONL_PACK__={pack_json};</script>
 {player_scripts}
 </body>
@@ -1008,6 +1011,7 @@ def _render_html(title: str, orientation: str = "any") -> str:
 {_boot_html(title)}
 {_ORIENT_JS}
 <div id="stage"><canvas id="game"></canvas></div>
+<script>window.MYONL_SHARE = 1;</script>
 <script src="myonl-expr.js"></script><script src="myonl-core.js"></script>
 <script src="myonl-layout.js"></script>
 <script src="myonl-player.js"></script>

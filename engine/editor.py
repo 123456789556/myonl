@@ -1,7 +1,6 @@
 """MYONL 本地 Web 编辑器。
 
-完全离线、只绑 127.0.0.1 的 HTTP 服务：左写 .gal 剧本，右实时预览，
-语法错误行内高亮、自动补全、一键弹窗口跑 demo。
+完全离线、只绑 127.0.0.1 的 HTTP 服务：左写 .gal 剧本，右实时预览，语法错误行内高亮、自动补全、一键弹窗口跑 demo。
 
 只用 Python 标准库（http.server / threading / subprocess / os / json / tempfile）。
 只 import 调用引擎核心（parser / runtime / renderer / data / demo / cli），绝不修改。
@@ -27,6 +26,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 import urllib.error
 import urllib.request
 from .editor_asset_api import AssetApiMixin
+from .editor_skin_api import SkinApiMixin
 from .editor_preview_api import PreviewApiMixin
 from .editor_release_api import ReleaseApiMixin
 from .asset_share import AssetShareMixin
@@ -512,7 +512,7 @@ class _BadJsonBody(Exception):
     """POST 请求体解码失败（截断 / 非 JSON / 非 UTF-8）。由 do_POST 统一回 400。"""
 
 
-class _EditorHandler(AssetApiMixin, ReleaseApiMixin, PreviewApiMixin, AssetShareMixin, ProjectApiMixin, WebExportMixin, BaseHTTPRequestHandler):
+class _EditorHandler(AssetApiMixin, ReleaseApiMixin, PreviewApiMixin, AssetShareMixin, ProjectApiMixin, WebExportMixin, SkinApiMixin, BaseHTTPRequestHandler):
     """编辑器请求处理器：路由集中在 _ROUTES 注册表，每路由一个方法。
 
     app（EditorApp 实例）由 make_handler 绑定到子类；全部写操作走
@@ -563,7 +563,7 @@ class _EditorHandler(AssetApiMixin, ReleaseApiMixin, PreviewApiMixin, AssetShare
         # E9：编辑器三档模式 Level 1–3（前端档位开关，状态存 localStorage）
         ("GET", "/editor_level.js"): "_serve_level_js",
         # T16 域拆分：游戏内 UI 设计区 / 壳层（菜单 + 命令面板 + 教程）
-        ("GET", "/editor_uidesign.js"): "_serve_uidesign_js",
+        ("GET", "/editor_uidesign.js"): "_serve_uidesign_js", ("GET", "/editor_uidesign_skins.js"): "_serve_js",
         ("GET", "/editor_shell.js"): "_serve_shell_js",
         # P65：手机端工作台（P203 起卡片带「⋯」更多菜单，回收站与素材库同住）
         ("GET", "/editor_home.js"): "_serve_home_js", ("GET", "/editor_trash.js"): "_serve_js", ("GET", "/editor_export.js"): "_serve_js", ("GET", "/editor_dialog.js"): "_serve_js", ("GET", "/editor_switch.js"): "_serve_js",

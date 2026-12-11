@@ -320,7 +320,9 @@ class Config:
     """只读配置视图：默认值 + config.json 覆盖。"""
 
     def __init__(self, overrides: dict | None = None):
-        self.data = _deep_merge(DEFAULTS, overrides or {})
+        # P487：config.json 写了 "ui_skin" 就先展开成具体配置段（皮肤是兜底，显式键优先）
+        from . import uiskins as _uiskins
+        self.data = _deep_merge(DEFAULTS, _uiskins.expand(overrides or {}))
         self.warnings: list[str] = []
 
     # ---- 常用取值 ----
