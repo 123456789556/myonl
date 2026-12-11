@@ -15,6 +15,7 @@ from pathlib import Path
 from . import expr
 from .errors import error_dict, suggest_hint
 from . import dump_fx
+from .parse_audio import audio_ext
 from .parse_tint import parse_blur, parse_box, parse_glow, parse_paint, parse_tint
 from .parse_ui import parse_ui
 from .parse_vfx import parse_vfx
@@ -287,34 +288,24 @@ class _Parser:
                     "kind": kind, "line": n}
 
         if head in ("bg", "music", "sfx"):
-            usage = {"bg": "图片名", "music": "音乐名", "sfx": "音效名"}[head]
             key = {"bg": "image", "music": "track", "sfx": "sound"}[head]
-            if head == "sfx":  # @sfx 严格 1 个参数
-                (value,) = self._args(n, head, argstr, 1, usage)
-                return {"op": head, key: value, "line": n}
-            # @bg / @music 允许扩展参数（P26 T3 音乐淡入淡出；P33 @bg fadein）
+            if head == "sfx":  # @sfx 音效名，可追加 vol=0~1
+                parts = argstr.split()
+                if not parts:
+                    raise self.error(n, "@sfx 需要 1 个参数（音效名），可追加 vol=0~1")
+                ins = {"op": "sfx", key: parts[0], "line": n}
+                self._audio_ext(n, head, parts[1:], ins, ("vol",))
+                return ins
+            # @bg / @music 允许扩展参数（P26 T3 音乐淡入淡出；P33 @bg fadein；P496 音量为原作用）
             parts = argstr.split()
             if not parts:
                 if head == "music":
-                    raise self.error(n, "@music 需要 1 个参数（音乐名），可追加 fadein=秒 / fadeout=秒")
+                    raise self.error(n, "@music 需要 1 个参数（音乐名；「~」= 沿用当前曲），"
+                                     "可追加 fadein=秒 / fadeout=秒 / vol=0~1 / dur=秒")
                 raise self.error(n, "@bg 需要 1 个参数（图片名），可追加 fadein=秒")
             ins = {"op": head, key: parts[0], "line": n}
-            allowed = ("fadein", "fadeout") if head == "music" else ("fadein",)
-            tip = " / ".join(p + "=秒" for p in allowed)
-            for part in parts[1:]:
-                if "=" not in part:
-                    raise self.error(n, f'@{head} 的扩展参数应为 {tip}，实际为 "{part}"')
-                name, value = part.split("=", 1)
-                if name not in allowed:
-                    raise self.error(n, f'@{head} 不支持参数 "{name}="：可用 {tip}')
-                try:
-                    sec = float(value)
-                except ValueError:
-                    raise self.error(n, f"{name} 应为数字（秒），实际为 \"{value}\"")
-                if sec < 0:
-                    raise self.error(n, f"{name} 不能为负数，实际为 {value}")
-                if sec > 0:  # fade=0 等同不写（无淡入淡出）
-                    ins[name] = _num(value)
+            self._audio_ext(n, head, parts[1:], ins,
+                            ("fadein", "fadeout", "vol", "dur") if head == "music" else ("fadein",))
             return ins
 
         if head == "voice":
@@ -972,6 +963,10 @@ class _Parser:
         if len(args) != count:
             raise self.error(line, f"@{cmd} 需要 {count} 个参数（{usage}），实际给了 {len(args)} 个")
         return args
+
+    def _audio_ext(self, line: int, cmd: str, parts: list[str], ins: dict, allowed: tuple) -> None:
+        """@music / @sfx 的 vol/fade/dur 校验在 engine/parse_audio.py（P496 拆出，parser 行数只许降）。"""
+        audio_ext(line, cmd, parts, ins, allowed, self.error)
 
     def _anim_value(self, line: int, param: str, text: str):
         """@anim 的数值校验：x/y 不限、alpha 0~1、scale 0.5~2.0、rotate -180~180、bright 0~2。"""

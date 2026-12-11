@@ -19,6 +19,16 @@ from .render_utils import (
 from typing import TYPE_CHECKING, Any
 
 
+def _rel(vol) -> float:
+    """相对音量（倍率）归一化：None/非法 → 1.0，越界夹到 0~1。"""
+    if vol is None:
+        return 1.0
+    try:
+        return max(0.0, min(1.0, float(vol)))
+    except (TypeError, ValueError):
+        return 1.0
+
+
 class MediaMixin:
     """音视频与素材加载方法集（经多继承组合进 Renderer，见 engine/renderer.py）。"""
 
@@ -115,8 +125,12 @@ class MediaMixin:
     def _voice_volume(self) -> float:
         return self._volume_of("voice_volume", 0.9)
 
-    def play_sfx(self, sound: str | None) -> None:
-        """播一次音效。由 demo 层收到 sfx 事件后调用。缺失 → 静音不崩。"""
+    def play_sfx(self, sound: str | None, vol=None) -> None:
+        """播一次音效。由 demo 层收到 sfx 事件后调用。缺失 → 静音不崩。
+
+        P496：原作 sound('拍肩膀', 0.3) 的第二个参数是「本条音效的相对音量」，
+        乘在玩家设置的总音量上（静音档照样全哑）。
+        """
         if not sound or not self._audio_ok:
             return
         try:
@@ -127,19 +141,30 @@ class MediaMixin:
         try:
             snd = self._load_sound(path)
             if hasattr(snd, "set_volume"):
-                snd.set_volume(self._sfx_volume())
+                snd.set_volume(self._sfx_volume() * _rel(vol))
             snd.play()
         except pygame.error as e:
             print(f"[音频警告] 音效 “{sound}” 播放失败：{e}", file=sys.stderr)
 
     # ---- 演出系统：CG / 镜头 / 转场（由 demo 收到对应事件后调用）----
 
-    def play_music(self, track, fadein=None, fadeout=None) -> None:
-        """切曲。fadeout>0 时先让旧曲淡出，到点再加载新曲淡入（缺省=立即切换，旧行为）。"""
-        track = str(track) if track else None
+    def play_music(self, track, fadein=None, fadeout=None, vol=None, dur=None) -> None:
+        """切曲。fadeout>0 时先让旧曲淡出，到点再加载新曲淡入（缺省=立即切换，旧行为）。
+
+        P496 的两种新写法：
+          @music 曲名 vol=0.5 fadein=3.5   —— 起播时就带相对音量
+          @music ~ vol=0.3 dur=2           —— 不换曲，音量在该秒数内滑到目标
+        """
+        keep = track in (None, "", "~")  # 「~」= 沿用当前曲，只动音量
+        track = None if keep else str(track)
+        if keep and self._music and vol is not None:
+            self._tween_vol(vol, dur)
+            return
         old = self._music
         self._music = track          # 与 _update_music 缓存对齐，避免每帧重复切歌
         self._pending_music = None   # 新指令取消上一段未完成的待切
+        self._vol_tween = None
+        self._music_vol = _rel(vol)
         if not self._audio_ok:
             if track is not None:
                 print(f"[音频警告] 无音频设备，音乐 “{track}” 静音", file=sys.stderr)
@@ -156,6 +181,31 @@ class MediaMixin:
                 return
         self._start_music(track, fadein)
 
+    def _tween_vol(self, to, dur=None) -> None:
+        """把当前曲的相对音量滑到 to。dur 缺省/0 → 立即生效（仍走同一套 tick，别分两条路）。"""
+        now = self._now_ms()
+        self._vol_tween = {"from": float(self._music_vol), "to": _rel(to),
+                           "t0": now, "due": now + max(0.0, float(dur or 0)) * 1000}
+        self._tick_vol()
+
+    def _tick_vol(self) -> None:
+        tw = self._vol_tween
+        if not tw:
+            return
+        total = tw["due"] - tw.get("t0", tw["due"])
+        if total <= 0:
+            k = 1.0
+        else:
+            k = min(1.0, max(0.0, (self._now_ms() - tw["t0"]) / total))
+        self._music_vol = tw["from"] + (tw["to"] - tw["from"]) * k
+        if self._audio_ok:
+            try:
+                pygame.mixer.music.set_volume(self._bgm_volume() * self._music_vol)
+            except pygame.error:
+                pass
+        if k >= 1.0:
+            self._vol_tween = None
+
     def _start_music(self, track, fadein=None) -> None:
         """加载并播放（循环）。fadein>0 走 pygame 的 fade_ms 淡入。缺失 → 静音不崩。"""
         if not self._audio_ok:
@@ -166,7 +216,7 @@ class MediaMixin:
                 return
             path = data.resolve_audio(self.assets_root, track)
             pygame.mixer.music.load(path)
-            pygame.mixer.music.set_volume(self._bgm_volume())
+            pygame.mixer.music.set_volume(self._bgm_volume() * self._music_vol)
             if fadein:
                 pygame.mixer.music.play(-1, fade_ms=int(float(fadein) * 1000))
             else:
@@ -175,7 +225,8 @@ class MediaMixin:
             print(f"[音频警告] 音乐 “{track}” 无法播放：{e}", file=sys.stderr)
 
     def _update_pending_music(self) -> None:
-        """淡出到点后执行待切音乐（每帧调用，无待切时是空操作）。"""
+        """淡出到点后执行待切音乐（每帧调用，无待切时是空操作）。P496：顺带推进音量补间。"""
+        self._tick_vol()
         p = self._pending_music
         if p is None or self._now_ms() < p["due"]:
             return
@@ -221,7 +272,7 @@ class MediaMixin:
                 print(f"[设置警告] 字号重建失败：{e}", file=sys.stderr)
         if self._audio_ok:
             try:
-                pygame.mixer.music.set_volume(self._bgm_volume())
+                pygame.mixer.music.set_volume(self._bgm_volume() * self._music_vol)
             except pygame.error:
                 pass
 
@@ -242,7 +293,7 @@ class MediaMixin:
                 return
             path = data.resolve_audio(self.assets_root, music)
             pygame.mixer.music.load(path)
-            pygame.mixer.music.set_volume(self._bgm_volume())
+            pygame.mixer.music.set_volume(self._bgm_volume() * self._music_vol)
             pygame.mixer.music.play(-1)  # 循环播放
         except (data.DataError, pygame.error) as e:
             print(f"[音频警告] 音乐 “{music}” 无法播放：{e}", file=sys.stderr)

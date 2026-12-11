@@ -374,6 +374,7 @@
   let bgm = null;          // 当前背景音乐（单例，切曲即停旧的）
   let audioOn = true;      // 右上角小喇叭
   let bgmVolume = 1;
+  let bgmVol = 1;          // P496：@music vol= 的相对倍率，乘在 bgmVolume 上（静音档照样全哑）
 
   // ---------- 真视频背景（P131）----------
   // 和帧序列是两条通路：@video 带 file= 才走这里，纯名字仍走上面的帧池。
@@ -407,7 +408,18 @@
     requestAnimationFrame(tick);
   }
 
-  function playMusic(track, fadein, fadeout) {
+  // P496：曲内音量补间（原作的 anim:volume(bgm, v, 秒)）。只改音量，不动曲目。
+  function tweenBgm(to, dur) {
+    const v = Math.max(0, Math.min(1, Number(to) || 0));
+    bgmVol = v;
+    if (!bgm) return;
+    if (dur) fadeTo(bgm, bgmVolume * bgmVol, dur);
+    else bgm.volume = Math.max(0, Math.min(1, bgmVolume * bgmVol));
+  }
+
+  function playMusic(track, fadein, fadeout, vol) {
+    if (vol !== undefined && vol !== null) bgmVol = Math.max(0, Math.min(1, Number(vol) || 0));
+    const base = Math.max(0, Math.min(1, bgmVolume * bgmVol));
     const src = audioSrc(track);
     if (!src) { console.warn("[MYONL] 找不到音乐：" + track); return; }
     const old = bgm;
@@ -420,19 +432,20 @@
     }
     const a = new Audio(src);
     a.loop = true;
-    a.volume = fadein ? 0 : bgmVolume;
+    a.volume = fadein ? 0 : base;
     if (!audioOn) a.muted = true;
     const p = a.play();
     if (p && p.catch) p.catch(() => { /* 被自动播放拦了就静默，别打断游戏 */ });
-    if (fadein) fadeTo(a, bgmVolume, fadein);
+    if (fadein) fadeTo(a, base, fadein);
     bgm = a;
   }
 
-  function playSfx(name) {
+  function playSfx(name, vol) {
     const src = audioSrc(name);
     if (!src) { console.warn("[MYONL] 找不到音效：" + name); return; }
     const a = new Audio(src);
-    a.volume = bgmVolume;
+    const rel = vol === undefined || vol === null ? 1 : Math.max(0, Math.min(1, Number(vol) || 0));
+    a.volume = Math.max(0, Math.min(1, bgmVolume * rel));
     if (!audioOn) a.muted = true;
     const p = a.play();
     if (p && p.catch) p.catch(() => {});
@@ -850,10 +863,12 @@
         autoSave();
         break;
       case "music":
-        playMusic(ev.track, ev.fadein, ev.fadeout);
+        // P496：track「~」或只给了 dur = 不换曲、只把音量滑到 vol（原作 anim:volume）
+        if (ev.track === "~" || ((!ev.track || ev.track === "") && ev.dur)) tweenBgm(ev.vol, ev.dur);
+        else playMusic(ev.track, ev.fadein, ev.fadeout, ev.vol);
         break;
       case "sfx":
-        playSfx(ev.sound);
+        playSfx(ev.sound, ev.vol);
         break;
       case "plug":
         // P325：@plug 走 JS 注册表。注册过就调用；没注册只提示一次并继续往下演，
@@ -5243,7 +5258,7 @@
       PREF.vol = [0, 0.4, 0.7, 1][i];
       bgmVolume = PREF.vol;
       audioOn = PREF.vol > 0;          // 「静音」档等于总静音，右上角喇叭同步显示成静音
-      if (bgm) { bgm.volume = PREF.vol; bgm.muted = !audioOn; }
+      if (bgm) { bgm.volume = Math.max(0, Math.min(1, PREF.vol * bgmVol)); bgm.muted = !audioOn; }
       savePrefs();
     } else if (key === "auto") PREF.auto = [0, 3, 6][i];
     else if (key === "quality") { PREF.quality = [0.62, 0.82, 1][i]; savePrefs(); fit(); return; }

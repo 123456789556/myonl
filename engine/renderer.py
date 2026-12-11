@@ -177,6 +177,8 @@ class Renderer(TextMixin, SceneMixin, SpriteMixin, MediaMixin, DialogMixin,
         self._next_bg_fade = None       # P33：@bg fadein= 传入的下一次淡入时长（一次性）
         self._music = None              # 当前已加载的音乐名
         self._pending_music = None      # P26 T3：等淡出完成后再切的新曲 {"track","fadein","due"}
+        self._music_vol = 1.0           # P496：@music vol= 的相对音量倍率（乘在设置音量上）
+        self._vol_tween = None          # P496：@music ~ vol= dur= 的音量补间 {"from","to","t0","due"}
         self._tw_text = ""              # 打字机目标全文
         self._tw_shown = 0.0            # 打字机已显示字符数（浮点累计）
         self._history_key = None        # (history 长度, 末条 char, 末条 text)，变化则重置打字机

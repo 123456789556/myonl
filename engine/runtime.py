@@ -239,17 +239,20 @@ class Runtime:
                     ev["mute"] = True
                 return self._emit(ev)
             if op == "music":
-                st["music"] = ins["track"]
+                if ins["track"] != "~":  # P496：「~」= 沿用当前曲，别把状态写成 "~"
+                    st["music"] = ins["track"]
                 frame[1] += 1
                 event = {"type": "music", "track": ins["track"], "line": line}
-                if ins.get("fadein"):  # P26 T3：淡入秒数（缺省=立即切）
-                    event["fadein"] = ins["fadein"]
-                if ins.get("fadeout"):
-                    event["fadeout"] = ins["fadeout"]
+                for k in ("fadein", "fadeout", "vol", "dur"):  # P496：音量倍率与音量补间
+                    if k in ins:
+                        event[k] = ins[k]
                 return self._emit(event)
             if op == "sfx":  # 音效不存状态，只发事件
                 frame[1] += 1
-                return self._emit({"type": "sfx", "sound": ins["sound"], "line": line})
+                event = {"type": "sfx", "sound": ins["sound"], "line": line}
+                if "vol" in ins:  # P496：原作 sound('名称', 0.5) 的第二个参数
+                    event["vol"] = ins["vol"]
+                return self._emit(event)
             if op == "cg":  # CG 全屏展示 + 解锁记录（进存档 + P26 T4 写全局跨周目记录）
                 name = ins["name"]
                 if name not in st["gallery"]:

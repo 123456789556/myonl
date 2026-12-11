@@ -93,6 +93,28 @@
     return v === Math.floor(v) ? Math.floor(v) : v;
   }
 
+  /* P496：等价 parser.py 的 _audio_ext —— fadein/fadeout/dur 是秒（≥0），vol 是 0~1 的倍率。
+   * vol 用倍率不用绝对值：它乘在玩家设置的总音量上，静音档仍然一键全哑。 */
+  function audioExt(line, head, parts, ins, allowed) {
+    var tip = allowed.map(function (p) { return p + (p === "vol" ? "=0~1" : "=秒"); }).join(" / ");
+    for (var i = 0; i < parts.length; i++) {
+      var part = parts[i];
+      if (part.indexOf("=") < 0) throw synErr(line, "@" + head + " 的扩展参数应为 " + tip + '，实际为 "' + part + '"');
+      var pname = part.slice(0, part.indexOf("="));
+      var pvalue = part.slice(pname.length + 1);
+      if (allowed.indexOf(pname) < 0) throw synErr(line, "@" + head + ' 不支持参数 "' + pname + '="：可用 ' + tip);
+      if (!NUMBER.test(pvalue)) throw synErr(line, pname + ' 应为数字，实际为 "' + pvalue + '"');
+      var v = Number(pvalue);
+      if (pname === "vol") {
+        if (v < 0 || v > 1) throw synErr(line, "vol 范围 0~1，实际为 " + pvalue);
+        ins.vol = num(pvalue);
+        continue;
+      }
+      if (v < 0) throw synErr(line, pname + " 不能为负数，实际为 " + pvalue);
+      if (v > 0) ins[pname] = num(pvalue);
+    }
+  }
+
   // 等价 parser.py 的 _anim_value：x/y 不限、alpha 0~1、scale 0.5~2.0、rotate -180~180、bright 0~2
   function animValue(line, param, text) {
     if (!NUMBER.test(text)) throw synErr(line, '@anim 的数值应为数字，实际为 "' + text + '"');
@@ -245,29 +267,22 @@
       var key = { bg: "image", music: "track", sfx: "sound" }[head];
       var ps2 = argstr.split(/\s+/);
       if (head === "sfx") {
-        if (ps2.length !== 1 || !ps2[0]) throw synErr(n, f("@sfx 需要 1 个参数（音效名），实际给了 " + ps2.length + " 个"));
-        return { op: "sfx", sound: ps2[0], line: n };
+        if (!ps2[0]) throw synErr(n, "@sfx 需要 1 个参数（音效名），可追加 vol=0~1");
+        var sin = { op: "sfx", sound: ps2[0], line: n };
+        audioExt(n, head, ps2.slice(1), sin, ["vol"]);
+        return sin;
       }
       if (!ps2[0]) {
         throw synErr(n, head === "music"
-          ? "@music 需要 1 个参数（音乐名），可追加 fadein=秒 / fadeout=秒"
+          ? "@music 需要 1 个参数（音乐名；「~」= 沿用当前曲），可追加 fadein=秒 / fadeout=秒 / vol=0~1 / dur=秒"
           : "@bg 需要 1 个参数（图片名），可追加 fadein=秒");
       }
       var ins = { op: head, line: n };
       ins[key] = ps2[0];
-      var allowed = head === "music" ? ["fadein", "fadeout"] : ["fadein"];
-      var tip = allowed.map(function (p) { return p + "=秒"; }).join(" / ");
-      for (var k = 1; k < ps2.length; k++) {
-        var part = ps2[k];
-        if (part.indexOf("=") < 0) throw synErr(n, "@" + head + " 的扩展参数应为 " + tip + '，实际为 "' + part + '"');
-        var kv = part.split("=");
-        var pname = kv[0], pvalue = part.slice(pname.length + 1);
-        if (allowed.indexOf(pname) < 0) throw synErr(n, "@" + head + ' 不支持参数 "' + pname + '="：可用 ' + tip);
-        if (!NUMBER.test(pvalue)) throw synErr(n, pname + ' 应为数字（秒），实际为 "' + pvalue + '"');
-        var sec = Number(pvalue);
-        if (sec < 0) throw synErr(n, pname + " 不能为负数，实际为 " + pvalue);
-        if (sec > 0) ins[pname] = num(pvalue);
-      }
+      /* P496：vol = 相对音量倍率（原作 sound('名', 0.5) / anim:volume 的语义），
+       * dur = 音量补间秒数；「~」当曲名 = 不换曲只改音量。校验口径照 parser.py 的同名方法。 */
+      audioExt(n, head, ps2.slice(1), ins,
+        head === "music" ? ["fadein", "fadeout", "vol", "dur"] : ["fadein"]);
       return ins;
     }
 

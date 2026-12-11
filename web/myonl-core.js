@@ -423,12 +423,16 @@
           case "box":
             // P470：@box hide/show 对话框显隐；secs>0 到点自动放回（对应原作 box_hide_show）
             return {type: "box", hidden: !!ins.hidden, secs: Number(ins.secs) || 0};
-          case "music":
-            state.music = ins.track || "";
-            return {type: "music", track: ins.track || "",
-                    fadein: ins.fadein || 0, fadeout: ins.fadeout || 0};
+          case "music": {
+            // P496：vol = 相对音量倍率（原作 anim:volume 那种），dur = 音量补间秒数；track「~」= 不换曲
+            const track = ins.track || "";
+            if (track !== "~") state.music = track;
+            return {type: "music", track,
+                    fadein: ins.fadein || 0, fadeout: ins.fadeout || 0,
+                    vol: ins.vol, dur: ins.dur || 0};
+          }
           case "sfx":
-            return {type: "sfx", sound: ins.sound || ""};
+            return {type: "sfx", sound: ins.sound || "", vol: ins.vol};
           case "voice":
             // 语音：紧跟着的那句 @[角色] 台词开播，播放器负责接住
             return {type: "voice", sound: ins.sound || ""};

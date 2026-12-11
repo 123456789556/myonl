@@ -40,6 +40,10 @@ CASES = [
     ("hide", "@hide 林晚\n@label x\n@end\n"),
     ("music", "@music 主题曲\n@label x\n@end\n"),
     ("sfx", "@sfx 关门\n@label x\n@end\n"),
+    # P496：原作 sound('名', 0.5) / anim:fade_in / anim:volume 落到引擎的三条写法
+    ("sfx+音量", "@sfx 关门 vol=0.3\n@label x\n@end\n"),
+    ("music+音量与淡入", "@music 主题曲 vol=0.5 fadein=3\n@label x\n@end\n"),
+    ("music 只改音量", "@music ~ vol=0.3 dur=2\n@label x\n@end\n"),
     ("voice", "@ 林晚 你好。\n@voice 01\n@label x\n@end\n"),
     ("video", "@video 片头\n@label x\n@end\n"),
     ("camera", "@camera zoom 1.0 1.3\n@label x\n@end\n"),

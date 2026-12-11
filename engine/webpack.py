@@ -302,7 +302,7 @@ def _collect_audio_names(ins: list) -> list[str]:
 
     def add(n):
         n = str(n or "").strip()
-        if n and n not in names:
+        if n and n != "~" and n not in names:  # P496：「~」= 沿用当前曲，不是素材名
             names.append(n)
 
     def walk(node):

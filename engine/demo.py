@@ -496,9 +496,10 @@ def _step(rt: Runtime, ren: Renderer) -> dict:
     if kind == "scene":
         ren.play_bg(ev.get("fadein"))  # P33：@bg fadein= 一次性淡入时长
     elif kind == "sfx":
-        ren.play_sfx(ev.get("sound"))
-    elif kind == "music":  # P26 T3：带淡入淡出参数切曲（无参数=立即切，旧行为）
-        ren.play_music(ev.get("track"), ev.get("fadein"), ev.get("fadeout"))
+        ren.play_sfx(ev.get("sound"), ev.get("vol"))
+    elif kind == "music":  # P26 T3：带淡入淡出参数切曲（P496：再加音量倍率与音量补间）
+        ren.play_music(ev.get("track"), ev.get("fadein"), ev.get("fadeout"),
+                       ev.get("vol"), ev.get("dur"))
     elif kind == "cg":
         ren.play_cg(ev.get("name"))
     elif kind == "camera":
