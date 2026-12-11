@@ -30,27 +30,32 @@ class SkinApiMixin:
             table.update(SkinApiMixin.ROUTES)
 
     def _ui_skin_get(self, parsed=None) -> None:
-        """列出全部成组皮肤 + 当前作品套的是哪套（没套过返回空串）。"""
+        """列出全部成组模板 + 当前作品套的是哪套（没套过返回空串）。
+
+        P494：清单里混进该项目 ui_skins/ 下的自定义模板（custom=true）。
+        """
         from .editor import _load_project_config
-        cfg = _load_project_config(self._current_project_root())
+        root = self._current_project_root()
+        cfg = _load_project_config(root)
         current = ""
         if isinstance(cfg, dict):
             raw = cfg.get("ui_skin")
             current = raw.strip() if isinstance(raw, str) else ""
-        self._send_json(200, {"ok": True, "current": current, "skins": uiskins.catalog()})
+        self._send_json(200, {"ok": True, "current": current,
+                              "skins": uiskins.catalog(root)})
 
     def _ui_skin_apply(self, parsed=None) -> None:
-        """把一套皮肤写进作品 config.json：theme/colors/dialogue 整段换，其余键保留。"""
+        """把一套模板写进作品 config.json：theme/colors/dialogue 整段换，其余键保留。"""
         data = self._read_json()
         name = str(data.get("name") or "").strip()
         root = self._current_project_root()
-        if name not in uiskins.names():
-            self._send_json(400, {"ok": False, "message": f"没有这套皮肤：{name or '(空)'}"})
+        if not uiskins.exists(name, root):
+            self._send_json(400, {"ok": False, "message": f"没有这套模板：{name or '(空)'}"})
             return
         try:
             uiskins.apply_to_file(root, name)
         except OSError as e:
-            self._send_json(400, {"ok": False, "message": f"套用皮肤失败：{e}"})
+            self._send_json(400, {"ok": False, "message": f"套用模板失败：{e}"})
             return
-        self._send_json(200, {"ok": True, "name": name, "label": uiskins.label_of(name),
+        self._send_json(200, {"ok": True, "name": name, "label": uiskins.label_of(name, root),
                               "path": os.path.join(root, "config.json")})

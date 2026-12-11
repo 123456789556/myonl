@@ -256,6 +256,15 @@ class DialogMixin:
                     name_color = pygame.Color(raw_color)
             except (ValueError, TypeError):
                 pass
+        # P494：模板给整类对话框定一个名字色（dialogue.name_color），优先级最低，
+        # 角色自己写了 color 仍然盖它。
+        if char is not None:
+            _skin_name = str(dlg.get("name_color") or "")
+            if _skin_name and not ((characters.get(char) or {}).get("color") or ""):
+                try:
+                    name_color = pygame.Color(_skin_name)
+                except ValueError:
+                    pass
         line_h = self._font.get_linesize()
         # P44-D：旁白与角色台词共用同一套排版基线——名字行下方起排，
         # 保证两种说话栏的正文位置、字号、对齐方式完全一致。
@@ -397,6 +406,17 @@ class DialogMixin:
                     pixelated=self.config.pixelated(), pixel_scale=pixel_scale,
                 )
                 self._screen.blit(panel, rect.topleft)
+                # P494：模板可以给对话框压一条强调色描边（dialogue.border），
+                # 不写就完全不长这个边，老工程画面零变化。
+                _border = str(dlg.get("border") or "")
+                if _border:
+                    try:
+                        pygame.draw.rect(
+                            self._screen, pygame.Color(_border), rect,
+                            width=max(1, int(dlg.get("border_width", 1) or 1)),
+                            border_radius=radius)
+                    except ValueError:
+                        pass
             else:
                 # P48：无圆角——顶部一段加深区（上深下淡羽化）+ 顶边一条不明显细线
                 # P51：玩家横向/纵向偏移作用于整条贴边加深区

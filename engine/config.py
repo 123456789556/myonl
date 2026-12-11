@@ -149,6 +149,9 @@ DEFAULTS = {
             "panel": "",
             "fg": "",
             "fg_dim": "",
+            # P494：模板字段——对话框描边色（空=不画边）与名字色（空=按面板深浅自动黑白）
+            "border": "",
+            "name_color": "",
             # 字幕隐藏条（对话框顶部的悬停机关）：
             # - capture_height: 捕获区高度（鼠标悬停判定区域，默认 24px）
             # - line_height: 显现的顶边细线高度（默认 2px）
@@ -276,6 +279,8 @@ _DIALOGUE_SKIN_KEYS = frozenset({
     "panel_alpha", "pad_x", "pad_y",
     # P485：颜色也随 default 段继承（nvl 未单独配色时跟主对话框一致）
     "panel", "fg", "fg_dim",
+    # P494：模板的描边色与名字色同样随 default 段继承
+    "border", "name_color",
 })
 
 
@@ -319,10 +324,12 @@ THEME_FALLBACK = {
 class Config:
     """只读配置视图：默认值 + config.json 覆盖。"""
 
-    def __init__(self, overrides: dict | None = None):
+    def __init__(self, overrides: dict | None = None, root: str = ""):
         # P487：config.json 写了 "ui_skin" 就先展开成具体配置段（皮肤是兜底，显式键优先）
+        # P494：root 给了就一并查 <项目>/ui_skins 下的自定义模板
         from . import uiskins as _uiskins
-        self.data = _deep_merge(DEFAULTS, _uiskins.expand(overrides or {}))
+        self.root = str(root or "")
+        self.data = _deep_merge(DEFAULTS, _uiskins.expand(overrides or {}, self.root))
         self.warnings: list[str] = []
 
     # ---- 常用取值 ----
@@ -546,10 +553,10 @@ def load(assets_root: str = ".") -> Config:
         cfg.warnings.append(f"配置文件 {CONFIG_FILE} 读取失败（{e}），已使用默认值")
         return cfg
     if not isinstance(raw, dict):
-        cfg = Config()
+        cfg = Config(root=assets_root)
         cfg.warnings.append(f"配置文件 {CONFIG_FILE} 顶层不是对象，已使用默认值")
         return cfg
-    return Config(raw)
+    return Config(raw, root=assets_root)
 
 
 def keymap(cfg: Config, settings=None) -> dict:

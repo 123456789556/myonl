@@ -118,33 +118,122 @@ SKINS: dict[str, dict] = {
                "choices": {"bg": "#16202e", "fg": "#dbe6f5", "radius": 10},
                "menu": {"radius": 12}, "quickbar": {"radius": 10, "alpha": 200}},
     },
+    # P494：夜场金（机械恋心那一类）——近黑底 + 暖金强调，名字条做成胶囊。
+    "yejin": {
+        "label": "夜场金",
+        "hint": "近黑底 + 暖金强调、细描边、名字条胶囊；适合都市、悬疑、酒吧夜场。",
+        "theme": {
+            "primary": "#0e639c", "primary_soft": "#2a3746", "accent": "#c9a34a",
+            "surface": "#0d1016", "surface_alt": "#161b23", "text": "#e8e2d6",
+            "text_dim": "#8d8676", "border": "#2a2f3a", "danger": "#c05a5a",
+            "success": "#5f9b78", "shadow": "#000000",
+        },
+        "colors": {
+            "dialog_fg": "#e8e2d6", "dialog_fg_dim": "#8d8676", "text": "#e8e2d6",
+            "disabled": "#5a5b5e", "highlight": "#d8b56a",
+            "selected_bg": "#1c222b", "selected_fg": "#f2ecdf",
+            "selected_border": "#0e639c", "idle_bg": "#070a0e", "missing": "#1a1f27",
+        },
+        "dialogue": {"default": {
+            "height": 196, "offset_y": -20, "panel_width": 892, "bg_alpha": 242,
+            "radius": 10, "border_width": 1, "panel": "#0d1016", "fg": "#e8e2d6",
+            "name_y": 12, "name_gap": 16, "name_chip": True,
+            "name_color": "#c9a34a", "border": "#3a3325",
+        }},
+        "ui": {"pixelated": False, "corner_radius": 10,
+               "choices": {"bg": "#161b23", "fg": "#e8e2d6", "radius": 8},
+               "menu": {"radius": 10}, "quickbar": {"radius": 8, "alpha": 190}},
+    },
 }
 
 DEFAULT_SKIN = ""
 
+# P494 自定义模板：<项目>/ui_skins/<名字>.json 一个文件就是一套，和内置模板同样用法。
+# 内置那几套是给「开箱即用」的，自定义这套是给「你自己攒模板」的——复制一份改色就行。
+CUSTOM_DIR = "ui_skins"
 
-def names() -> list[str]:
-    return list(SKINS)
+
+def custom_dir(project_root) -> str:
+    if not project_root:
+        return ""
+    return os.path.join(str(project_root), CUSTOM_DIR)
 
 
-def get(name: str) -> dict:
+def load_custom(project_root) -> dict[str, dict]:
+    """读 <项目>/ui_skins/*.json。文件名即模板名；坏文件跳过，不抛。"""
+    out: dict[str, dict] = {}
+    folder = custom_dir(project_root)
+    if not folder or not os.path.isdir(folder):
+        return out
+    for fn in sorted(os.listdir(folder)):
+        if not fn.lower().endswith(".json"):
+            continue
+        try:
+            with open(os.path.join(folder, fn), "r", encoding="utf-8-sig") as f:
+                patch = json.load(f)
+        except (OSError, ValueError):
+            continue
+        if not isinstance(patch, dict):
+            continue
+        if not any(isinstance(patch.get(s), dict)
+                   for s in ("theme", "colors", "dialogue", "ui")):
+            continue
+        patch = copy.deepcopy(patch)
+        name = os.path.splitext(fn)[0]
+        patch.setdefault("label", name)
+        patch["custom"] = True
+        out[name] = patch
+    return out
+
+
+def all_skins(project_root=None) -> dict[str, dict]:
+    """内置 + 自定义，同名时自定义覆盖内置。"""
+    merged = copy.deepcopy(SKINS)
+    merged.update(load_custom(project_root))
+    return merged
+
+
+def exists(name: str, project_root=None) -> bool:
+    return str(name or "").strip() in all_skins(project_root)
+
+
+def names(project_root=None) -> list[str]:
+    return list(all_skins(project_root))
+
+
+def get(name: str, project_root=None) -> dict:
     """取一套皮肤的补丁（深拷贝，调用方随便改）。未知名字返回空补丁，不抛。"""
-    patch = SKINS.get(str(name or "").strip())
+    patch = all_skins(project_root).get(str(name or "").strip())
     return copy.deepcopy(patch) if patch else {}
 
 
-def label_of(name: str) -> str:
-    patch = SKINS.get(str(name or "").strip()) or {}
+def label_of(name: str, project_root=None) -> str:
+    patch = all_skins(project_root).get(str(name or "").strip()) or {}
     return str(patch.get("label") or "")
 
 
-def catalog() -> list[dict]:
-    """给编辑器用的清单：名字 / 中文名 / 一句说明 / 这套会改哪几段。"""
+def _bare(patch: dict) -> str:
+    """补丁本体（去掉 label/hint/custom）的规范化字符串，用来判断两份模板是否真的不一样。"""
+    p = {k: v for k, v in (patch or {}).items() if k not in ("label", "hint", "custom")}
+    try:
+        return json.dumps(p, sort_keys=True, ensure_ascii=False)
+    except (TypeError, ValueError):
+        return str(p)
+
+
+def catalog(project_root=None) -> list[dict]:
+    """给编辑器用的清单：名字 / 中文名 / 一句说明 / 这套会改哪几段 / 是不是自定义。
+
+    项目里导出一份内置模板当底子（内容没改）时仍显示「内置」，只有真改过才算自定义。
+    """
     out = []
-    for key, patch in SKINS.items():
+    for key, patch in all_skins(project_root).items():
         sections = [s for s in ("theme", "colors", "dialogue", "ui") if patch.get(s)]
+        builtin = SKINS.get(key)
+        custom = bool(patch.get("custom")) and _bare(patch) != _bare(builtin or {})
         out.append({"name": key, "label": patch.get("label", key),
-                    "hint": patch.get("hint", ""), "sections": sections})
+                    "hint": patch.get("hint", ""), "sections": sections,
+                    "custom": custom})
     return out
 
 
@@ -182,21 +271,45 @@ def _normalize(cfg: dict) -> dict:
     return cfg
 
 
-def expand(raw: dict) -> dict:
+def expand(raw: dict, project_root=None) -> dict:
     """把 config.json 里的 ui_skin 展开成具体配置段；没写 ui_skin 就原样返回。
 
     皮肤是兜底，config.json 里显式写过的键仍然优先——这样玩家选完皮肤还能手改单点。
+    project_root 给了就一并查 <项目>/ui_skins 下的自定义模板。
     """
     cfg = dict(raw or {})
     name = cfg.get("ui_skin")
     if not isinstance(name, str) or not name.strip():
         return cfg
-    patch = get(name)
+    patch = get(name, project_root)
     if not patch:
         return cfg
-    patch.pop("label", None)
-    patch.pop("hint", None)
+    for meta in ("label", "hint", "custom"):
+        patch.pop(meta, None)
     return _normalize(_merge(patch, cfg))
+
+
+def export_template(project_root: str, name: str, out_path: str = "") -> str:
+    """把一套模板（内置或自定义）导出成可分享的 json 文件，返回落盘路径。
+
+    导出的是补丁原文（theme / colors / dialogue / ui 四段），放进别的作品
+    ui_skins/ 里就能直接用。
+    """
+    patch = get(name, project_root)
+    if not patch:
+        raise ValueError(f"没有这套模板：{name}")
+    for meta in ("label", "hint", "custom"):
+        patch.pop(meta, None)
+    patch.setdefault("label", label_of(name, project_root) or name)
+    patch.setdefault("hint", "自定义模板")
+    out = out_path or os.path.join(str(project_root), CUSTOM_DIR, f"{name}.json")
+    folder = os.path.dirname(os.path.abspath(out))
+    if folder:
+        os.makedirs(folder, exist_ok=True)
+    with open(out, "w", encoding="utf-8") as f:
+        json.dump(patch, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    return out
 
 
 def apply_to_file(project_root: str, name: str) -> dict:
@@ -233,28 +346,40 @@ def _main(argv=None) -> int:
     import argparse
     import sys
 
-    ap = argparse.ArgumentParser(prog="engine.uiskins", description="成组 UI 皮肤：列出 / 套用")
+    ap = argparse.ArgumentParser(prog="engine.uiskins",
+                                 description="成组 UI 模板：列出 / 套用 / 导出")
     ap.add_argument("--project", help="作品目录（含 config.json）")
-    ap.add_argument("--apply", help="套用哪套皮肤（先 --list 看名字）")
-    ap.add_argument("--list", action="store_true", help="列出全部皮肤")
+    ap.add_argument("--apply", help="套用哪套模板（先 --list 看名字）")
+    ap.add_argument("--export", help="把哪套模板导出成 json（配合 --project 决定落盘位置）")
+    ap.add_argument("--out", help="导出的文件路径（默认 <项目>/ui_skins/<名字>.json）")
+    ap.add_argument("--list", action="store_true", help="列出全部模板（含项目内的自定义）")
     args = ap.parse_args(argv)
     for stream in (sys.stdout, sys.stderr):
         try:
             stream.reconfigure(encoding="utf-8")
         except Exception:
             pass
-    if args.list or not args.apply:
-        for item in catalog():
-            print(f"{item['name']:<10} {item['label']:<8} {item['hint']}")
+    if args.list or not (args.apply or args.export):
+        for item in catalog(args.project):
+            tag = "自定义" if item["custom"] else "内置"
+            print(f"{item['name']:<10} {item['label']:<8} [{tag}] {item['hint']}")
+        return 0
+    if args.export:
+        if not args.project:
+            print("错误：导出模板要同时给 --project（决定默认落盘目录）", file=sys.stderr)
+            return 2
+        path = export_template(args.project, args.export, args.out or "")
+        print(f"已导出：{path}")
         return 0
     if not args.project:
-        print("错误：套用皮肤要同时给 --project", file=sys.stderr)
+        print("错误：套用模板要同时给 --project", file=sys.stderr)
         return 2
-    if args.apply not in SKINS:
-        print(f"错误：没有这套皮肤 {args.apply}（可选项：{', '.join(names())}）", file=sys.stderr)
+    if not exists(args.apply, args.project):
+        print(f"错误：没有这套模板 {args.apply}（可选项：{', '.join(names(args.project))}）",
+              file=sys.stderr)
         return 2
     apply_to_file(args.project, args.apply)
-    print(f"已套用：{label_of(args.apply)}（{args.apply}）→ {args.project}\\config.json")
+    print(f"已套用：{label_of(args.apply, args.project)}（{args.apply}）→ {args.project}\\config.json")
     return 0
 
 

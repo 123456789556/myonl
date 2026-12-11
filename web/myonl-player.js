@@ -309,6 +309,9 @@
         : (light ? "#211d17" : rgb(cfg("colors.dialog_fg", null), "#f4f6ff"))),
       panelPale: !!pale,
       panelTint: paint,
+      // P494：模板字段——描边色（空=不画）与名字色（空=按面板深浅）
+      border: /^#[0-9a-f]{6}$/i.test(dlg.border || "") ? dlg.border : "",
+      nameColor: /^#[0-9a-f]{6}$/i.test(dlg.name_color || "") ? dlg.name_color : "",
       accent: light ? "#2456b0" : rgb(cfg("theme.primary", null), "#0e639c"),
       bgAlpha: light ? 0.94 : Math.max(0.62, Math.min(1, (dlg.bg_alpha || 176) / 255 + 0.22)),
       radius: Math.round(Math.max(10, (dlg.radius || 8) * 1.5)),
@@ -2313,11 +2316,8 @@
     const radius = Math.max(vis.radius, 16);
     const skin = vis.panel.image && getAsset(vis.panel.image);
     const classic = rect.style === 0;
-    // P101：1 幕 / 2 字幕 —— 两档都不画矩形。
-    // 半透明矩形的问题不在透明度，在"它是一条边界"：背景亮的地方露边、暗的地方消失，
-    // 同一块面板在画面里时隐时现，那才是真的丑。全宽渐变没有边，永远不会露。
-    //   幕：画面 46% 以上一点不压，往下分三级压到 0.86 —— 白字落在白地板上也读得清
-    //   字幕：同样无框，但最底只到 0.55，更像影院字幕，画面留得多
+    // P101：1 幕 / 2 字幕 —— 两档都不画矩形（半透明矩形会随背景亮暗露边，全宽渐变不会），
+    // 幕压到 0.86 / 字幕只到 0.55，白字落在亮地板上也读得清。
     if (rect.style >= 1) {
       const top = L.viewH * (rect.style === 1 ? 0.46 : 0.52);
       const light = PREF.read === "light";
@@ -2370,8 +2370,10 @@
     } else if (!vis.panelTint) {   // P485：作品给了底色时这层不盖，否则等于把白框涂黑
       roundRect(x, y, w, h, radius, vis.surface, vis.bgAlpha);
     }
-    // P97：横屏不画上缘线。竖屏那条线只有 92% 宽，收得住；横屏面板占屏 81%，
-    // 一条横贯全屏的亮线就成了"两块板之间的缝"。横屏只留渐隐，不描边。
+    if (vis.border && ctx.roundRect) {   // P494 模板描边（老浏览器没有 roundRect 就跳过，不画成直角框）
+      ctx.save(); ctx.strokeStyle = vis.border; ctx.lineWidth = Math.max(1, Math.round(L.fs * 0.05));
+      ctx.beginPath(); ctx.roundRect(x, y, w, h, radius); ctx.stroke(); ctx.restore();
+    }
     if (!L.landscape) panelHairline(x, y, w, radius);
     return rect;
   }
@@ -2403,15 +2405,13 @@
     // 这里原来又额外缩进了一次 padX，左边留白 112、右边 0，
     // 手机 390×844 实测右缘正好压在面板边上——读者看到的是「字挤在右边没处放」。
     const tx0 = narrowed ? rect.x + padX : textLeft(rect);
-    // 名字占用的高度：和 panelTargetH() 预留的完全是同一个值，两边必须一致，
-    // 否则预留多出来的一截会变成面板里的空白（横屏面板"偏松"就是这么来的）
+    // 名字占用的高度必须与 panelTargetH() 预留的一致，否则多出的空白会把面板撑松
     const nameH = say.char ? Math.round(L.nameSize * 0.9) : 0;
 
     if (say.char) {
       const nameFs = Math.round(L.nameSize * 0.86);
       ctx.font = `600 ${nameFs}px ${FACE}`;
       const tw = ctx.measureText(say.char).width;
-      // P89：名字牌放进面板内部（原来的 nameH 就是给这一块留的位）
       const plateH = nameH;
       const padW = Math.round(plateH * 0.66);
       // 贴着正文左缘起：原来往外探出 0.28 个牌高，和正文缩进差半格，读起来是两条线
@@ -2422,8 +2422,7 @@
       // 名牌：淡底 + 角色色竖条 + 白字。原来那圈彩色描边胶囊像贴上去的标签，
       // 换一个角色形状就变一次；竖条只用一个色块交代"谁在说"，安静得多，
       // 白字在任何角色色下都读得清。
-      // P124：名牌左上角贴一条斜胶带 —— 手账里"贴"这个动作，比加边框更像人做的。
-      // 只在竖屏加：横屏面板矮，转 8 度的色块会顶到台词第一行。颜色跟角色色走，不引入橙色。
+      // P124：名牌左上角一条斜胶带（只竖屏加，横屏面板矮会顶到台词）
       if (!L.landscape) {
         const tapeW = Math.round(plateH * 1.05);
         const tapeH = Math.round(plateH * 0.30);
@@ -2442,7 +2441,7 @@
                 plateH - Math.round(plateH * 0.40),
                 2, hexA(tint, 0.92));
       ctx.save();
-      ctx.fillStyle = vis.panelPale ? "#1a1a1a" : "rgba(242,246,255,.96)";   // P485：白底上白名字等于没写
+      ctx.fillStyle = vis.nameColor || (vis.panelPale ? "#1a1a1a" : "rgba(242,246,255,.96)");   // P485/P494：模板名字色优先，白底上白名字等于没写
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
       ctx.fillText(say.char,
@@ -2634,7 +2633,7 @@
                 2, hexA(tint, 0.92));
       ctx.save();
       ctx.font = `600 ${nameFs}px ${FACE}`;
-      ctx.fillStyle = vis.textColor;
+      ctx.fillStyle = vis.nameColor || vis.textColor;
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
       ctx.fillText(say.char, plateX + Math.round(plateH * 0.62), plateY + plateH / 2 + 1);
