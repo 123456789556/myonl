@@ -2399,7 +2399,10 @@
       lines = wrap(CORE.stripRich(say.text || ""), innerW);
       state.lines = lines;      // 同一句下一帧还要用，别每帧重算
     }
-    const tx0 = narrowed ? rect.x + padX : textLeft(rect) + padX;
+    // 左缘：非双栏时直接用 textLeft(rect)，它已经把正文带在面板里居中好了。
+    // 这里原来又额外缩进了一次 padX，左边留白 112、右边 0，
+    // 手机 390×844 实测右缘正好压在面板边上——读者看到的是「字挤在右边没处放」。
+    const tx0 = narrowed ? rect.x + padX : textLeft(rect);
     // 名字占用的高度：和 panelTargetH() 预留的完全是同一个值，两边必须一致，
     // 否则预留多出来的一截会变成面板里的空白（横屏面板"偏松"就是这么来的）
     const nameH = say.char ? Math.round(L.nameSize * 0.9) : 0;
@@ -3260,6 +3263,9 @@
     if (s <= 0) return;
     if (state.reduceEffects) return;
     const kind = state.vfx && state.vfx.kind;
+    if (kind === "sparkle") return drawSparkle(s);
+    if (kind === "flare") return drawFlare(s);
+    if (kind === "barrel") return drawBarrel(s);
     if (kind === "noise") {
       if (!_noiseTiles) buildNoiseTiles();
       const tile = _noiseTiles[Math.floor(performance.now() / 70) % _noiseTiles.length];
@@ -3289,6 +3295,111 @@
       }
       ctx.restore();
     }
+  }
+
+  /* P490：星光 / 光晕 / 超空间三种（桌面端 draw_vfx.py 同一套强度语义）。
+     落点用固定种子生成，重看同一句台词星点还在原处，截图也能对照。 */
+  let _sparklePts = null;
+  let _glints = null;
+  let _flareOff = null;
+  function buildSparkles() {
+    _sparklePts = [];
+    let seed = 490;
+    const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+    const w = L.viewW, h = L.viewH;
+    for (let i = 0; i < 64; i++) {
+      _sparklePts.push([0.04 * w + rnd() * 0.92 * w, 0.04 * h + rnd() * 0.78 * h,
+        0.7 + rnd() * 1.9, rnd() * 6.2832, 0.5 + rnd() * 1.2]);
+    }
+  }
+  function buildGlints() {
+    _glints = [];
+    for (let v = 1; v <= 4; v++) {
+      const c = document.createElement("canvas");
+      c.width = 64; c.height = 64;
+      const g = c.getContext("2d");
+      const k = v / 4;
+      g.globalCompositeOperation = "lighter";
+      for (let step = 0; step < 32; step++) {
+        const a = Math.pow(1 - step / 32, 1.6) * k;
+        g.strokeStyle = `rgba(255,255,${Math.round(255 * a)},${a})`;
+        g.beginPath();
+        g.moveTo(32 - step, 32); g.lineTo(32 + step, 32);
+        g.moveTo(32, 32 - step); g.lineTo(32, 32 + step);
+        g.stroke();
+      }
+      _glints.push(c);
+    }
+  }
+  function drawSparkle(s) {
+    if (!_sparklePts) buildSparkles();
+    if (!_glints) buildGlints();
+    const t = performance.now() / 1000;
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    for (const p of _sparklePts) {
+      const tw = 0.5 + 0.5 * Math.sin(t * 2.6 * p[4] + p[3]);
+      if (tw < 0.1) continue;
+      const g = _glints[Math.min(3, Math.floor(tw * 4))];
+      const sz = Math.max(10, 22 * p[2]);
+      ctx.globalAlpha = Math.min(1, s) * tw;
+      ctx.drawImage(g, p[0] - sz / 2, p[1] - sz / 2, sz, sz);
+    }
+    ctx.restore();
+  }
+  function drawFlare(s) {
+    const w = L.viewW, h = L.viewH, k = Math.min(1, s);
+    const cx = w * 0.5, cy = h * 0.36;
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    for (let i = -12; i <= 12; i++) {
+      const d = Math.abs(i) / 12;
+      const band = Math.exp(-d * d * 7);
+      if (band < 0.02) continue;
+      const bh = Math.max(1, h * 0.012 * band);
+      const lg = ctx.createLinearGradient(cx - w * 0.46, 0, cx + w * 0.46, 0);
+      lg.addColorStop(0, "rgba(0,0,0,0)");
+      lg.addColorStop(0.5, `rgba(255,255,255,${(0.16 * band * k).toFixed(3)})`);
+      lg.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = lg;
+      ctx.fillRect(cx - w * 0.46, cy + i * h * 0.006, w * 0.92, bh);
+    }
+    const rg = ctx.createRadialGradient(cx, cy, 0, cx, cy, h * 0.26);
+    rg.addColorStop(0, `rgba(255,255,255,${(0.5 * k).toFixed(3)})`);
+    rg.addColorStop(0.35, `rgba(255,250,235,${(0.22 * k).toFixed(3)})`);
+    rg.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = rg;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+  }
+  function drawBarrel(s) {
+    const w = L.viewW, h = L.viewH, k = Math.min(1, s);
+    if (!_vfxOff) _vfxOff = document.createElement("canvas");
+    _vfxOff.width = w; _vfxOff.height = h;
+    const og = _vfxOff.getContext("2d");
+    og.clearRect(0, 0, w, h);
+    og.drawImage(ctx.canvas, 0, 0, w, h);
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    for (const f of [1.04, 1.12, 1.22]) {
+      ctx.globalAlpha = 0.24 * k;
+      ctx.save();
+      ctx.translate(w / 2, h / 2);
+      ctx.scale(f, f);
+      ctx.translate(-w / 2, -h / 2);
+      ctx.drawImage(_vfxOff, 0, 0, w, h);
+      ctx.restore();
+    }
+    ctx.restore();
+    ctx.save();
+    ctx.globalCompositeOperation = "multiply";
+    const vg = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.34,
+      w / 2, h / 2, Math.max(w, h) * 0.62);
+    vg.addColorStop(0, "rgba(255,255,255,1)");
+    vg.addColorStop(1, `rgba(${Math.round(90 + 165 * (1 - k))},${Math.round(90 + 165 * (1 - k))},${Math.round(90 + 165 * (1 - k))},1)`);
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
   }
 
   // 场景（背景 / 立绘 / CG）套一层镜头变换；对话框和选项永远不跟着镜头动
@@ -5196,3 +5307,4 @@
   }
 
 })();
+

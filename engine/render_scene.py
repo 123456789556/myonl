@@ -373,6 +373,9 @@ class SceneMixin:
             self._vfx_noise(strength, now)
         elif self._vfx_kind == "roll":
             self._vfx_roll(strength)
+        elif self._vfx_kind in draw_vfx.EXTRA_KINDS:      # P490：星光 / 光晕 / 超空间
+            self._vfx_surf = draw_vfx.draw_extra(
+                self._vfx_kind, self._scene, self._vfx_surf, strength, now)
 
     def _vfx_noise(self, strength: float, now: int) -> None:
         """亮噪点平铺（实现在 engine/draw_vfx.py）。瓦片建一次就复用。"""

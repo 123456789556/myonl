@@ -87,8 +87,9 @@ def test_body_text_stays_centered_inside_the_inset_panel():
     assert "function textLeft(" in src
     left = _fn(src, "textLeft")
     assert "L.textW" in left
-    # 常规（非双栏）仍走 textLeft 居中
-    assert "textLeft(rect) + padX" in src
+    # 常规（非双栏）走 textLeft 居中：textLeft 已经把正文带在面板里居中，不能再加 padX
+    # （P490 前这里是 textLeft(rect) + padX，手机实测左留白 112、右留白 0）
+    assert "? rect.x + padX : textLeft(rect);" in src
     # 双栏窄栏改按栏内宽度重折，并从栏内左缘起（900×600 曾经 x=-126 整句出屏）
     assert "const narrowed = innerW < L.textW - 1" in src
     assert "rect.x + padX" in src
