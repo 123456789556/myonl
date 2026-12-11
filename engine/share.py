@@ -108,15 +108,8 @@ class _QuietHandler(http.server.SimpleHTTPRequestHandler):
         super().end_headers()
 
 
-def run(project_root: str, out_dir: str, script: str = "", title: str = "",
-        profile: str = "") -> dict:
-    """按顺序走四步，返回汇总。抛 OSError/ValueError 由调用方转成退出码。
-
-    `profile` 决定出几包、按哪个设备降边（P498）：
-      ""（默认）→ 一包 `网页包`，原样拷贝素材
-      "desktop" / "mobile" → 一包 `网页包`，长边压到 2560 / 1600
-      "both" → 两包：`网页包-电脑`（2560）+ `网页包-手机`（1600）
-    """
+def run(project_root: str, out_dir: str, script: str = "", title: str = "") -> dict:
+    """按顺序走四步，返回汇总。抛 OSError/ValueError 由调用方转成退出码。"""
     root = os.path.abspath(project_root)
     if not os.path.isdir(root):
         raise ValueError(f"工程目录不存在：{root}")
@@ -129,33 +122,13 @@ def run(project_root: str, out_dir: str, script: str = "", title: str = "",
     ins = parser_mod.parse_file(os.path.join(root, entry) if not os.path.isabs(entry) else entry)
     print(f"[1/4] 剧本读过一遍：{entry}（{len(ins)} 条顶层指令）")
 
-    # 2) 网页包（电脑 / 手机两套风格各出一包时，素材按各自屏幕降边）
-    kind = str(profile or "").strip().lower()
-    if kind in ("both", "all"):
-        plans = [("desktop", "网页包-电脑"), ("mobile", "网页包-手机")]
-    elif kind:
-        plans = [(kind, "网页包")]
-    else:
-        plans = [("", "网页包")]
-    stat_web: dict = {}
-    packs: list[dict] = []
-    for prof, dirname in plans:
-        web_dir = os.path.join(out, dirname)
-        stat = webpack.build_web(root, web_dir, title=name, script=entry, profile=prof)
-        zip_path = _zip_folder(web_dir, os.path.join(out, f"{name}-{dirname}.zip"))
-        packs.append({"profile": prof, "dir": web_dir, "zip": zip_path, "stat": stat})
-        stat_web = stat_web or stat
-        edge = stat.get("max_edge") or 0
-        edge_text = f"长边压到 {edge}" if edge else "素材原样"
-        saved = int(stat.get("saved_bytes") or 0)
-        saved_text = f"，省下 {saved / MB:.1f} MB" if saved else ""
-        print(f"[2/4] {dirname} 好了：{web_dir}（{_size_text(web_dir)}，"
-              f"指令 {stat.get('instructions', '?')} 条 / 素材 {stat.get('images', '?')} 张，"
-              f"{edge_text}{saved_text}）")
-        print(f"      压缩包：{zip_path}（{_size_text(zip_path)}）")
-
-    web_dir = packs[0]["dir"]
-    zip_path = packs[0]["zip"]
+    # 2) 网页包
+    web_dir = os.path.join(out, "网页包")
+    stat_web = webpack.build_web(root, web_dir, title=name, script=entry)
+    print(f"[2/4] 网页包好了：{web_dir}（{_size_text(web_dir)}，"
+          f"指令 {stat_web.get('instructions', '?')} 条 / 素材 {stat_web.get('images', '?')} 张）")
+    zip_path = _zip_folder(web_dir, os.path.join(out, f"{name}-网页包.zip"))
+    print(f"      压缩包：{zip_path}（{_size_text(zip_path)}）")
 
     # 3) 单文件
     single = os.path.join(out, f"{name}.html")
@@ -183,11 +156,11 @@ def run(project_root: str, out_dir: str, script: str = "", title: str = "",
             print(f"      音频指令 {want_audio} 条，进包 {got_audio} 个文件。")
         else:
             print(f"      音频指令 {want_audio} 条，进包 0 个 —— 这一版是无声的。")
-            print("      原因：这个工程里找不到对应音频文件（名字对不上或缺文件），"
-                  "先跑 --probe 看缺哪条，别猜。")
+            print("      原因：原作的音频在 Unity 的 FSB5 里，Vorbis 头被剥掉，"
+                  "本机没有能解它的解码器（详见 音频链-结论.md）。")
 
     return {"out": out, "web": web_dir, "zip": zip_path, "single": single,
-            "missing": missing, "title": name, "packs": packs,
+            "missing": missing, "title": name,
             "audio_asked": want_audio, "audio_packed": got_audio}
 
 
@@ -215,14 +188,10 @@ def main(argv=None) -> int:
     ap.add_argument("--title", default="", help="作品名（默认用目录名）")
     ap.add_argument("--serve", action="store_true", help="做完起本地服务，手机同 Wi-Fi 直接开")
     ap.add_argument("--port", type=int, default=8899, help="服务端口（默认 8899）")
-    ap.add_argument("--profile", default="", choices=["", "desktop", "mobile", "both"],
-                    help="出几包、按哪个设备降边：空=素材原样；desktop=剪到 2560；"
-                         "mobile=剪到 1600；both=电脑包 + 手机包各一份")
     args = ap.parse_args(argv)
     out = args.out or os.path.join(args.project, "分享输出")
     try:
-        info = run(args.project, out, script=args.script,
-                   title=args.title, profile=args.profile)
+        info = run(args.project, out, script=args.script, title=args.title)
     except (OSError, ValueError) as e:
         print(f"分享失败：{e}", file=sys.stderr)
         return 2

@@ -27,7 +27,6 @@ import sys
 from . import parser as parser_mod
 from . import pwa
 from . import minigame_inline
-from . import pack_images
 from . import size_policy
 from . import uiskins
 from .data import resolve_audio
@@ -428,14 +427,11 @@ def _copy_video_frames(root: str, assets_dir: str, names: list[str]):
 
 
 def build_web(project_root: str, out_dir: str, *, title: str = "",
-              script: str = "", profile: str = "") -> dict:
+              script: str = "") -> dict:
     """编译一个项目成竖屏网页包；返回统计（含缺失素材清单）。
 
     `script` 可选，指定入口剧本（相对工程根）。用来单独导一段 demo：
     工程配的是五章合集时，导「三分之一 demo」不必改 config.json。
-
-    `profile` 可选，"desktop" / "mobile"：按目标设备给大图降边（2560 / 1600），
-    只动像素不动逻辑尺寸，落盘转 WebP。留空则不降边、原样拷贝。
     """
     root = os.path.abspath(project_root)
     if not os.path.isdir(root):
@@ -455,8 +451,6 @@ def build_web(project_root: str, out_dir: str, *, title: str = "",
     show_specs = _collect_show_specs(ins)
     manifest: dict[str, str] = {}
     missing: list[str] = []
-    edge = pack_images.edge_for(profile)
-    saved_bytes = 0
     # 标题页封面：拿工程里**最大的那张背景图**（按文件体积判断）。
     # 之前播放器自己按名字猜（第一个带 bg 的），猜中的常常是程序画的占位图 ——
     # 标题页是玩家看到的第一眼，不能拿一张几百字节的纯色图当封面。
@@ -475,18 +469,16 @@ def build_web(project_root: str, out_dir: str, *, title: str = "",
             manifest[name] = "assets/" + os.path.basename(made)
             continue
         ext = os.path.splitext(src)[1].lower()
-        dst_name, saved = pack_images.copy_or_shrink(src, assets_dir, name, ext, edge)
+        dst_name = name + ext
+        shutil.copyfile(src, os.path.join(assets_dir, dst_name))
         manifest[name] = "assets/" + dst_name
-        saved_bytes += saved
         # 可选竖版构图：images/{name}_p.png 一并打包成 {name}_p，
         # 播放器按当前是横是竖挑一张；没有就回退主图 + 锚点裁切。
         var = find_variant_image(root, name)
         if var:
             vext = os.path.splitext(var)[1].lower()
-            vname, vsaved = pack_images.copy_or_shrink(
-                var, assets_dir, name + "_p", vext, edge)
-            manifest[name + "_p"] = "assets/" + vname
-            saved_bytes += vsaved
+            shutil.copyfile(var, os.path.join(assets_dir, name + "_p" + vext))
+            manifest[name + "_p"] = "assets/" + name + "_p" + vext
         low = name.lower()
         if ("bg" in low or low.startswith("cg")) and "title" not in low:
             try:
@@ -595,10 +587,6 @@ def build_web(project_root: str, out_dir: str, *, title: str = "",
         "unsupported": log,
         "nova": nova_hits,
         "pwa": pwa_files,
-        # P498：按目标设备降边省下来的字节（0 表示这一包原样拷贝）
-        "profile": str(profile or ""),
-        "max_edge": edge,
-        "saved_bytes": saved_bytes,
     }
 
 
