@@ -72,19 +72,28 @@ def _tint_num(n: int, key: str, text: str, err) -> float:
 
 
 def parse_paint(n: int, argstr: str, err) -> dict:
-    """@paint 对象 #rrggbb [a=0~1] [secs=秒] ／ @paint 对象 无 [secs=秒]。
+    """@paint 对象 #rrggbb [a=0~1] [mode=add|mul] [secs=秒] ／ @paint 对象 无 [secs=秒]。
 
     P479：单对象着色（原作 tint(obj, color) 与 anim:tint(obj, color, duration)）。
-    和 @tint 的区别：@tint 是整屏调色层，@paint 只乘这一个对象
-    （角色名 / bg / fg / cg）的 RGB 与 alpha，别的元素不受影响。
+    和 @tint 的区别：@tint 是整屏调色层，@paint 只改这一个对象
+    （角色名 / bg / fg / cg / ui_img）的 RGB 与 alpha，别的元素不受影响。
+
+    P482 补 mode：原作 `vfx(角色,'color',…)` 是**两个通道一起算**的——
+      `_ColorMul = {0, 0.9}`：先把像素按通道乘一遍（红通道乘 0 = 去掉红）；
+      `_ColorAdd = {226/255*0.6, …}`：再往上加一层色（暖光）。
+    单做乘法人物发灰、单做加法人物洗白，只有两步都做才跟原片一致，
+    所以这里给 mode 三个值：
+      mul（默认）：只乘 color，老行为不变；
+      add：只加 color×a，适合「往上打一层光」这类用法；
+      mix：先乘 mul=#rrggbb 再叠 color×a，对应原作 color 着色器。
     """
     parts = argstr.split()
     if len(parts) < 2:
-        raise err(n, "@paint 需要 2 个参数（对象 #rrggbb），可追加 a=0~1 / secs=秒；清掉写 @paint 对象 无")
+        raise err(n, "@paint 需要 2 个参数（对象 #rrggbb），可追加 a=0~1 / mode=add|mul|mix / mul=#rrggbb / secs=秒；清掉写 @paint 对象 无")
     target = parts[0]
     if not re.fullmatch(r"[\w\u4e00-\u9fff]+", target):
         raise err(n, f'@paint 的对象名不合法：只能含中英文、数字和下划线，实际 "{target}"')
-    color, alpha, secs = None, 0.0, 0.0
+    color, alpha, secs, mode, mul, hold = None, 0.0, 0.0, "mul", None, 0.0
     if parts[1] == "无":
         if len(parts) > 3:
             raise err(n, "@paint 对象 无 最多再带一个 secs=秒")
@@ -113,10 +122,29 @@ def parse_paint(n: int, argstr: str, err) -> dict:
             secs = float(value)
             if secs < 0.0:
                 raise err(n, f"@paint secs 不能为负，实际为 {value}")
+        elif key == "mode":
+            if value not in ("add", "mul", "mix"):
+                raise err(n, f'@paint mode 只认 add / mul / mix，实际为 "{value}"')
+            mode = value
+        elif key == "hold":
+            if not NUMBER.fullmatch(value):
+                raise err(n, f'@paint hold 应为秒数，实际为 "{value}"')
+            hold = float(value)
+            if hold < 0.0:
+                raise err(n, f"@paint hold 不能为负，实际为 {value}")
+        elif key == "mul":
+            m2 = HEX_COLOR.fullmatch(value)
+            if not m2:
+                raise err(n, f'@paint mul 要写成 #rrggbb，实际为 "{value}"')
+            h2 = m2.group(1)
+            mul = [int(h2[0:2], 16), int(h2[2:4], 16), int(h2[4:6], 16)]
         else:
-            raise err(n, f'@paint 不认识的参数 "{key}"（只认 a / secs）')
+            raise err(n, f'@paint 不认识的参数 "{key}"（只认 a / mode / mul / secs / hold）')
+    if mode == "mix" and mul is None:
+        raise err(n, "@paint mode=mix 还要给 mul=#rrggbb（先乘的颜色）")
     return {"op": "paint", "target": target, "color": color,
-            "alpha": round(alpha, 3), "secs": secs, "line": n}
+            "alpha": round(alpha, 3), "mode": mode, "mul": mul,
+            "secs": secs, "hold": hold, "line": n}
 
 
 def parse_blur(n: int, argstr: str, err) -> dict:
@@ -136,9 +164,14 @@ def parse_blur(n: int, argstr: str, err) -> dict:
         raise err(n, f'@blur 强度应为数字，实际为 "{parts[0]}"')
     secs = 0.0
     if len(parts) == 2:
-        if not NUMBER.fullmatch(parts[1]):
+        # P482：位置秒数之外再收 secs=秒（与 @glow / @vfx / @box 一致）。
+        # 不加这条，_dump 回写出来的 `@blur 0.4 secs=0.3` 自己都读不回来。
+        tok = parts[1]
+        if tok.startswith("secs="):
+            tok = tok[5:]
+        if not NUMBER.fullmatch(tok):
             raise err(n, f'@blur 秒数应为数字，实际为 "{parts[1]}"')
-        secs = _num(parts[1])
+        secs = _num(tok)
     return {"op": "blur", "strength": strength, "secs": secs, "line": n}
 
 

@@ -87,7 +87,7 @@ FILE_BUDGET: dict[str, int] = {
     "engine/editor_preview_api.py": 237,  # P351 检查/预览/补全/卡片转文本四个路由处理体，新文件
     "engine/editor_project.py": 432,  # P351 追加工程配置读写 + 方向/画布尺寸辅助（原路径/多文件辅助仍在）
     "engine/project_api.py": 271,  # P351 扩成工程生命周期：工作台/切换/新建/方向/体积；P290 复制/改名/选目录
-    "engine/parser.py": 1200,   # P480 +9：@ui 委派 3 行 + IR 回写 6 行（校验体已拆进 engine/parse_ui.py，只留委派；再涨继续往新模块搬）。P461 +60：@tint 解析（key=值 逐个校验、颜色 #rrggbb、gray/alpha 0~1、清空分支），报错原文要与 parser.js 逐字对齐，压不进几行；下轮再涨就拆成 parse_tint 独立模块。@anim 维度扩展 +6：rotate / bright 各一条范围校验与对应的报错原文（文案必须与 parser.js 逐字一致，压不进一行）。P325 +2：@minigame 名字后可带任意参数（args 数组，原样给小游戏）。P289 @minigame 解析分支 + 还原写回 + 支持清单文案（+7，1080→1087）
+    "engine/parser.py": 1210,   # P481 +5：@vfx 委派 3 行 + 回写 2 行（校验体在 engine/parse_vfx.py，parser 只留委派）。新指令必然加行，压不进 1200；再加就继续往新模块搬。   # P480 +9：@ui 委派 3 行 + IR 回写 6 行（校验体已拆进 engine/parse_ui.py，只留委派；再涨继续往新模块搬）。P461 +60：@tint 解析（key=值 逐个校验、颜色 #rrggbb、gray/alpha 0~1、清空分支），报错原文要与 parser.js 逐字对齐，压不进几行；下轮再涨就拆成 parse_tint 独立模块。@anim 维度扩展 +6：rotate / bright 各一条范围校验与对应的报错原文（文案必须与 parser.js 逐字一致，压不进一行）。P325 +2：@minigame 名字后可带任意参数（args 数组，原样给小游戏）。P289 @minigame 解析分支 + 还原写回 + 支持清单文案（+7，1080→1087）
     "engine/minigame.py": 178,   # P298 加写入口 entry_problem/add_entry/drop_entry/entries（编辑器面板与手机端离线内核共用这一口径，+72，100→172）；P289 小游戏注册表校验纯函数（validate / validate_instructions），新文件
     "engine/naming.py": 54,     # P287 跨端同名后缀纯规则（safe_name / unique_name），新文件
 }

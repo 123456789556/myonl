@@ -384,8 +384,10 @@
       }
       var bSecs = 0;
       if (bParts.length === 2) {
-        if (!NUMBER.test(bParts[1])) throw synErr(n, '@blur 秒数应为数字，实际为 "' + bParts[1] + '"');
-        bSecs = num(bParts[1]);
+        // P482：位置秒数之外再收 secs=秒（与 @glow / @vfx / @box 一致）
+        var bTok = bParts[1].indexOf("secs=") === 0 ? bParts[1].slice(5) : bParts[1];
+        if (!NUMBER.test(bTok)) throw synErr(n, '@blur 秒数应为数字，实际为 "' + bParts[1] + '"');
+        bSecs = num(bTok);
       }
       return { op: "blur", strength: bStrength, secs: bSecs, line: n };
     }
@@ -433,13 +435,13 @@
       // P479：与 parser.py 的 parse_paint 逐条对齐（对象 #rrggbb|无 [a=] [secs=]）
       var pParts = argstr.split(/\s+/).filter(Boolean);
       if (pParts.length < 2) {
-        throw synErr(n, "@paint 需要 2 个参数（对象 #rrggbb），可追加 a=0~1 / secs=秒；清掉写 @paint 对象 无");
+        throw synErr(n, "@paint 需要 2 个参数（对象 #rrggbb），可追加 a=0~1 / mode=add|mul|mix / mul=#rrggbb / secs=秒；清掉写 @paint 对象 无");
       }
       var pTarget = pParts[0];
       if (!/^[\w\u4e00-\u9fff]+$/.test(pTarget)) {
         throw synErr(n, '@paint 的对象名不合法：只能含中英文、数字和下划线，实际 "' + pTarget + '"');
       }
-      var pColor = null, pAlpha = 0, pSecs = 0, pRest = [];
+      var pColor = null, pAlpha = 0, pSecs = 0, pMode = "mul", pMul = null, pHold = 0, pRest = [];
       if (pParts[1] === "无") {
         if (pParts.length > 3) throw synErr(n, "@paint 对象 无 最多再带一个 secs=秒");
         pRest = pParts.slice(2);
@@ -463,12 +465,32 @@
           if (!NUMBER.test(pVal)) throw synErr(n, '@paint secs 应为秒数，实际为 "' + pVal + '"');
           pSecs = parseFloat(pVal);
           if (pSecs < 0) throw synErr(n, "@paint secs 不能为负，实际为 " + pVal);
+        } else if (pKey === "mode") {
+          // P482：add=只叠色、mul=只乘色（默认）、mix=先乘 mul 再叠 color（原作 color 着色器）
+          if (pVal !== "add" && pVal !== "mul" && pVal !== "mix") {
+            throw synErr(n, '@paint mode 只认 add / mul / mix，实际为 "' + pVal + '"');
+          }
+          pMode = pVal;
+        } else if (pKey === "hold") {
+          // P482：hold=秒 = 只挂这么久（原作 vfx(obj,'color',duration,…) 是一次性特效）
+          if (!NUMBER.test(pVal)) throw synErr(n, '@paint hold 应为秒数，实际为 "' + pVal + '"');
+          pHold = parseFloat(pVal);
+          if (pHold < 0) throw synErr(n, "@paint hold 不能为负，实际为 " + pVal);
+        } else if (pKey === "mul") {
+          const pmm = /^#([0-9a-fA-F]{6})$/.exec(pVal);
+          if (!pmm) throw synErr(n, '@paint mul 要写成 #rrggbb，实际为 "' + pVal + '"');
+          pMul = [parseInt(pmm[1].slice(0, 2), 16), parseInt(pmm[1].slice(2, 4), 16),
+            parseInt(pmm[1].slice(4, 6), 16)];
         } else {
-          throw synErr(n, '@paint 不认识的参数 "' + pKey + '"（只认 a / secs）');
+          throw synErr(n, '@paint 不认识的参数 "' + pKey + '"（只认 a / mode / mul / secs / hold）');
         }
       }
+      if (pMode === "mix" && !pMul) {
+        throw synErr(n, "@paint mode=mix 还要给 mul=#rrggbb（先乘的颜色）");
+      }
       return { op: "paint", target: pTarget, color: pColor,
-        alpha: Math.round(pAlpha * 1000) / 1000, secs: pSecs, line: n };
+        alpha: Math.round(pAlpha * 1000) / 1000, mode: pMode, mul: pMul, secs: pSecs,
+        hold: pHold, line: n };
     }
 
     if (head === "ui") {
@@ -736,6 +758,45 @@
       }
       if (!titleParts.length) throw synErr(n, "@chapter 需要章节标题");
       return { op: "chapter", title: titleParts.join(" "), secs: secs, line: n };
+    }
+
+    if (head === "vfx") {
+      // P481：@vfx noise|roll 强度 [secs=秒] / @vfx 无，与 parse_vfx.py 逐字对齐
+      var vp = argstr.split(/\s+/).filter(function (x) { return x; });
+      if (!vp.length) throw synErr(n, "@vfx 需要一个类型（noise / roll）或 无");
+      var vKind = null;
+      var vStrength = 0;
+      if (vp[0] === "无") {
+        vKind = null;
+      } else if (vp[0] === "noise" || vp[0] === "roll") {
+        vKind = vp[0];
+        if (vp.length < 2) throw synErr(n, "@vfx " + vKind + " 后面要跟强度 0~1");
+        if (!NUMBER.test(vp[1])) throw synErr(n, '@vfx 强度应为数字，实际为 "' + vp[1] + '"');
+        vStrength = num(vp[1]);
+        if (vStrength < 0 || vStrength > 1) throw synErr(n, "@vfx 强度范围 0~1，实际为 " + vp[1]);
+      } else {
+        throw synErr(n, '@vfx 不认识的类型 "' + vp[0] + '"（noise / roll / 无）');
+      }
+      var vSecs = 0;
+      var vSeenPos = false;
+      var vRest = vKind ? vp.slice(2) : vp.slice(1);
+      for (var vi = 0; vi < vRest.length; vi++) {
+        var vTok = vRest[vi];
+        if (vTok.indexOf("=") < 0) {
+          if (!NUMBER.test(vTok)) throw synErr(n, '@vfx 的第二个位置参数应为秒数，实际为 "' + vTok + '"');
+          if (vSeenPos) throw synErr(n, "@vfx 只接受一个位置秒数，多了请用 secs=秒");
+          vSeenPos = true;
+          vSecs = num(vTok);
+          continue;
+        }
+        var vk = vTok.slice(0, vTok.indexOf("="));
+        var vv = vTok.slice(vTok.indexOf("=") + 1);
+        if (vk !== "secs") throw synErr(n, '@vfx 不认识的参数 "' + vk + '"（secs）');
+        if (!NUMBER.test(vv)) throw synErr(n, '@vfx secs 应为数字，实际为 "' + vv + '"');
+        vSecs = num(vv);
+      }
+      if (vSecs < 0) throw synErr(n, "@vfx 的秒数不能为负，实际为 " + vSecs);
+      return { op: "vfx", kind: vKind, strength: vStrength, secs: vSecs, line: n };
     }
 
     if (head === "box") {

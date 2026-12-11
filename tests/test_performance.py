@@ -130,7 +130,7 @@ def test_camera_zoom进state_供存档(tmp_path):
         "script", "stack", "bg", "music", "video", "sprites", "vars",
         "characters", "history", "pending_choice", "pending_wait", "finished", "gallery",
         "fg", "camera_zoom", "anim_final", "tint", "blur", "glow", "paints",
-        "ui",  # P480：剧本 UI 贴图层，随剧情走，属于要存的脚本状态
+        "ui", "vfx",  # P480/P481：剧本 UI 贴图层与画面特效，随剧情走，属于要存的脚本状态
     }
 
     rt2 = Runtime()

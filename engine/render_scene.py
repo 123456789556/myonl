@@ -9,7 +9,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pygame
-import random
 from .parse_ui import UI_BASE_W
 from .render_utils import (
     _scale_to_cover,
@@ -18,6 +17,8 @@ from .render_utils import (
     CAM_ZOOM_SECONDS,
     CAM_SHAKE_PX,
 )
+
+from . import draw_vfx
 
 
 class SceneMixin:
@@ -39,6 +40,15 @@ class SceneMixin:
         _ui_src: object
         _ui_tw: dict | None
         _painted: object
+        _vfx_key: object
+        _vfx_from: float
+        _vfx_to: float
+        _vfx_cur: float
+        _vfx_secs: float
+        _vfx_t0: int
+        _vfx_kind: str | None
+        _noise_tiles: list
+        _vfx_surf: pygame.Surface | None
 
         def _t(self, text: str) -> str: ...
         def _now_ms(self) -> int: ...
@@ -222,29 +232,44 @@ class SceneMixin:
         target.blit(img, (int(round(cx - tw / 2)), int(round(cy - th / 2))))
 
     def _paint_value(self, target: str):
-        """P479：取一个对象当前的着色值 (rgb元组, alpha)；None = 原样不着色。
+        """P479/P482：取一个对象当前的着色值 (rgb元组, alpha, mode)；None = 原样不着色。
 
-        对象可以是角色名，也可以是图层名 bg / fg / cg。state["paints"] 里没有这个键、
+        对象可以是角色名，也可以是图层名 bg / fg / cg / ui_img。state["paints"] 里没有这个键、
         或淡变已经回到「白 + 不透明」时返回 None，让调用方走零成本快路径。
         secs>0 时从上一档线性过渡到新一档（原作 anim:tint 的 duration）。
+        mode 取「目标档」的：淡变过程中从乘法切到加法，中途不混着算。
         """
         paints = getattr(self, "_paints_state", None) or {}
         spec = paints.get(target)
         key = None if spec is None else (tuple(spec.get("color") or ()),
-                                         spec.get("alpha"), spec.get("secs"))
+                                         spec.get("alpha"), spec.get("secs"),
+                                         spec.get("mode"),
+                                         tuple(spec.get("mul") or ()),
+                                         spec.get("hold"))
         if self._paint_key.get(target, "init") != key:
             self._paint_key[target] = key
-            self._paint_from[target] = self._paint_cur.get(target, ((255, 255, 255), 1.0))
+            self._paint_from[target] = self._paint_cur.get(target, ((255, 255, 255), 1.0, "mul"))
             if spec is None:
-                self._paint_to[target] = ((255, 255, 255), 1.0)
+                self._paint_to[target] = ((255, 255, 255), 1.0, "mul")
                 self._paint_secs[target] = 0.0
             else:
                 color = tuple(spec.get("color") or (255, 255, 255))
                 alpha = spec.get("alpha")
-                self._paint_to[target] = (color, 1.0 if alpha is None else float(alpha))
+                self._paint_to[target] = (color, 1.0 if alpha is None else float(alpha),
+                                          spec.get("mode") or "mul")
+                # mix 档的乘法色（不参与淡变：它只决定「乘哪一档」，跳变时人已在上一个色里）
+                self._paint_mul_cur = getattr(self, "_paint_mul_cur", {})
+                self._paint_mul_cur[target] = spec.get("mul") or None
+                self._paint_hold = getattr(self, "_paint_hold", {})
+                self._paint_hold[target] = float(spec.get("hold") or 0.0)
                 self._paint_secs[target] = float(spec.get("secs") or 0.0)
             self._paint_t0[target] = self._now_ms()
         if target not in self._paint_to:
+            return None
+        # P482：hold>0 = 只挂这么久，到点当作没着色（原作 vfx(obj,'color',duration,…) 是一次性特效）。
+        # 时间从「这一档第一次被看到」起算；读档后特效会按新起点重放一次，比永久挂着更接近原作。
+        hold = self._paint_hold.get(target, 0.0)
+        if hold > 0 and (self._now_ms() - self._paint_t0.get(target, 0)) >= hold * 1000.0:
             return None
         secs = self._paint_secs.get(target, 0.0)
         if secs <= 0:
@@ -252,21 +277,33 @@ class SceneMixin:
         else:
             p = (self._now_ms() - self._paint_t0[target]) / (secs * 1000.0)
             p = min(1.0, max(0.0, p))
-        (fc, fa), (tc, ta) = self._paint_from[target], self._paint_to[target]
+        (fc, fa, _fm), (tc, ta, tm) = self._paint_from[target], self._paint_to[target]
         color = tuple(int(round(fc[i] + (tc[i] - fc[i]) * p)) for i in range(3))
         alpha = fa + (ta - fa) * p
-        self._paint_cur[target] = (color, alpha)
+        self._paint_cur[target] = (color, alpha, tm)
+        if tm in ("add", "mix"):
+            # 加法 / 混合档：a 到 0 等价于不着色，别拿「白」当空值
+            return None if alpha <= 0.004 else (color, alpha, tm)
         if color == (255, 255, 255) and alpha >= 0.999:
             return None
-        return (color, alpha)
+        return (color, alpha, "mul")
 
     def _painted(self, surf: pygame.Surface, target: str):
-        """把 _paint_value 的结果乘到一张图上；不需要着色时原样返回（不复制）。"""
+        """把 _paint_value 的结果落到一张图上；不需要着色时原样返回（不复制）。"""
         pv = self._paint_value(target)
         if pv is None or surf is None:
             return surf
-        color, alpha = pv
+        color, alpha, mode = pv
         out = surf.copy()
+        if mode in ("add", "mix"):
+            # 原作 color 着色器 = 像素 × _ColorMul + _ColorAdd，两步都要做：
+            # 只做加法人物洗白、只做乘法人物发灰，实测都跟原片对不上。
+            mul = getattr(self, "_paint_mul_cur", {}).get(target)
+            if mode == "mix" and mul:
+                out.fill(tuple(mul), special_flags=pygame.BLEND_RGB_MULT)
+            add = tuple(max(0, min(255, int(c * alpha))) for c in color)
+            out.fill(add, special_flags=pygame.BLEND_RGB_ADD)
+            return out
         if color != (255, 255, 255):
             out.fill(color, special_flags=pygame.BLEND_RGB_MULT)
         if alpha < 1.0:
@@ -301,6 +338,51 @@ class SceneMixin:
         k = 1.0 + 11.0 * min(1.0, strength)
         small = pygame.transform.smoothscale(self._scene, (max(1, int(w / k)), max(1, int(h / k))))
         pygame.transform.smoothscale(small, (w, h), self._scene)
+
+    def _apply_vfx_layer(self, state, now: int) -> None:
+        """P481：画面层特效（@vfx，原作 vfx noise / roll_lens_blur）。
+
+        noise：一张 128×128 的亮噪点瓦片平铺整屏，按时间换相位，看着是"会跳的颗粒"。
+        roll：把当前帧绕中心左右各转一点、低 alpha 叠回去，等效于旋转拖影——
+              原作的 roll_lens_blur 是绕镜头轴的径向模糊，二维上最接近的就是这个。
+        两类都只作用于场景层，压在 @blur 之后、@glow 之前。
+        """
+        vfx = state.get("vfx") if isinstance(state, dict) else None
+        kind = (vfx or {}).get("kind")
+        key = None if not vfx else (kind, vfx.get("strength"), vfx.get("secs"))
+        if key != self._vfx_key:
+            self._vfx_key = key
+            self._vfx_from = self._vfx_cur
+            self._vfx_to = float((vfx or {}).get("strength") or 0.0)
+            self._vfx_secs = float((vfx or {}).get("secs") or 0.0)
+            self._vfx_t0 = now
+            if kind:
+                self._vfx_kind = kind   # 关掉时保留类型，让强度能淡到 0（否则会瞬间消失）
+        if self._vfx_secs <= 0:
+            p = 1.0
+        else:
+            p = (now - self._vfx_t0) / (self._vfx_secs * 1000.0)
+            p = min(1.0, max(0.0, p))
+        strength = self._vfx_from + (self._vfx_to - self._vfx_from) * p
+        self._vfx_cur = strength
+        if strength <= 0.01 or not self._vfx_kind:
+            return
+        if self._reduce_effects():   # 设置里关掉特效时不画（与 @blur/@glow 同一开关）
+            return
+        if self._vfx_kind == "noise":
+            self._vfx_noise(strength, now)
+        elif self._vfx_kind == "roll":
+            self._vfx_roll(strength)
+
+    def _vfx_noise(self, strength: float, now: int) -> None:
+        """亮噪点平铺（实现在 engine/draw_vfx.py）。瓦片建一次就复用。"""
+        if not self._noise_tiles:
+            self._noise_tiles = draw_vfx.build_noise_tiles()
+        draw_vfx.draw_noise(self._scene, self._noise_tiles, strength, now)
+
+    def _vfx_roll(self, strength: float) -> None:
+        """旋转拖影（实现在 engine/draw_vfx.py）。临时表面也复用。"""
+        self._vfx_surf = draw_vfx.draw_roll(self._scene, self._vfx_surf, strength)
 
     def _apply_tint_layer(self, state, now: int) -> None:
         """P461：全屏调色层（@tint）——先按 gray 去饱和，再叠一层纯色，都只作用于场景层。

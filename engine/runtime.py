@@ -113,6 +113,7 @@ class Runtime:
             "blur": None,               # P473：@blur 镜头模糊 {"strength","secs"}；None=不糊
             "glow": None,               # P475：@glow 叠光 {"strength","color","secs"}；None=不叠
             "ui": None,                 # P480：@ui 贴图层 {"name","x","y","scale","alpha","secs"}；None=无
+            "vfx": None,                # P481：@vfx 画面特效 {"kind","strength","secs"}；None=关
         }
         # 项目级角色库（characters.json）：角色=一等资产；剧本里的 @character 仍可覆盖同名条目
         try:
@@ -276,10 +277,16 @@ class Runtime:
                 else:
                     paints[ins["target"]] = {"color": ins["color"],
                                              "alpha": ins["alpha"],
+                                             "mode": ins.get("mode") or "mul",
+                                             "mul": ins.get("mul"),
+                                             "hold": ins.get("hold") or 0.0,
                                              "secs": ins["secs"]}
                 frame[1] += 1
                 return self._emit({"type": "paint", "target": ins["target"],
                                    "color": ins["color"], "alpha": ins["alpha"],
+                                   "mode": ins.get("mode") or "mul",
+                                   "mul": ins.get("mul"),
+                                   "hold": ins.get("hold") or 0.0,
                                    "secs": ins["secs"], "line": line})
             if op == "tint":  # 全屏调色层：持久状态（读档后由 renderer 按 state 复原）
                 st["tint"] = {"gray": ins["gray"], "color": ins["color"],
@@ -293,6 +300,14 @@ class Runtime:
                 frame[1] += 1
                 return self._emit({"type": "blur", "strength": ins["strength"],
                                    "secs": ins["secs"], "line": line})
+            if op == "vfx":  # P481 画面特效（噪点 / 旋转模糊）：持久状态，读档后由 renderer 按 state 复原
+                st["vfx"] = (None if not ins["kind"]
+                             else {"kind": ins["kind"], "strength": ins["strength"],
+                                   "secs": ins["secs"]})
+                frame[1] += 1
+                return self._emit({"type": "vfx", "kind": ins["kind"],
+                                   "strength": ins["strength"], "secs": ins["secs"],
+                                   "line": line})
             if op == "glow":  # P475 叠光：持久状态，读档后由 renderer 按 state 复原
                 st["glow"] = {"strength": ins["strength"], "color": ins["color"],
                               "secs": ins["secs"]}

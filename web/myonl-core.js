@@ -31,6 +31,7 @@
     "glow",                  // P475：叠光（原作 vfx cam mix_add / glow / flare）
     "paint",                 // P479：单对象着色（原作 tint(obj) / anim:tint）
     "ui",                    // P480：UI 贴图层（原作 show/hide/move(ui_img)）
+    "vfx",                   // P481：画面特效（原作 vfx noise / roll_lens_blur）
     "voice", "chapter", "transition",   // P73：语音 / 章节卡 / 转场（之前只 console.warn）
     "minigame",              // P290：小游戏入口最小运行时（停住 + 卡 + 继续 + 记录，不启沙箱）
   ]);
@@ -266,6 +267,7 @@
       cameraZoom: 1,     // P64：@camera zoom 的持久缩放（reset 回 1.0，和桌面端 runtime 一致）
       fg: null,          // P73：@fg 前景贴图 {name,x,y,alpha}；null = 没在放
       ui: null,          // P480：@ui 贴图层 {name,x,y,scale,alpha,secs}；null = 没在放
+    vfx: null,         // P481：@vfx 画面特效 {kind,strength,secs}；null = 关着
       anim: {},          // P73：@anim 补间 {char: {param: {from,to,secs,t0}}}
       video: null,       // P73：@video 帧序列背景 {name,fps}；@bg 时清空
       ended: false,
@@ -450,10 +452,17 @@
             } else {
               state.paints[target] = {color: Array.isArray(ins.color) ? ins.color.slice() : null,
                                       alpha: ins.alpha === null || ins.alpha === undefined ? 1 : Number(ins.alpha),
+                                      mode: ins.mode === "add" || ins.mode === "mix" ? ins.mode : "mul",
+                                      mul: Array.isArray(ins.mul) ? ins.mul.slice() : null,
+                                      hold: Number(ins.hold) || 0,
                                       secs: Number(ins.secs) || 0};
             }
             return {type: "paint", target: target, color: ins.color || null,
-                    alpha: Number(ins.alpha) || 0, secs: Number(ins.secs) || 0};
+                    alpha: Number(ins.alpha) || 0,
+                    mode: ins.mode === "add" || ins.mode === "mix" ? ins.mode : "mul",
+                    mul: Array.isArray(ins.mul) ? ins.mul.slice() : null,
+                    hold: Number(ins.hold) || 0,
+                    secs: Number(ins.secs) || 0};
           }
           case "tint": {
             // P461：全屏调色层，与桌面端 runtime 同一套字段，状态进存档
@@ -476,6 +485,14 @@
                        color: ins.color || null, secs: Number(ins.secs) || 0};
             state.glow = g;
             return {type: "glow", strength: g.strength, color: g.color, secs: g.secs};
+          }
+          case "vfx": {
+            // P481：画面特效（噪点 / 旋转模糊），与桌面 runtime 同字段，状态进存档
+            state.vfx = ins.kind
+              ? {kind: ins.kind, strength: Number(ins.strength) || 0, secs: Number(ins.secs) || 0}
+              : null;
+            return {type: "vfx", kind: ins.kind, strength: Number(ins.strength) || 0,
+                    secs: Number(ins.secs) || 0};
           }
           case "camera": {
             // 与桌面端 runtime 同一套语义：zoom 的终值持久（进存档），pan/shake 是瞬时的
@@ -630,6 +647,7 @@
       return JSON.stringify({pc: Math.max(0, frame.pc - 1), vars: state.vars, bg: state.bg,
                              cg: state.cg, music: state.music,
                              cameraZoom: state.cameraZoom, fg: state.fg, ui: state.ui,
+                             vfx: state.vfx,
                              video: state.video ? {name: state.video.name,
                                                    fps: state.video.fps,
                                                    // P131：真视频的开关也要进存档，否则读档会把
@@ -659,6 +677,10 @@
                            scale: s.ui.scale === undefined ? 1 : Number(s.ui.scale) || 1,
                            alpha: s.ui.alpha === undefined ? 1 : Number(s.ui.alpha),
                            secs: 0, t0: 0} : null;
+        // P481：老存档没有 vfx 字段 = 没开特效；读档后不重播淡变，直接落最终强度
+        state.vfx = s.vfx && s.vfx.kind
+          ? {kind: s.vfx.kind, strength: Number(s.vfx.strength) || 0, secs: 0}
+          : null;
         // 老存档没有这三个字段：file 缺省 false 就是帧序列，loop 缺省 true，和改之前的行为一致
         state.video = s.video ? {name: s.video.name || "",
                                  fps: Number(s.video.fps) || 24,
@@ -698,6 +720,7 @@
       state.cameraZoom = 1;
       state.fg = null;
       state.ui = null;    // P480：重开/换章要清掉 UI 贴图层，否则上一幕的图标糊在画面上
+    state.vfx = null;   // P481：特效同理，重开不能带着上一幕的颗粒
       state.video = null;
       state.anim = {};
       state.sprites = [];

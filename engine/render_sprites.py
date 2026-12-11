@@ -256,11 +256,20 @@ class SpriteMixin:
             # 让剧本能在演出中途改一个角色的颜色/透明度（原作 tint(obj) 与 anim:tint）。
             pv = self._paint_value(char)
             if pv:
-                p_color, p_alpha = pv
+                p_color, p_alpha, p_mode = pv
                 scaled = scaled.copy()
-                if p_color != (255, 255, 255):
-                    scaled.fill(p_color, special_flags=pygame.BLEND_RGB_MULT)
-                alpha_now *= p_alpha
+                if p_mode in ("add", "mix"):
+                    # P482：原作 color 着色器 = 像素 × _ColorMul + _ColorAdd（两步都要）
+                    if p_mode == "mix":
+                        pm = (getattr(self, "_paint_mul_cur", {}) or {}).get(char)
+                        if pm:
+                            scaled.fill(tuple(pm), special_flags=pygame.BLEND_RGB_MULT)
+                    scaled.fill(tuple(max(0, min(255, int(c * p_alpha))) for c in p_color),
+                                special_flags=pygame.BLEND_RGB_ADD)
+                else:
+                    if p_color != (255, 255, 255):
+                        scaled.fill(p_color, special_flags=pygame.BLEND_RGB_MULT)
+                    alpha_now *= p_alpha
             if alpha_now < 1.0:
                 scaled = scaled.copy()   # 缓存里的 Surface 不能就地改 alpha
                 scaled.set_alpha(int(255 * max(0.0, min(1.0, alpha_now))))

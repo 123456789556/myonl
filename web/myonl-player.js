@@ -1424,8 +1424,9 @@
     // P479：背景层单对象着色（@paint bg …）
     const paint = paintValue("bg");
     if (paint) {
-      if (paint.hex) img = tintedSprite(img, paint.hex);
-      alpha = (alpha === undefined ? 1 : alpha) * paint.a;
+      const ap = applyPaint(img, paint);
+      img = ap.img;
+      alpha = (alpha === undefined ? 1 : alpha) * ap.a;
     }
     const f = FOCAL[name] || FOCAL[key];
     const m = sceneMargin();
@@ -1847,6 +1848,8 @@
     const spec = paints[target];
     const key = spec
       ? (spec.color ? spec.color.join(",") : "w") + "|" + spec.alpha + "|" + spec.secs
+        + "|" + (spec.mode || "mul") + "|" + (spec.mul ? spec.mul.join(",") : "w")
+        + "|" + (spec.hold || 0)
       : "none";
     let tr = _paintTrack[target];
     if (!tr) tr = _paintTrack[target] = {key: null, cur: {rgb: [255, 255, 255], a: 1}};
@@ -1855,24 +1858,82 @@
       tr.key = key;
       tr.from = {rgb: tr.cur.rgb.slice(), a: tr.cur.a};
       if (!spec) {
-        tr.to = {rgb: [255, 255, 255], a: 1};
+        tr.to = {rgb: [255, 255, 255], a: 1, mode: "mul"};
         tr.secs = 0;
       } else {
         tr.to = {rgb: spec.color ? spec.color.slice() : [255, 255, 255],
-                 a: (spec.alpha === null || spec.alpha === undefined) ? 1 : Number(spec.alpha)};
+                 a: (spec.alpha === null || spec.alpha === undefined) ? 1 : Number(spec.alpha),
+                 mode: spec.mode || "mul",
+                 mul: Array.isArray(spec.mul) ? spec.mul.slice() : null};
+        tr.hold = Number(spec.hold) || 0;
         tr.secs = Number(spec.secs) || 0;
       }
       tr.t0 = nowP;
     }
     if (!tr.to) return null;
+    // P482：hold>0 = 只挂这么久，到点当作没着色（与桌面端 _paint_value 同口径）
+    if (tr.hold > 0 && (nowP - tr.t0) >= tr.hold * 1000) return null;
     const p = tr.secs <= 0 ? 1
       : Math.min(1, Math.max(0, (nowP - tr.t0) / (tr.secs * 1000)));
     const rgb = tr.from.rgb.map(function (v, i) { return v + (tr.to.rgb[i] - v) * p; });
     const a = tr.from.a + (tr.to.a - tr.from.a) * p;
     tr.cur = {rgb: rgb, a: a};
     const white = rgb[0] >= 254.5 && rgb[1] >= 254.5 && rgb[2] >= 254.5;
+    const mode = tr.to.mode || "mul";
+    // P482：add / mix 档 a 到 0 就是不着色，不能拿「白」当空值
+    if (mode === "add" || mode === "mix") {
+      if (a <= 0.004) return null;
+      return {hex: rgbToHex(rgb), rgb: rgb.slice(), a: a, mode: mode,
+              mul: tr.to.mul || null};
+    }
     if (white && a >= 0.999) return null;
-    return {hex: white ? null : rgbToHex(rgb), a: a};
+    return {hex: white ? null : rgbToHex(rgb), rgb: rgb.slice(), a: a, mode: "mul",
+            mul: tr.to.mul || null};
+  }
+
+  // P482：把 @paint 落到一张图上。返回 {img, a}——乘法档改颜色并乘透明度，
+  // 加法档给整张图加一层光（globalCompositeOperation=lighter，只加不减），
+  // 人物不会因为 a 变小而变半透明。桌面端 SceneMixin._painted 同口径。
+  function additiveSprite(img, rgb, k, mul) {
+    // 必须缓存：这几个调用点每帧都会进来一次，不缓存等于每帧新建 canvas，
+    // 手机端直接掉帧。键按「图 + 色 + 光强（保留两位）」分桶，和 tintedSprite 一个路数。
+    const key = rgbToHex(rgb) + "|" + Math.max(0, Math.min(1, k)).toFixed(2)
+      + "|" + (mul ? rgbToHex(mul) : "w");
+    let bucket = _tintCache.get(img);
+    if (!bucket) { bucket = Object.create(null); _tintCache.set(img, bucket); }
+    if (bucket[key]) return bucket[key];
+    const cv = document.createElement("canvas");
+    cv.width = img.width;
+    cv.height = img.height;
+    const c2 = cv.getContext("2d");
+    c2.drawImage(img, 0, 0);
+    if (mul) {
+      // mix 档：原作 _ColorMul 那一步，先乘后加
+      c2.globalCompositeOperation = "multiply";
+      c2.fillStyle = rgbToHex(mul);
+      c2.fillRect(0, 0, cv.width, cv.height);
+      c2.globalCompositeOperation = "destination-in";
+      c2.drawImage(img, 0, 0);
+    }
+    c2.globalCompositeOperation = "lighter";
+    c2.fillStyle = "rgba(" + Math.round(rgb[0]) + "," + Math.round(rgb[1]) + ","
+      + Math.round(rgb[2]) + "," + Math.max(0, Math.min(1, k)).toFixed(3) + ")";
+    c2.fillRect(0, 0, cv.width, cv.height);
+    // 只保留原图 alpha：加法层不能把透明区域也点亮成一块方片
+    c2.globalCompositeOperation = "destination-in";
+    c2.drawImage(img, 0, 0);
+    c2.globalCompositeOperation = "source-over";
+    bucket[key] = cv;
+    return cv;
+  }
+
+  function applyPaint(img, paint) {
+    if (!paint || !img) return {img: img, a: 1};
+    if (paint.mode === "add" || paint.mode === "mix") {
+      return {img: additiveSprite(img, paint.rgb || [255, 255, 255], paint.a,
+                                  paint.mode === "mix" ? paint.mul : null), a: 1};
+    }
+    return {img: paint.hex ? tintedSprite(img, paint.hex) : img, a: paint.a};
   }
 
   // P480：UI 贴图层（原作 ui_img）。画在场景之上、对话框之下，不跟镜头、不吃调色/模糊。
@@ -1912,8 +1973,9 @@
     let a = Math.max(0, Math.min(1, ui.alpha === undefined ? 1 : Number(ui.alpha)));
     const paint = paintValue("ui_img");   // @paint ui_img 的着色与透明
     if (paint) {
-      if (paint.hex) img = tintedSprite(img, paint.hex);
-      a *= Math.max(0, Math.min(1, paint.a));
+      const ap = applyPaint(img, paint);
+      img = ap.img;
+      a *= Math.max(0, Math.min(1, ap.a));
     }
     if (a <= 0) return;
     const k = (L.viewW / 1920) * s;       // 设计像素 → 画布像素
@@ -1950,7 +2012,10 @@
       let img = sp.tint ? tintedSprite(rawImg, sp.tint) : rawImg;
       // P479：单对象着色叠在 @show 的 tint 之上（剧本中途改色/淡入淡出）
       const paint = paintValue(sp.char);
-      if (paint && paint.hex) img = tintedSprite(img, paint.hex);
+      if (paint) {
+        const ap = applyPaint(img, paint);
+        img = ap.img;
+      }
       const disp = animDisp(sp.char);
       // N-1：写了 pos/scale 的立绘按桌面端 _sprite_rect 落位：原图 × scale，超屏等比收进，
       // 左/右贴边留 margin；没写 pos/scale 的走旧的槽位均分逻辑，行为不变。
@@ -2011,7 +2076,7 @@
       const dimV = spriteDim(sp.char, dimTo, nowT);
       const alpha = Math.max(0, Math.min(1, disp.alpha)) * fadeIn
         * Math.max(0, Math.min(1, sp.tint_a === undefined ? 1 : Number(sp.tint_a)))
-        * (paint ? Math.max(0, Math.min(1, paint.a)) : 1);
+        * (paint && paint.mode === "mul" ? Math.max(0, Math.min(1, paint.a)) : 1);
       if (alpha <= 0) return;
       const idle = idleMotion(i, nowT);
       ctx.save();
@@ -2050,8 +2115,9 @@
     let a = Math.max(0, Math.min(1, fg.alpha === undefined ? 1 : fg.alpha));
     const paint = paintValue("fg");   // P479：前景层单对象着色（@paint fg …）
     if (paint) {
-      if (paint.hex) img = tintedSprite(img, paint.hex);
-      a *= Math.max(0, Math.min(1, paint.a));
+      const ap = applyPaint(img, paint);
+      img = ap.img;
+      a *= Math.max(0, Math.min(1, ap.a));
     }
     if (a <= 0) return;
     const s = Math.max(L.viewW / img.width, L.viewH / img.height);
@@ -2082,8 +2148,8 @@
     // P479：CG 单对象着色（@paint cg …）
     const paint = paintValue("cg");
     if (paint) {
-      if (paint.hex) img = tintedSprite(img, paint.hex);
-      blitCover(img, Math.max(0, Math.min(1, paint.a)));
+      const ap = applyPaint(img, paint);
+      blitCover(ap.img, Math.max(0, Math.min(1, ap.a)));
       return;
     }
     blitCover(img, 1);
@@ -3141,6 +3207,76 @@
     ctx.restore();
   }
 
+  /* P481：画面特效（@vfx）。noise = 会跳的颗粒，roll = 绕中心旋转拖影。
+     两者都只盖场景，和桌面端 _apply_vfx_layer 同一套强度语义（0~1 线性过渡）。 */
+  let _noiseTiles = null;
+  let _vfxOff = null;
+  function vfxLevel() {
+    const v = state.vfx;
+    if (!v || !v.kind) { _vfxPrev = 0; return 0; }
+    if (v.t0 === undefined) { v.t0 = performance.now(); v.from = _vfxPrev || 0; }
+    const p = v.secs > 0 ? Math.min(1, Math.max(0, (performance.now() - v.t0) / (v.secs * 1000))) : 1;
+    const s = v.from + ((v.strength || 0) - v.from) * p;
+    _vfxPrev = s;
+    return s <= 0.01 ? 0 : s;
+  }
+  let _vfxPrev = 0;
+  function buildNoiseTiles() {
+    _noiseTiles = [];
+    let seed = 481;
+    const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+    for (let t = 0; t < 4; t++) {
+      const c = document.createElement("canvas");
+      c.width = 128; c.height = 128;
+      const g = c.getContext("2d");
+      const img = g.createImageData(128, 128);
+      for (let i = 0; i < 240; i++) {
+        const x = Math.floor(rnd() * 128);
+        const y = Math.floor(rnd() * 128);
+        const v = 90 + Math.floor(rnd() * 110);
+        const o = (y * 128 + x) * 4;
+        img.data[o] = v; img.data[o + 1] = v; img.data[o + 2] = v; img.data[o + 3] = 255;
+      }
+      g.putImageData(img, 0, 0);
+      _noiseTiles.push(c);
+    }
+  }
+  function drawVfx() {
+    const s = vfxLevel();
+    if (s <= 0) return;
+    if (state.reduceEffects) return;
+    const kind = state.vfx && state.vfx.kind;
+    if (kind === "noise") {
+      if (!_noiseTiles) buildNoiseTiles();
+      const tile = _noiseTiles[Math.floor(performance.now() / 70) % _noiseTiles.length];
+      const pat = ctx.createPattern(tile, "repeat");
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = 0.35 * Math.min(1, s);
+      ctx.fillStyle = pat;
+      ctx.fillRect(0, 0, L.viewW, L.viewH);
+      ctx.restore();
+    } else if (kind === "roll") {
+      const w = L.viewW, h = L.viewH;
+      if (!_vfxOff) _vfxOff = document.createElement("canvas");
+      _vfxOff.width = w; _vfxOff.height = h;
+      const og = _vfxOff.getContext("2d");
+      og.clearRect(0, 0, w, h);
+      og.drawImage(ctx.canvas, 0, 0, w, h);
+      const ang = (1 + 9 * Math.min(1, s)) * Math.PI / 180;
+      ctx.save();
+      for (const sign of [-1, 1]) {
+        ctx.globalAlpha = 0.78 * Math.min(1, s);
+        ctx.translate(w / 2, h / 2);
+        ctx.rotate(sign * ang);
+        ctx.drawImage(_vfxOff, -w / 2, -h / 2, w, h);
+        ctx.rotate(-sign * ang);
+        ctx.translate(-w / 2, -h / 2);
+      }
+      ctx.restore();
+    }
+  }
+
   // 场景（背景 / 立绘 / CG）套一层镜头变换；对话框和选项永远不跟着镜头动
   function drawScene() {
     ctx.save();
@@ -3157,6 +3293,7 @@
     drawFg();
     ctx.restore();
     drawTint();
+    drawVfx();    // P481：噪点/旋转模糊，压在调色之后、叠光之前，与桌面端顺序一致
     drawGlow();   // P475：叠光压在调色之后，和桌面端顺序一致
     drawVignette();
   }

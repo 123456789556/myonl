@@ -387,5 +387,7 @@ def test_存档内容不含任何UI状态():
         # P480：`ui` 是**剧本里的** UI 贴图层（@ui 指令），跟编辑器控件无关，
         # 属于剧情状态，存档必须带上；这条红线盯的是 mode / cursor 那类界面状态。
         "ui",
+        # P481：`vfx` 是**剧本里的**画面特效强度（@vfx noise/roll），同样属于剧情状态。
+        "vfx",
     }
     assert "mode" not in payload["state"] and "cursor" not in payload["state"]

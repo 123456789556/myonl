@@ -226,6 +226,16 @@ class Renderer(TextMixin, SceneMixin, SpriteMixin, MediaMixin, DialogMixin,
         self._glow_t0 = 0
         self._glow_color = ()
         self._glow_surf = None
+        # P481 画面特效（@vfx）：与叠光同构，多一个「类型」（noise / roll）
+        self._vfx_key = None
+        self._vfx_from = 0.0
+        self._vfx_to = 0.0
+        self._vfx_cur = 0.0
+        self._vfx_secs = 0.0
+        self._vfx_t0 = 0
+        self._vfx_kind = None
+        self._noise_tiles = []
+        self._vfx_surf = None
         self._sprite_anim = {}           # P30-C-c：角色ID -> {x,y,alpha,scale} 补间后的显示值
         self._sprite_fade = {}           # P478：角色ID -> (起算毫秒, 时长秒)，进场淡入用
         # P479：单对象着色（@paint 角色/bg/fg/cg）。_paints_state 每帧从 state 取，
@@ -237,6 +247,8 @@ class Renderer(TextMixin, SceneMixin, SpriteMixin, MediaMixin, DialogMixin,
         self._paint_secs = {}
         self._paint_t0 = {}
         self._paint_key = {}
+        self._paint_mul_cur = {}     # P482：mix 档「先乘的颜色」，按对象记
+        self._paint_hold = {}        # P482：hold=秒，到点自动当没着色（原作一次性特效）
         self._layer_cache = {}           # P30-C-d：分层立绘合成结果缓存（逐帧不重拼）
         # 镜头：只有持久状态留在 renderer（动画本身挂在 Timeline 的 camera 轨上）
         self._cam_dx = 0.0               # 持久平移偏移 x（pan 后停留）
@@ -363,6 +375,7 @@ class Renderer(TextMixin, SceneMixin, SpriteMixin, MediaMixin, DialogMixin,
         self._draw_fg(target=self._scene)
         self._apply_tint_layer(state, now)
         self._apply_blur_layer(state, now)   # P473：镜头模糊压在调色之后（原作也是先调色再糊）
+        self._apply_vfx_layer(state, now)    # P481：噪点/旋转模糊，在模糊之后、叠光之前
         self._apply_glow_layer(state, now)   # P475：叠光最后压上（原作 bloom 也在调色之后）
 
         # 2. 背景切换检测：有待用转场 → 触发转场；否则走默认淡入

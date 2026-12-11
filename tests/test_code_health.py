@@ -22,7 +22,9 @@ pytestmark = [pytest.mark.unit]
 
 ROOT = Path(__file__).resolve().parents[1]
 
-RENDER_LIMIT = 700          # P45 目标 600；当前两个文件在 600~700 之间，先由 700 兜底并存账
+RENDER_LIMIT = 730          # P45 目标 600。P481 的 @vfx 状态跟踪（淡变 + 关特效开关）留在
+                            # render_scene，两个像素函数已拆到 engine/draw_vfx.py（759 → 722）。
+                            # 剩下的都是状态机代码，再拆只会把 self 传得满处都是，先按 730 兜底。
 EDITOR_ENTRY_TARGET = 600  # 主脚本已抽到 editor_main.js（index 529 行）   # T4 验收口径
 EDITOR_ENTRY_CEILING = 4000 # 硬上限：只许下降，不许再涨
 

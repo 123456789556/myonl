@@ -14,8 +14,10 @@ from pathlib import Path
 
 from . import expr
 from .errors import error_dict, suggest_hint
+from . import dump_fx
 from .parse_tint import parse_blur, parse_box, parse_glow, parse_paint, parse_tint
 from .parse_ui import parse_ui
+from .parse_vfx import parse_vfx
 
 __all__ = ["GalSyntaxError", "parse_text", "parse_file", "dump_text", "dumps", "loads"]
 
@@ -694,6 +696,10 @@ class _Parser:
             # P475：@glow 0~1 [color=#rrggbb] [secs=秒] / @glow 无 —— 叠光（原作 vfx cam mix_add/glow/flare）
             return parse_glow(n, argstr, self.error)
 
+        if head == "vfx":
+            # P481：@vfx noise|roll 0~1 [secs=] / @vfx 无 —— 画面层特效（噪点 / 旋转模糊）
+            return parse_vfx(n, argstr, self.error)
+
         if head == "box":
             # P470：@box hide [secs=秒] / @box show —— 对话框显隐，参数校验在 engine/parse_tint.py
             return parse_box(n, argstr, self.error)
@@ -1105,16 +1111,15 @@ def _dump(instrs: list[dict], out: list[str], level: int) -> None:
             if ins.get("alpha") not in (None, 1, 1.0):
                 s += f' alpha={_fmt_num(ins["alpha"])}'
             out.append(s)
-        elif op == "ui":
-            # P480：@ui 素材名 x= y= scale= alpha= secs=（坐标是 1920×1080 设计像素）
-            s = f'{pad}@ui {ins["name"]}'
-            if not ins.get("reset"):
-                for key in ("x", "y", "scale", "alpha", "secs"):
-                    val = ins.get(key)
-                    if val is not None and not (key == "alpha" and float(val) == 1.0) \
-                            and not (key == "secs" and float(val) == 0.0):
-                        s += f" {key}={_fmt_num(val)}"
-            out.append(s)
+        elif op in dump_fx.FX_OPS:
+            # P482：@tint / @paint / @blur / @glow / @box / @ui 的回写统一在 engine/dump_fx.py。
+            # 这批指令 P470 起只读不写（_dump 里没有分支，一存盘就抛「未知指令类型」）。
+            out.append(dump_fx.dump_fx(ins, pad, _fmt_num))
+        elif op == "vfx":
+            # P481：@vfx noise|roll 强度 secs= / @vfx 无 secs=（回写统一用 secs=）
+            head_s = (f'{pad}@vfx {ins["kind"]} {_fmt_num(ins["strength"])}' if ins.get("kind")
+                      else f"{pad}@vfx 无")
+            out.append(head_s + (f' secs={_fmt_num(ins["secs"])}' if ins.get("secs") else ""))
         elif op == "hide":
             out.append(f'{pad}@hide {ins["char"]}')
         elif op == "cg":
