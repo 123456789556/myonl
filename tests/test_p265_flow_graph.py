@@ -77,7 +77,7 @@ def test_preview_top_flush_with_text():
 def test_scene_head_merged_into_topbar():
     b = _block()
     assert "function chromeSync(split)" in LAYOUT
-    assert 'var on = !!(split && p && mb && more && p.classList.contains("open"));' in LAYOUT
+    assert 'p.classList.contains("open") && (split || shell())' in LAYOUT      # P501 竖屏也算"开着"
     assert "for (var i = els.length - 1; i >= 0; i--)" in LAYOUT       # 倒着放回去
     assert "graphSync(); chromeSync(split);" in LAYOUT
     assert "chromeSync(false); DE.classList.remove(\"m-stage-off\", \"m-graph-on\");" in LAYOUT

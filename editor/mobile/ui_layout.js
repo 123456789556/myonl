@@ -1,10 +1,5 @@
-/* P202 手机版面护栏（脚本层）
-   干四件事：
-   1. 给 html 打 m-shell / m-wide，横屏顶栏从「一排文字」压成「图标 + 更多」
-   2. 顶栏作品名可点 → 改名（先建后名的后半截：不用在新建时被迫起名）
-   3. 页面切换前清浮层，别留异物压在上一页上
-   4. 对外给一个检查口 window.__myonlOverflowAudit()：把出界/折行的控件列出来
-   全部只碰手机壳（pointer: coarse），桌面端一行不改。 */
+/* P202 手机版面护栏（脚本层）：给 html 打 m-shell / m-wide（横屏顶栏压成图标+更多），作品名可点改名，切页前清浮层，
+   对外给 window.__myonlOverflowAudit() 列出出界/折行控件。只碰手机壳，桌面一行不改。 */
 (function () {
   "use strict";
   var DE = document.documentElement;
@@ -31,8 +26,7 @@
       el.removeAttribute("aria-label");
     }
   }
-  /* ---- P264/P268 横屏分栏：左栏和预览两处都能拖宽、预览可收起、编辑与预览换位 ----
-     用户原话：「左边区域收一些可以拖动宽度」「场景和预览界面的宽也可以调整」。 */
+  /* ---- P264/P268 横屏分栏：左栏与预览都能拖宽、预览可收、编辑与预览换位（用户「左边区域收一些可以拖动宽度」）---- */
   var RAIL = "myonl:off:railW:v1", STAGE = "myonl:off:stageOff:v1", PREV = "myonl:off:prevW:v1";
   function railPx() {
     var v = 0; try { v = parseInt(localStorage.getItem(RAIL) || "", 10) || 0; } catch (e) {}
@@ -248,11 +242,8 @@
     inp.addEventListener("keydown", function (e) { if (e.key === "Enter") submit(); });
   }
 
-  /* ---- P265 横屏左栏：剧本流程图（蓝图式节点图，只读）----
-     用户原话「可串联可并联可视化更高也就是类似虚幻蓝图」「游戏可是预览图串联起来的节点分布图」。
-     节点 = 一幕（上半截是这一幕的背景缩略图），线 = @jump / 选项 / 没写跳转时顺序流到下一幕；
-     分支横向并排、汇合画回同一个节点、跳回前面幕的线是虚线，跳到不存在的幕是红虚线小块。
-     点节点 = 进那一幕；拖动平移、双指缩放、空白处点两下回全局。数据每次从正文现读，不另存一份。 */
+  /* ---- P265 横屏左栏剧本流程图（蓝图式节点图，只读）：节点=一幕，线=@jump/选项/顺序流；点节点进那一幕，
+     拖动平移、双指缩放、空白点两下回全局；数据每次现读正文，不另存 ---- */
   var VIEW = "myonl:off:sceneView:v1", ORI = "myonl:off:graphOri:v1", MW = 88, MH = 64;
   var NW = 104, NH = 62, GW = 88, GH = 24, GX = 18, GY = 42;   // GY：竖排层间距，42 是给线上的字留的
   var gT = { x: 0, y: 0, z: 1 }, gSig = "", gCount = -1, gD = null, gSvg = null, gAct = -1;
@@ -555,34 +546,19 @@
     renderGraph();
   }
 
-  /* ---- P265b 横屏：场景页那一行并进顶栏 ----
-     用户原话「把行往上移动一些…场景编辑再退两次回到作品界面」。
-     横屏 390 高里顶栏 50 + 场景页头 50 + 逐句/源码 44，正文 145 才开始。做法：场景页头整行取消，
-     「流程｜列表 −＋□」「＋新场景」「保存本场景」「⋯」原节点搬进顶栏（竖屏 / 退出场景页时搬回原位），
-     回作品只按顶栏「‹ 作品」一次。只挪 DOM 位置，不新建任何入口。 */
+  /* ---- P265b 横屏：场景页那一行并进顶栏；P501 竖屏只并「⋯」，搬原节点、按记下的父/兄弟插回，不新建入口 ---- */
   function chromeSync(split) {
     var p = document.getElementById("scenePage"), mb = document.querySelector(".menubar");
     var more = document.querySelector("#scenePage .cp-head .scn-more, .menubar > .scn-more");
-    var on = !!(split && p && mb && more && p.classList.contains("open"));
-    if (on === DE.classList.contains("m-chrome-on")) return;
-    DE.classList.toggle("m-chrome-on", on);
-    var els = ["mGraphBar", "sceneAdd", "sceneSave"].map(function (id) { return document.getElementById(id); });
-    els[3] = more;
-    if (on) {
-      var pivot = document.getElementById("mTopPreview") || mb.firstChild;
-      els.forEach(function (el) {
-        if (!el) return;
-        el._mHome = [el.parentNode, el.nextSibling];
-        mb.insertBefore(el, pivot);
-      });
-    } else {
-      for (var i = els.length - 1; i >= 0; i--) {   // 倒着放回去：每样东西的「原后一个」这时都已归位
-        var el = els[i]; if (!el || !el._mHome) continue;
-        var h = el._mHome;
-        if (h[0]) { if (h[1] && h[1].parentNode === h[0]) h[0].insertBefore(el, h[1]); else h[0].appendChild(el); }
-        el._mHome = null;
-      }
-    }
+    var on = !!(p && mb && more && p.classList.contains("open") && (split || shell())), key = (on ? "1" : "0") + (split ? "1" : "0");
+    if (DE.__mChromeKey === key) return;            // 组合键：竖屏↔横屏时 on 不变也得搬/还
+    DE.__mChromeKey = key; DE.classList.toggle("m-chrome-on", on);
+    var pivot = function () { return document.getElementById("mTopPreview") || mb.firstChild; };
+    var home = function (el) { var h = el && el._mHome; if (!h) return; if (h[0]) h[0].insertBefore(el, (h[1] && h[1].parentNode === h[0]) ? h[1] : null); el._mHome = null; };
+    var put = function (el) { if (!el || el.parentNode === mb) return; el._mHome = [el.parentNode, el.nextSibling]; mb.insertBefore(el, pivot()); };
+    // 倒着处理：搬进顶栏时后来的贴着 pivot（顺序＝流程｜＋场景｜保存｜⋯），还位时先立后到的插回不打架
+    var els = [more, document.getElementById("sceneSave"), document.getElementById("sceneAdd"), document.getElementById("mGraphBar")];
+    for (var i = els.length - 1; i >= 0; i--) { var el = els[i]; if (!el) continue; if (on && (split || el === more)) put(el); else home(el); }
   }
 
   // 场景页自己会「打开 / 进详情」（P217 自动落到第一幕，不经列表点击）：盯它的 class，变了就把把手、收起钮、流程图补齐
@@ -637,10 +613,7 @@
     return bad;
   };
 
-  /* ---- P290 滚动保活：切走再回来，场景表单 / 源码 / 场景列表的滚动位置不许被重置（M2 F3/F4/F5）。
-     纯函数出口 __myonlScrollKeep / __myonlScrollRestore 给单测钉；DOM 侧只做快照与回填。
-     切换链路里若重建了节点，MutationObserver 在子树重建后下一帧回填保存值；纯函数级断言由单测覆盖，
-     真实 DOM 时序（重建晚于回填）由后续 Playwright 复测确认。 */
+  /* ---- P290 滚动保活：切走再回来，表单/源码/场景列表滚动位置不重置（M2 F3/F4/F5），纯函数出口给单测钉 ---- */
   var SCROLL_KEEP = { "#sceneForm": 0, "#source": 0, "#sceneList": 0 };
   function scrollKeepSave(map, id, top) { if (own(map, id)) map[id] = Math.max(0, top | 0); }
   function scrollKeepRestore(map, el) {
@@ -669,8 +642,7 @@
     });
   }
 
-  /* ---- P290 软键盘避让：聚焦表单输入框时滚进可视区；visualViewport 缩小（键盘弹起）再补一次。
-     M3 回归：430×932 场景台词框 rect 底 602 > 可视区高 559，被压出可视区（P249 同类问题）。 */
+  /* ---- P290 软键盘避让：聚焦输入框滚进可视区，visualViewport 缩小（键盘弹起）再补一次；M3 回归 430×932 台词框底 602 > 559 ---- */
   var FOCUSABLE = "input, select, textarea, [contenteditable]";
   function scrollFocusedIntoView() {
     var el = document.activeElement;
@@ -700,6 +672,33 @@
     var t = e.target && e.target.closest ? e.target.closest(".m-title2") : null;
     if (t) openRename();
   }, false);
+
+  /* ===== P501 手机导航合成一条：顶栏一个返回键固定「退一层」+ 一条面包屑（在哪层 · 本幕多少字） ===== */
+  function sceneState() { var p = document.getElementById("scenePage"); return { open: !!(p && p.classList.contains("open")), det: !!(p && p.classList.contains("m-detail")) }; }
+  function crumbSync() {
+    if (!shell()) return; var mb = document.querySelector(".menubar"); if (!mb) return;
+    var c = document.getElementById("mCrumb"), back = document.getElementById("mHomeBack");
+    if (!c) { c = document.createElement("span"); c.id = "mCrumb"; c.className = "m-crumb"; mb.appendChild(c); }
+    var t2 = mb.querySelector(".m-title2"), anchor = (t2 && t2.parentNode === mb) ? t2 : back;  // 排在作品名右
+    if (anchor && anchor.parentNode === mb && anchor.nextSibling !== c) mb.insertBefore(c, anchor.nextSibling);
+    var bt = back && back.querySelector(".mb-back-txt"), st = sceneState(), txt = "", ch = document.getElementById("sceneChars");
+    var b = document.querySelector("#sceneForm .sf-scene b");
+    if (!st.open) { if (bt) bt.textContent = "作品"; }
+    else { txt = st.det ? ((b && b.textContent.trim()) || "开场") : "场景列表";
+      if (st.det && ch && ch.textContent.trim()) txt += " · " + ch.textContent.trim();
+      if (bt) bt.textContent = st.det ? "场景列表" : "剧本"; }
+    if (c.textContent !== txt) c.textContent = c.title = txt;   // 两件事同一处收：文本与悬浮提示
+    DE.classList.toggle("m-crumb-on", !!txt);
+  }
+  document.addEventListener("click", function (e) {  // 捕获阶段先吃：场景页开着时只退一层，不跳作品库
+    var t = e.target && e.target.closest ? e.target.closest("#mHomeBack") : null, st = sceneState();
+    if (!t || !st.open) return;
+    e.preventDefault(); e.stopPropagation();
+    var b = document.querySelector(".scn-back"), c = document.getElementById("sceneClose");
+    if (st.det && b) b.click(); else if (c) c.click(); setTimeout(crumbSync, 40);
+  }, true);
+  setInterval(function () { if (shell() && !document.hidden) crumbSync(); }, 800);
+  setTimeout(crumbSync, 0); setTimeout(crumbSync, 600);
 
   window.addEventListener("resize", apply); try { if (window.visualViewport) window.visualViewport.addEventListener("resize", apply); } catch (e) {}
   window.addEventListener("orientationchange", function () { setTimeout(apply, 260); });

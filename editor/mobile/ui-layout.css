@@ -1,9 +1,5 @@
-/* P202 手机版面护栏（新文件，不挤 ui-fix.css 的预算）
-   四条规矩，一条都不能破：
-   ① 任何按钮/标签不折行、不被压窄；顶栏放不下就进「更多」，不压缩
-   ② 顶栏吃进状态栏高度，别再让系统时间压住第一行
-   ③ 浮层/抽屉不越安全区、不超屏，内容自己滚
-   ④ 浮动球给内容让位，不许盖字 */
+/* P202 手机版面护栏（新文件，不挤 ui-fix.css 预算）：① 按钮/标签不折行不压窄，顶栏放不下就进「更多」
+   ② 顶栏吃进状态栏高度 ③ 浮层不越安全区、内容自己滚 ④ 浮动球给内容让位 */
 html.m-shell .menubar {
   flex-wrap: nowrap !important; overflow-x: clip;
   padding-top: max(var(--safe-top, 0px), env(safe-area-inset-top, 0px));
@@ -13,11 +9,9 @@ html.m-shell .menubar > *:not(.menu-dropdown), html.m-shell .menubar .menu-item,
 html.m-shell .m-top-preview, html.m-shell #mHomeBack, html.m-shell #mFullscreen {
   flex: 0 0 auto !important; white-space: nowrap !important; height: 44px !important;
 }
-/* P302：手机上「菜单」贴着右边缘，下拉按左边距夹会跟宽度实测抢帧（实测左夹 174、
-   宽度下一帧涨到 216，右边界又顶到 390）。改成钉右边、左边自适应，永远留 8px */
+/* P302：手机上「菜单」贴右边缘，下拉钉右边、左边自适应，永远留 8px（左夹会跟宽度实测抢帧：实测左夹 174、下一帧宽涨到 216 又顶到 390） */
 html.m-shell .menu-dropdown { left: auto !important; right: 8px; }
-/* P259：顶栏几颗原来两种底 —— 「‹ 作品」「菜单」是 surface0 灰块，「查找」「预览」是
-   mantle 底 + 描边，一排里灰白混着。统一到 mantle，跟顶栏底色只差一档。 */
+/* P259：顶栏几颗原来两种底（「‹ 作品」「菜单」surface0 灰块，「查找」「预览」mantle 底+描边），统一到 mantle */
 html.m-shell .menubar #mHomeBack, html.m-shell .menubar .menu-item { background: var(--mantle) !important; border-radius: 4px !important; }
 /* 竖屏顶栏实测溢出：390 宽时全屏按钮右边界 405、工具按钮 445，都被切掉。全屏改到「菜单」里；P260 查找也收掉（入口在 ⋯ 弹层「查找台词」），收掉后作品名顶到原查找位置。
    收完还是超（作品名一长就顶出去：390 宽实测最右到 435）：间距 8→4，作品名限宽省略 */
@@ -28,10 +22,7 @@ html.m-shell .menubar .m-title2 { position: static; transform: none; flex: 0 1 a
 @media (min-width:700px) and (max-height:520px) { html.m-shell .menubar .m-title2 { max-width: min(36vw, calc(100vw - 546px)); } }
 /* P388：竖屏 360/390 的长标题会盖到「预览」（360 叠 12px、390 叠 2px）；取 min(36vw, 100vw-258)，留 2。 */
 @media (orientation: portrait) { html.m-shell .menubar .m-title2 { max-width: min(36vw, calc(100vw - 258px)); } }
-/* P260：作品名不再居中飘着 —— 「‹ 作品」右边原来让了 108px 给它居中，现在贴着「‹ 作品」，右侧那组靠右。
-   P279：靠右的 auto 只给右组领头那一颗。竖屏/非分栏时右组领头是 #mTopPreview；横屏 m-chrome-on 时
-   右组领头是 #mGraphBar（editor.css 给它 margin-left:auto），这里再给 #mTopPreview 一个 auto，
-   两个 auto 会把空白平分，⋯ 与 ▶ 之间塌出一个 200+px 的洞。 */
+/* P260 作品名贴「‹ 作品」，右侧那组靠右；auto 只给右组领头那颗（竖屏是 #mTopPreview，分栏态是 #mGraphBar） */
 html.m-shell .menubar > #mHomeBack { margin-right: 8px !important; } html.m-shell:not(.m-chrome-on) .menubar #mTopPreview { margin-left: auto !important; }
 /* 横屏只留「返回 / 作品名 / 预览 / 菜单」四个，编辑/视图/运行/帮助收进「菜单」 */
 html.m-shell.m-wide .menubar .menu-item:not([data-menu="file"]),
@@ -85,9 +76,8 @@ html.m-shell.m-wide .center-page {
 .p202-cancel { border: 0; background: transparent; color: var(--subtext0); }
 .p202-ok { border: 0; background: transparent; color: var(--blue-ink); font-weight: 600; }
 
-/* ===== P203 作品卡「⋯」/ 垃圾箱 / 素材库 / 教程两版 =====
-   卡从 <button> 改成 <div>（button 里不能再套 button），所以这里把原来靠
-   button 默认样式撑着的那几项（宽、flex、光标）显式给回来。 */
+/* P203 作品卡「⋯」/ 垃圾箱 / 素材库 / 教程两版：卡从 <button> 改成 <div>（里面不能再套 button），
+   这里把原来靠 button 默认样式撑着的宽、flex、光标显式给回来。 */
 html.m-shell .m-home-card {
   display: flex; align-items: center; gap: 12px; position: relative;
   width: 100%; box-sizing: border-box; padding-right: 46px; cursor: pointer;
@@ -171,9 +161,8 @@ html.m-shell .m-lib-body > .m-bin-empty { margin: auto 0; }
 /* 横屏首页：最后一张卡不许被底栏切一半（截图里那张「我的第一个游戏」只剩上半） */
 html.m-shell.m-wide .m-home { padding-bottom: calc(62px + env(safe-area-inset-bottom, 0px)) !important; }
 html.m-shell.m-wide .m-home-list { padding-bottom: 6px; }
-/* ===== P204 相册式二级页：整页 + 左上返回箭头 + 标题居中 + 右上动作 =====
-   用户原话「很少有这种回去的箭头」「不喜欢把很多东西都放在最上面那行的中间」。
-   所以二级页不再用底部抽屉，改成和手机相册「最近删除」同一套骨架。 */
+/* P204 相册式二级页：整页 + 左上返回箭头 + 标题居中 + 右上动作（用户「很少有这种回去的箭头」，
+   二级页不再用底部抽屉，改成手机相册「最近删除」同一套骨架）。 */
 .m-bin-page, .m-lib-page {
   position: fixed; inset: 0; z-index: 600; background: var(--base); color: var(--text);
   display: flex; flex-direction: column; overflow: hidden;
@@ -403,19 +392,9 @@ html.m-shell .m-set-row.m-set-link em {
 .m-sub-h { margin: 18px 0 6px; font-size: 15px; font-weight: 600; color: var(--text); }
 .m-sub-h:first-child { margin-top: 2px; }
 .m-sub-p { font-size: 14px; line-height: 1.75; color: var(--subtext1); }
-/* ================= P216 二级页触控目标补齐 44px =================
-   尺寸底板（13 档 × 6 页）实测：首页已经全过，但二级页还有一批点不准的：
-     .m-bin-act「选择 / 完成」   76×40
-     .m-profile-nm「用户」        36×28
-     .m-profile-pen「✎」          26×26
-     .m-seg button 主题/方向/比例  58×37
-     .m-swatches button 色板圆点   32×32
-   总纲第 4 节的 44px 是硬线。这里只补点击区，**不改视觉尺寸**：
-   色板圆点看着还是 32px，靠一个居中的 44×44 伪元素把可点范围撑开
-   （伪元素属于按钮本体，参与命中测试）。圆点之间 gap 14px，
-   44-32=12 两边各 6，撑完还剩 2px，不会互相盖住。
-   为什么写在这里：editor.css 已 3379 = cap 3379 零余量，
-   而这些规则的原定义就在 editor.css 里，只能用 html.m-shell 提特异性覆盖。 */
+/* P216 二级页触控目标补齐 44px（底板实测：选择/完成 76×40、用户 36×28、✎ 26×26、主题 58×37、色板 32×32）。
+   只补点击区不改视觉尺寸：圆点仍 32px，靠居中 44×44 伪元素撑命中（gap 14，撑完剩 2px 不互相盖）。
+   写这里是因为原定义在 editor.css（零余量），只能用 html.m-shell 提特异性覆盖。 */
 html.m-shell .m-bin-act { height: 44px; }
 html.m-shell .m-profile-nm { min-height: 44px; display: inline-flex; align-items: center; }
 html.m-shell .m-profile-pen { width: 44px; height: 44px; font-size: 16px; }
@@ -444,9 +423,8 @@ html.m-shell .m-bin-sel .m-bin-top .m-back {
   width: auto; min-width: 44px; padding: 0 6px;
   font-size: 15px; white-space: nowrap; justify-content: flex-start;
 }
-/* P218：空垃圾箱那句话原来被当成三列网格里的**一格**（1fr = 114px），
-   390 宽的屏只用了 114，折成五行（实测 w=114 / h=128，行高 22.95）。
-   空态不是卡片，它要占满整行。 */
+/* P218：空垃圾箱那句话原来被当成三列网格里的一格（1fr = 114px），390 宽只用了 114 就折成五行
+   （实测 w=114 / h=128 / 行高 22.95）；空态不是卡片，要占满整行。 */
 html.m-shell .m-bin-grid > .m-bin-empty {
   grid-column: 1 / -1; max-width: 300px; margin: 10px auto 0; line-height: 1.75;
 }
@@ -512,12 +490,8 @@ html.m-shell .m-home { padding-top: calc(14px + var(--safe-pad-top)) !important;
    真正收敛成几个入口属于产品取舍，等拍板。 */
 html.m-shell .menubar { overflow-x: auto; scrollbar-width: none; }
 html.m-shell .menubar::-webkit-scrollbar { display: none; }
-/* ===== P222 手机端场景列表 = 文件夹树 =====
-   数据来源：剧本里的 @chapter（editor_scene.js 已经在生成 .scene-chapter 行）。
-   这里只改观感，不许改高度 —— 列表是虚拟滚动，行高由 JS 定死（幕 54px / 章节 30px），
-   改高度会让点击区域和滚动位置全错。
-   章节行：实心底色 + 圆角，读起来像一个文件夹。
-   幕行：左缩进 18px + 一条竖线挂到所属章节，当前幕那条竖线变蓝。 */
+/* P222 手机端场景列表 = 文件夹树：数据来自 @chapter，只改观感不改高度（行高 JS 定死：幕 54 / 章节 30）。
+   章节行实心底+圆角像文件夹，幕行左缩进 18px 挂竖线，当前幕竖线变蓝。 */
 html.m-shell .scene-page .scene-chapter {
   background: var(--mantle) !important; border-radius: 8px;
   padding: 0 10px !important; color: var(--text) !important; font-size: 12.5px !important;
@@ -586,9 +560,8 @@ html.m-shell .m-bin-act:active,
 html.m-shell .m-bin-act:focus {
   background: transparent !important;
 }
-/* ===== P251：素材页第四个 tab「笔记」 =====
-   笔记跟图片/音乐/视频放同一页：都是做东西要用的料。列表照笔记 App 的样子——
-   标题取正文第一行，下面一行是"多久以前 + 几个字"，整行可点，右侧一个「删」。 */
+/* P251 素材页第四个 tab「笔记」：跟图片/音乐/视频同页，照笔记 App 的样子 —— 标题取正文第一行，
+   副行「多久以前 + 几个字」，整行可点，右侧一个「删」。 */
 html.m-shell .m-note-row {
   display: flex; align-items: center; gap: 10px;
   padding: 12px 14px; border-bottom: 1px solid var(--surface0);
@@ -619,11 +592,8 @@ html.m-shell .m-note-ta {
    真机冷启动截图里就是「设置」上面浮着一块蓝字。手机只留顶部那条细进度条，
    电脑端保持原样（那边右下角是空的）。 */
 html.m-shell .splash-badge { display: none !important; }
-/* P257：卡片「⋯」改成贴着按钮弹的小浮层。
-   上一版是底部抽屉：铺满整屏、四行按钮贴着屏幕边、还压一层灰罩 —— 用户一眼就否了
-   （「不要出现灰色，这样很难看」「不占全屏」「不要靠着屏幕边缘」）。
-   现在：白/深底、无边框无灰罩、圆角 14、只做投影；位置贴着那颗 ⋯，落在卡片外侧，
-   不盖住正在看的那张卡；点屏幕任何别的地方就收起。 */
+/* P257 卡片「⋯」改成贴着按钮弹的小浮层：白/深底、无边框无灰罩、圆角 14、落在卡片外侧不盖卡，点别处收起
+   （上一版满屏抽屉 + 灰罩 + 贴屏幕边，用户一眼否了）。 */
 html.m-shell .m-more-pop {
   position: fixed; z-index: 640; min-width: 178px; padding: 6px;
   background: var(--base); border: 1px solid var(--surface0); border-radius: 8px;
@@ -698,6 +668,36 @@ html.m-shell .m-exp-row:focus-visible {
   border-color: var(--surface2);
   color: var(--text);
   outline: none;
+}
+/* P501 手机导航合成一条 + 竖向压紧：顶栏一个返回键（固定「退一层」）+ 作品名 + 面包屑（当前幕 · 字数），
+   「预览」撤掉（底栏本来就有同一个 tab）；场景页头整行取消、⋯ 搬进顶栏；模式条 52→36（热区靠 40-scene 的 44px ::after）。 */
+html.m-shell #mTopPreview { display: none !important; }
+/* 下面两条原来只写在「横屏 ≥700」块里，竖屏拿不到：页头没取消、⋯ 只有 29 宽 */
+html.m-shell.m-chrome-on #scenePage .cp-head { display: none !important; }
+html.m-shell.m-chrome-on #scenePage .scn-pop { top: 6px; }
+html.m-shell .menubar > .scn-more { display: inline-flex !important; align-items: center; justify-content: center; width: 44px !important; min-width: 44px; padding: 0; font-size: 17px; line-height: 1; }
+html.m-shell #mHomeBack { margin-right: 4px !important; }
+html.m-shell .menubar .m-crumb {
+  display: none; flex: 0 1 auto; min-width: 0; height: 44px; line-height: 44px; font-size: 12.5px;
+  color: var(--subtext0); padding-left: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+html.m-shell.m-crumb-on .menubar .m-crumb { display: block; flex: 1 1 auto !important; }
+html.m-shell.m-crumb-on .menubar .m-crumb::before { content: "› "; color: var(--overlay0); }
+html.m-shell .menubar .menu-item[data-menu="file"] { margin-left: auto !important; }
+html.m-shell #scenePage .m-modebar { height: 36px !important; padding: 0 8px !important; }
+html.m-shell #scenePage .m-modebar .m-mode { height: 36px !important; font-size: 12.5px !important; }
+html.m-shell #scenePage .sf-scene b { font-size: 15px !important; }
+html.m-shell #scenePage .sf-scene { margin-bottom: 2px; }
+/* 竖屏「场景 开场」和面包屑「› 开场」是同一件事，横屏右栏才留（分栏时一眼要看幕名） */
+html.m-shell:not(.m-wide) #scenePage.m-detail .sf-scene { display: none; }
+html.m-shell #scenePage .scene-form { padding-top: 8px; }
+html.m-shell #scenePage .sf-stage-wrap { margin-top: 6px; }
+@media (orientation: landscape) and (max-height: 520px) {
+  html.m-shell #scenePage .m-modebar { height: 30px !important; }
+  html.m-shell #scenePage .m-modebar .m-mode { height: 30px !important; }
+  html.m-shell #scenePage .scene-form { padding-top: 2px; }
+  html.m-shell #scenePage .sf-stage-wrap { margin-top: 0; }
+  html.m-shell.m-crumb-on.m-wide .menubar .m-crumb { flex: 0 1 auto !important; }   /* 横屏顶栏本来就松，别撑满去挤 ⋯ */
 }
 /* P377：844×390 的素材动作表只露出前 4 行，后两行要盲滑。横屏改成两列，5 行全在一屏里。 */
 @media (orientation: landscape) and (max-height: 520px) { html.m-shell .m-act-panel { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; max-height: calc(100dvh - 48px); } html.m-shell .m-act-title, html.m-shell .m-act-group { grid-column: 1 / -1; } }
