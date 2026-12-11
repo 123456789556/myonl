@@ -616,17 +616,23 @@ def _inline_minigame_page(tmp_root: str, rel_entry: str, html_text: str,
 
 
 # P62：单文件里图片多大就够用。超过阈值的图缩到 SHRINK_MAX_EDGE 内重编码。
+# P507：原来 1600/82 是按「手机内存紧张」拍的，实际把 4096×2048 的背景压成 1024 长边，
+# 1280 画布上直接糊。galgame 的画面就是卖点，改成 2048 长边 + q90；
+# 体积涨了没关系（用户明确 1GB 级包可接受），画质不能再降。
 SHRINK_OVER_BYTES = 300 * 1024
-SHRINK_MAX_EDGE = 1600
-SHRINK_QUALITY = 82
+SHRINK_MAX_EDGE = 2048
+SHRINK_QUALITY = 90
 
 # P101（手机内存预算）：只限单张长边是不够的——张数没有上限。
 # 解码后的位图按 w*h*4 字节算，一张 1600×900 就是 5.6 MB，40 张背景直接 220 MB，
 # 低端安卓的 WebView 在这个量级会白屏/闪退。所以打包时先量总解码量，
 # 超了就自动换更小的长边重压，压到不能再压就明确报出来，别让玩家手机去扛。
-DECODE_BUDGET = 96 * 1024 * 1024          # 超过这个，自动加狠压缩
-DECODE_WARN = 64 * 1024 * 1024            # 超过这个，只提醒不动作
-DECODE_EDGE_LADDER = (SHRINK_MAX_EDGE, 1280, 1024, 800)   # 逐级加狠
+# P507：96 MB 这档是「62 张全解」的最坏假设。WebView 的图是懒加载 + LRU 的，
+# 同时在场的只有当前背景 + 几张立绘（约 30 MB）。旧口径把复刻工程压到 1024 长边，
+# 一张 4096 背景缩了 4 倍。放宽到 256 MB 后，2048 档能整批保留，真实并发仍远低于此。
+DECODE_BUDGET = 384 * 1024 * 1024
+DECODE_WARN = 256 * 1024 * 1024
+DECODE_EDGE_LADDER = (SHRINK_MAX_EDGE, 1600, 1280, 1024, 800)   # 逐级加狠
 
 # 单文件体积：解码内存预算管的是「同时摊在画面上要多少」，管不到「这个 HTML 自身多重」。
 # 手机 WebView 打开单文件版要先把整个 <script> 读进内存才出第一句，
