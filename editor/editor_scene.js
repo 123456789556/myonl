@@ -97,38 +97,11 @@
   }
 
   // 先认双括号，再按「方括号深度」找单括号的闭合位置，不能用惰性正则（会把嵌套名截断）。
-  function stripLeadColon(s) {
-    s = String(s == null ? "" : s).trim();
-    return /^[:：]/.test(s) ? s.slice(1).trim() : s;
-  }
+  // 台词解析整块搬到 editor_say.js（P484）：那边按「已登记角色才算角色台词」判定，
+  // 纯旁白 `@ 她在雨里站着。` 不会再被拆成「角色=她在雨里站着。」+ 空正文。
   function parseSayLine(t) {
-    if (t.indexOf("@[[") === 0) {
-      var c2 = t.indexOf("]]", 3);
-      if (c2 > 3) {
-        var who2 = t.slice(3, c2).trim();
-        if (who2) return { who: who2, text: stripLeadColon(t.slice(c2 + 2)), style: "bracket2" };
-      }
-      return null;
-    }
-    if (t.indexOf("@[") === 0) {
-      var depth = 0, close = -1;
-      for (var k = 2; k < t.length; k++) {
-        var ch = t.charAt(k);
-        if (ch === "[") depth += 1;
-        else if (ch === "]") {
-          if (depth === 0) { close = k; break; }
-          depth -= 1;
-        }
-      }
-      if (close > 2) {
-        var who = t.slice(2, close).trim();
-        if (who) return { who: who, text: stripLeadColon(t.slice(close + 1)), style: "bracket" };
-      }
-      return null;
-    }
-    var m = t.match(/^@\s+(\S+)(?:\s+(.*))?$/);
-    if (m) return { who: m[1], text: (m[2] || "").trim(), style: "plain" };
-    return null;
+    var pool = charactersSafe();
+    return window.MYONLSay.parse(t, function (n) { return pool.indexOf(n) >= 0; });
   }
 
   function parseScene(lines, sc) {
@@ -167,7 +140,8 @@
       if (/^@choice\s*:/.test(t.trim())) choiceLine = i;
       // 台词三种写法：@[[角色]] 整屏 / @[角色] 普通 / @ 角色 文本（旧写法）
       var said = parseSayLine(t);
-      if (said) m.says.push({ i: i, who: said.who, text: said.text, style: said.style });
+      if (said) m.says.push({ i: i, who: said.who, text: said.text, style: said.style,
+        voice: window.MYONLSay.voiceAt(seg, i) });
     }
     if (choiceLine >= 0) {
       for (var j = choiceLine + 1; j < seg.length; j++) {
@@ -580,7 +554,8 @@
       });
     }
     $("sfAddChar").addEventListener("click", function () { model.chars.push({ added: true, name: charactersSafe()[0] || "", expr: "" }); renderForm(); });
-    $("sfAddSay").addEventListener("click", function () { model.says.push({ added: true, who: charactersSafe()[0] || "", text: "" }); renderForm(); });
+    // P484：新加一句默认「旁白」——不选角色也能直接写字，想指定角色再下拉
+    $("sfAddSay").addEventListener("click", function () { model.says.push({ added: true, who: "", text: "", voice: "" }); renderForm(); });
     $("sfAddOpt").addEventListener("click", function () { model.options.push({ added: true, text: "", target: "" }); renderForm(); });
     // P273：演出面板（新增一条 / 换子命令 / 清除前景）
     var perfBox = formEl.querySelector(".sf-perf-box");
@@ -676,21 +651,25 @@
     model.newChars = chars;
     var sayEls = formEl.querySelectorAll(".sf-say");
     var says = [];
+    var owned = {};          // P484：这些行号的 @voice 已由台词卡片接管，演出面板别再恢复
     for (var j = 0; j < sayEls.length; j++) {
       var who = sayEls[j].querySelector(".sf-who"), txt = sayEls[j].querySelector(".sf-text");
       if (!who) continue;
       var t2 = (txt && txt.value) || "";
-      // 空句直接丢；有字但没选角色，兜底成「旁白」，否则用户加了句等于没加
+      // 空句直接丢；没选角色就是旁白（P484：不再兜底成字符串「旁白」）
       if (!t2.trim()) continue;
-      var wv = who.value || "旁白";
+      var vsel = sayEls[j].querySelector(".sf-voice");
       var si = parseInt(sayEls[j].getAttribute("data-i"), 10);
       var baseSay = (!isNaN(si) && model.says[si]) ? model.says[si] : null;
+      if (baseSay && baseSay.i != null) owned[baseSay.i + 1] = 1;
       // 新加的台词默认用方括号写法（不用先登记角色）；原有台词保留原写法
       says.push({ i: (baseSay && baseSay.i != null) ? baseSay.i : null,
-                  who: wv, text: t2,
+                  who: who.value || "", text: t2,
+                  voice: vsel ? vsel.value : "",
                   style: who.value ? ((baseSay && baseSay.style) || "bracket") : "plain" });
     }
     model.newSays = says;
+    model.sayVoiceOwned = owned;
     var optEls = formEl.querySelectorAll(".sf-opt");
     var opts = [];
     for (var k = 0; k < optEls.length; k++) {
@@ -771,12 +750,12 @@
     sayIdx.forEach(function (idx) { seg[idx] = null; });
     var sayAnchor = sayIdx.length ? sayIdx[sayIdx.length - 1] : castAnchor;
     model.newSays.forEach(function (x) {
-      var line = x.style === "bracket2" ? "@[[" + x.who + "]]"
-        : x.style === "bracket" ? "@[" + x.who + "]"
-          : x.who ? "@ " + x.who : "@";
-      if (x.text) line += " " + x.text;
+      // P484：台词拼行交给 editor_say.js，与解析同一份规则（旁白写 `@ 文本`）
+      var line = window.MYONLSay.lineOf({ style: x.style, who: x.who, text: x.text });
       if (x.i != null && sayAt[x.i]) seg[x.i] = line;
       else markAdd(sayAnchor, [line]);
+      // 这句配了音 → 紧跟着写 @voice；没配就不写（引擎允许多数台词没有语音）
+      if (x.voice) markAdd(x.i != null && sayAt[x.i] ? x.i : sayAnchor, ["@voice " + x.voice]);
     });
 
     var firstEnd = -1;
@@ -820,6 +799,8 @@
     (model.perf || []).forEach(function (p) { if (p.i != null) perfAt[p.i] = 1; });
     var perfEnd = firstEnd >= 0 ? firstEnd - 1 : seg.length - 1;
     (model.newPerf || []).forEach(function (p) {
+      // P484：紧跟台词的配音已由台词卡片的「配音」下拉接管，别再恢复成两条
+      if (p.op === "voice" && p.i != null && (model.sayVoiceOwned || {})[p.i]) return;
       var pl = window.MYONLPerf.line(p);
       if (!pl) return;
       if (p.i != null && perfAt[p.i]) seg[p.i] = pl;

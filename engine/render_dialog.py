@@ -218,6 +218,7 @@ class DialogMixin:
                 _off_y = 0
             if _off_y:
                 dlg["offset_y"] = int(dlg.get("offset_y", 0)) + _off_y
+        _pw, box_x = 0, 0
         if kind == "nvl":
             top = int(dlg.get("top", 200))
             bottom = int(dlg.get("bottom", 60))
@@ -228,32 +229,49 @@ class DialogMixin:
             top = h - height
             # P53：贴图皮肤可另加左右内边距（pad_x），默认 0 与旧版完全一致
             margin = int(dlg.get("margin", 24)) + int(dlg.get("pad_x", 0) or 0)
+            # P485：panel_width>0 时面板居中、比全宽窄（原作 1280×720 下 885 宽），
+            # 正文与名字都跟着缩进到框内，否则字会飘到面板左边的画面上。
+            _pw = int(dlg.get("panel_width", 0) or 0)
+            box_x = (w - _pw) // 2 if _pw > 0 else 0
+            margin += box_x
             line_gap = 0
         # P51：玩家可调几何——布局与绘制共用同一偏移（off_x/off_y）
         off_x = int(dlg.get("offset_x", 0))
         off_y = int(dlg.get("offset_y", 0))
         top += off_y
         margin = max(0, margin + off_x)
+        # P485：文本带宽度——panel_width>0 时是面板内宽，否则全宽减两侧留白
+        text_w = (_pw if _pw > 0 else w) - (margin - box_x) * 2
         # 角色名颜色取 characters 定义（未定义/非法用白色）
-        name_color = (255, 255, 255)
+        # P485：面板被写成浅底（原作 @box style=light 白底）时白名字等于没写，默认改深色
+        base = dialog_skin.panel_color(dlg, self.config)
+        name_color = (26, 26, 26) if (base[0] * 299 + base[1] * 587 + base[2] * 114) // 1000 > 140 \
+            else (255, 255, 255)
         if char is not None:
+            # P485：只在自己写了 color 时覆盖；以前写的是 `or "#ffffff"`，
+            # 遇到「登记了角色但没配色」的情况就硬落白色，浅底面板上等于隐形。
+            raw_color = (characters.get(char) or {}).get("color") or ""
             try:
-                name_color = pygame.Color(
-                    (characters.get(char) or {}).get("color") or "#ffffff"
-                )
+                if raw_color:
+                    name_color = pygame.Color(raw_color)
             except (ValueError, TypeError):
                 pass
         line_h = self._font.get_linesize()
         # P44-D：旁白与角色台词共用同一套排版基线——名字行下方起排，
         # 保证两种说话栏的正文位置、字号、对齐方式完全一致。
+        # P485：旁白不预留角色名那一行——桌面原来旁白上方凭空少一行正文，
+        # 手机端（myonl-player.js 的 nameH）本来就不留，这次两端对齐。
+        pad_y = int(dlg.get("pad_y", 0) or 0)
         if kind == "nvl":
             start_y = top + int(dlg.get("narration_y", 16))
+        elif char is None:
+            start_y = top + int(dlg.get("name_y", 12)) + pad_y
         else:
             # P53：贴图皮肤的纵向上内边距（pad_y）同名字行与正文一起下移，默认 0
             start_y = top + int(dlg.get("name_y", 12)) + self._font.get_height() \
-                + int(dlg.get("name_gap", 8)) + int(dlg.get("pad_y", 0) or 0)
+                + int(dlg.get("name_gap", 8)) + pad_y
         # P46：折行按去标记纯文本计算（与旧版式一致），样式由 rich 行逐片段绘制
-        lines = self._wrap_text_cached(richtext.strip(shown), self._font, w - margin * 2)
+        lines = self._wrap_text_cached(richtext.strip(shown), self._font, text_w)
         rich = self._rich_segments(shown, lines)
         # 可用行数：布局高度 - 顶部偏移 - 底留一行（防最后一行贴边）
         # P30-S1-5：选项态（pending）不分页，全文一页（玩家优先看选项）
@@ -277,7 +295,8 @@ class DialogMixin:
             "rich_pages": rich_pages,  # P46：与 pages 同构的样式分页
             "align": self._text_align(dlg),  # P46：left/center/right（非法值已回落 left）
             "pages": pages,
-            "color": self.config.color("dialog_fg_dim") if pending else self.config.color("dialog_fg"),
+            # P485：layout 里可写 fg / fg_dim 覆盖字色（原作 box_style light = 黑字）
+            "color": dialog_skin.text_color(dlg, self.config, pending),
             "start_y": start_y,
             "line_h": line_h,
             "margin": margin,
@@ -371,7 +390,8 @@ class DialogMixin:
                 self._screen.blit(shadow, shadow_rect.topleft)
                 hover = self._hovered(rect)
                 panel = self._rounded_panel(
-                    rect, self.config.theme_color("surface"), bg_alpha, radius,
+                    # P485：layout 可写 panel=#rrggbb 覆盖面板底色（原作 light = 白底）
+                    rect, dialog_skin.panel_color(dlg, self.config), bg_alpha, radius,
                     border_color=self.config.theme_color("primary") if hover else None,
                     border_width=1 if hover else 0,
                     pixelated=self.config.pixelated(), pixel_scale=pixel_scale,

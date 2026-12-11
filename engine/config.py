@@ -145,6 +145,10 @@ DEFAULTS = {
             "next_arrow": True,
             # P46 正文对齐：left（默认，左对齐顶格）/ center / right；旁白与台词同规范
             "align": "left",
+            # P485：面板/字色按布局覆盖，空串=用主题色（原作 @box style=light = 白底黑字）
+            "panel": "",
+            "fg": "",
+            "fg_dim": "",
             # 字幕隐藏条（对话框顶部的悬停机关）：
             # - capture_height: 捕获区高度（鼠标悬停判定区域，默认 24px）
             # - line_height: 显现的顶边细线高度（默认 2px）
@@ -270,6 +274,8 @@ _DIALOGUE_SKIN_KEYS = frozenset({
     "panel_image", "panel_slice", "panel_tint", "panel_fade",
     "panel_fade_bottom", "panel_texture", "panel_texture_alpha",
     "panel_alpha", "pad_x", "pad_y",
+    # P485：颜色也随 default 段继承（nvl 未单独配色时跟主对话框一致）
+    "panel", "fg", "fg_dim",
 })
 
 

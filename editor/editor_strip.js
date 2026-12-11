@@ -22,11 +22,14 @@
 
   function card(s, i, pool, tools) {
     var esc = tools.esc, optsHtml = tools.optsHtml;
-    var label = pool.length ? "角色…" : "（还没建角色）";
+    // P484：第一项是「旁白」——不指定角色也能写正文，想挂角色再下拉选
+    var label = pool.length ? "旁白" : "旁白（还没建角色）";
     return '<div class="sf-say sf-card" data-i="' + i + '">' +
       '<div class="sf-card-head">' +
         '<span class="sf-card-no">' + (i + 1) + "</span>" +
         '<select class="sf-who">' + optsHtml(pool, s.who, label) + "</select>" +
+        '<input class="sf-voice" list="sfPerfAudio" placeholder="不配音"' +
+          ' title="这句要不要配音：填音频名就播，留空就不播" value="' + esc(s.voice || "") + '">' +
         '<button type="button" class="icon-btn sf-del" data-kind="say" data-i="' + i + '" title="删掉这句">✕</button>' +
       "</div>" +
       '<textarea class="sf-text" rows="2" placeholder="台词内容">' + esc(s.text) + "</textarea>" +

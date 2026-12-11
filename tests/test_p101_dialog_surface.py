@@ -56,8 +56,10 @@ def test_non_classic_styles_do_not_paint_a_rect():
     assert "return rect" in body_after
     # 全宽渐变画到 viewW，而不是 roundRect 那块 w
     assert "ctx.fillRect(0, ty0, L.viewW, L.viewH - ty0)" in panel
-    # 走到矩形那条路的只有经典档
-    assert "roundRect(x, y, w, h, radius, panelFill(x, y, w, h))" in panel
+    # 走到矩形那条路的只有经典档（P485：面板底色可由作品覆盖，所以 panelFill 多带一个 tint 参数）
+    assert "roundRect(x, y, w, h, radius, panelFill(x, y, w, h, vis.panelTint))" in panel
+    # 作品给了底色时，那层不透明 surface 不能再盖上去（否则白框被涂黑）
+    assert "} else if (!vis.panelTint) {" in panel
 
 
 def test_panel_height_follows_the_real_line_count():

@@ -298,9 +298,17 @@
   function visual() {
     const dlg = cfg("dialogue.default", {}) || {};
     const light = PREF.read === "light";
+    // P485：与桌面 dialog_skin 同源 —— dialogue.default 的 panel / fg 优先；浅底要翻深色，否则白上白
+    const paint = /^#[0-9a-f]{6}$/i.test(dlg.panel || "") ? dlg.panel : "";
+    const ink = /^#[0-9a-f]{6}$/i.test(dlg.fg || "") ? dlg.fg : "";
+    const pale = !!paint && (parseInt(paint.substr(1, 2), 16) * 299
+      + parseInt(paint.substr(3, 2), 16) * 587 + parseInt(paint.substr(5, 2), 16) * 114) / 1000 > 140;
     return {
       surface: light ? "#f5f0e5" : rgb(cfg("theme.surface", null), "#14161f"),
-      textColor: light ? "#211d17" : rgb(cfg("colors.dialog_fg", null), "#f4f6ff"),
+      textColor: ink || (paint ? (pale ? "#1a1a1a" : "#f4f6ff")
+        : (light ? "#211d17" : rgb(cfg("colors.dialog_fg", null), "#f4f6ff"))),
+      panelPale: !!pale,
+      panelTint: paint,
       accent: light ? "#2456b0" : rgb(cfg("theme.primary", null), "#0e639c"),
       bgAlpha: light ? 0.94 : Math.max(0.62, Math.min(1, (dlg.bg_alpha || 176) / 255 + 0.22)),
       radius: Math.round(Math.max(10, (dlg.radius || 8) * 1.5)),
@@ -2229,6 +2237,9 @@
   //   1 悬浮   左右内缩、上缘全透、底 0.80 —— 画面从面板里透出来（默认）
   //   2 极简   只留文字和一层很薄的压暗，不铺底 —— 想看图的人用
   function dlgStyle() {
+    // P485：作品给了面板底色就走矩形档 —— 幕式渐变不画矩形，白底无处可画，只剩白字悬着
+    const d0 = cfg("dialogue.default", {}) || {};
+    if (/^#[0-9a-f]{6}$/i.test(d0.panel || "")) return 0;
     const s = Number(PREF.dlg);
     return Number.isFinite(s) ? Math.max(0, Math.min(2, Math.trunc(s))) : 1;
   }
@@ -2260,7 +2271,9 @@
   /* 面板底色（只给经典档用）：原来是一块死黑（rgba(10,12,18,.90)）压在背景上，边缘像贴了张黑纸。
      P97：上缘化开、往下才压实 —— 顶上不会留一条亮带。
      P101：1/2 两档根本不走矩形（drawPanel 里铺全宽渐变），底只有经典档需要，所以这里不再分档。 */
-  function panelFill(x, y, w, h) {
+  function panelFill(x, y, w, h, tint) {
+    // P485：作品在 dialogue.default 里写了 panel=#rrggbb 就照它画（原作 @box style=light = 白底）
+    if (tint) return hexA(tint, 0.97);
     const g = ctx.createLinearGradient(0, y, 0, y + h);
     if (PREF.read === "light") {
       g.addColorStop(0, "rgba(245,240,229,.95)");
@@ -2336,7 +2349,7 @@
     // 先垫一层不透明底：贴图皮肤本体常是半透明 PNG，不垫的话背景/立绘会透上来，
     // 台词就不好读了（桌面端皮肤是在底板上叠的，这里保持同样的观感）。
     // P97：不再挂大投影 —— 幕式面板靠渐变和画面接续，再加一圈阴影又变回"纸片"。
-    roundRect(x, y, w, h, radius, panelFill(x, y, w, h));
+    roundRect(x, y, w, h, radius, panelFill(x, y, w, h, vis.panelTint));
     if (skin) {
       ctx.save();
       ctx.globalAlpha = vis.panel.alpha;
@@ -2354,7 +2367,7 @@
         ctx.fillRect(x, y, w, h);
         ctx.restore();
       }
-    } else {
+    } else if (!vis.panelTint) {   // P485：作品给了底色时这层不盖，否则等于把白框涂黑
       roundRect(x, y, w, h, radius, vis.surface, vis.bgAlpha);
     }
     // P97：横屏不画上缘线。竖屏那条线只有 92% 宽，收得住；横屏面板占屏 81%，
@@ -2418,14 +2431,15 @@
         roundRect(-tapeW / 2, 0, tapeW, tapeH, Math.round(tapeH * 0.22), hexA(tint, 0.55));
         ctx.restore();
       }
-      roundRect(plateX, plateY, pw, plateH, Math.round(plateH * 0.30), "rgba(255,255,255,.075)");
+      roundRect(plateX, plateY, pw, plateH, Math.round(plateH * 0.30),
+               vis.panelPale ? "rgba(0,0,0,.055)" : "rgba(255,255,255,.075)");
       roundRect(plateX + Math.round(plateH * 0.28),
                 plateY + Math.round(plateH * 0.20),
                 Math.max(2, Math.round(plateH * 0.105)),
                 plateH - Math.round(plateH * 0.40),
                 2, hexA(tint, 0.92));
       ctx.save();
-      ctx.fillStyle = "rgba(242,246,255,.96)";
+      ctx.fillStyle = vis.panelPale ? "#1a1a1a" : "rgba(242,246,255,.96)";   // P485：白底上白名字等于没写
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
       ctx.fillText(say.char,

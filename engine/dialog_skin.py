@@ -269,3 +269,29 @@ def solid_panel(width: int, height: int, rgb: Iterable[int], alpha: int,
         body = pygame.transform.scale(small, surf.get_size())
     surf.blit(body, (0, 0))
     return surf
+
+# ---------- P485：对话布局 kind 的颜色覆盖 ----------
+# 原作 `@box style=light|dark` 对应两种面板底色与字色（Nova dialogue_box.lua 的
+# box_style_presets：light = 白底黑字，dark = 半透明黑底白字）。这里只做「按 kind
+# 覆盖颜色」，几何仍走 config.dialogue(kind)，老工程不写 panel/fg 时行为不变。
+
+def _hex_or(value: object, fallback):
+    """config 里的色值允许 #rrggbb；非法或缺省时回退到主题色。"""
+    if isinstance(value, str) and value.startswith("#"):
+        try:
+            return pygame.Color(value)
+        except ValueError:
+            return fallback
+    return fallback
+
+
+def panel_color(dlg: dict, config):
+    """对话框面板底色：`dialogue.<kind>.panel` 优先，否则主题 surface。"""
+    return _hex_or((dlg or {}).get("panel"), config.theme_color("surface"))
+
+
+def text_color(dlg: dict, config, pending: bool):
+    """对话正文颜色：`fg_dim`（选项态待选）与 `fg`（正常）各自可覆盖。"""
+    key = "fg_dim" if pending else "fg"
+    fallback = config.color("dialog_fg_dim" if pending else "dialog_fg")
+    return _hex_or((dlg or {}).get(key), fallback)

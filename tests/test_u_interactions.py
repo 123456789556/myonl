@@ -523,9 +523,13 @@ def test_场景视图台词解析与引擎括号语法一致():
     node = shutil.which("node")
     if not node:
         pytest.skip("未安装 Node.js，跳过场景视图 JS 解析校验")
-    js = open(os.path.join(ROOT, "editor", "editor_scene.js"), encoding="utf-8").read()
-    code = (_extract_js_function(js, "stripLeadColon") + "\n" +
-            _extract_js_function(js, "parseSayLine") + """
+    js = open(os.path.join(ROOT, "editor", "editor_say.js"), encoding="utf-8").read()
+    # P484：解析函数搬到 editor_say.js 了。规则与引擎一致：第一个词是已登记角色才算台词，
+    # 所以这里显式给一份角色表，用例本身的期望没有变。
+    code = ('var BRACKET2 = "@[[", BRACKET = "@[";\n' +
+            _extract_js_function(js, "bracket") + "\n" +
+            _extract_js_function(js, "parse") + """
+var isChar = function (w) { return w === "林晚" || w === "林晚[老师]"; };
 var cases = [
   "@[林晚[老师]] 你好。",
   "@[[林晚]] 那年夏天。",
@@ -534,7 +538,7 @@ var cases = [
   "@[林晚]",
   "@[林晚] 文本 ] 尾巴"
 ];
-console.log(JSON.stringify(cases.map(parseSayLine)));
+console.log(JSON.stringify(cases.map(function (l) { return parse(l, isChar); })));
 """)
     out = subprocess.run([node, "-e", code], capture_output=True, text=True, encoding="utf-8")
     assert out.returncode == 0, out.stderr
