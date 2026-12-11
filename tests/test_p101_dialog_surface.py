@@ -93,8 +93,8 @@ def test_body_text_stays_centered_inside_the_inset_panel():
     # 双栏窄栏改按栏内宽度重折，并从栏内左缘起（900×600 曾经 x=-126 整句出屏）
     assert "const narrowed = innerW < L.textW - 1" in src
     assert "rect.x + padX" in src
-    # 名字牌和正文用同一条左缘
-    assert "const plateX = tx0" in src
+    # 名字牌和正文用同一条左缘（P495 起名字改画在 drawNamePlate 里，左缘仍传 tx0）
+    assert "drawNamePlate(ctx, vis, say, tx0" in src
     assert "const tx = tx0" in src
 
 

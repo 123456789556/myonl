@@ -23,7 +23,7 @@ HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 
 def test_every_skin_is_a_full_set():
-    assert set(uiskins.names()) == {"qingka", "chenguang", "xiangsu", "anlan", "yejin"}
+    assert set(uiskins.names()) == {"qingka", "chenguang", "xiangsu", "anlan", "qingci"}
     for name in uiskins.names():
         patch = uiskins.get(name)
         for section in ("theme", "colors", "dialogue", "ui"):

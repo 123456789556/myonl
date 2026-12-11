@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Any
 
 import pygame
 
-from . import dialog_skin, richtext
+from . import dialog_skin, draw_nameplate, richtext
 from .render_utils import (
     CHOICE_ROW_HEIGHT,
 )
@@ -454,9 +454,8 @@ class DialogMixin:
 
         # P44-D：角色名纯文本、无外框，固定在该说话栏左上角（nvl 为全屏栏左上）
         if char is not None:
-            name_y = (int(dlg.get("top", 200)) - line_h) if kind == "nvl" else \
-                (h - int(dlg.get("height", 180)) + int(dlg.get("name_y", 12))
-                 + int(dlg.get("pad_y", 0) or 0))
+            name_y = (int(dlg.get("top", 200)) - line_h) if kind == "nvl" else h - int(dlg.get("height", 180)) + int(dlg.get("name_y", 12)) + int(dlg.get("pad_y", 0) or 0)
+            draw_nameplate.draw_chip(self._screen, str(char), (margin, name_y), self._font, dlg, self.config)
             self._draw_text_with_shadow(str(char), self._font, layout["name_color"],
                                         (margin, name_y))
         # P46：正文按 config 对齐（left 顶格默认 / center / right），旁白与角色台词同规范；

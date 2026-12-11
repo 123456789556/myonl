@@ -1,7 +1,7 @@
 """P494：UI 模板机制——内置多套 + 项目内自定义模板（ui_skins/）。
 
 覆盖：
-1. 内置多一套「夜场金」（yejin），四段齐全；
+1. 内置多一套「青瓷」（qingci，P495 换掉了 P494 的夜场金），四段齐全；
 2. <项目>/ui_skins/<名字>.json 就是一套自定义模板，catalog 能看到、能套用；
 3. config.load 展开时会去项目里找自定义模板（不是只认内置）；
 4. 自定义与内置同名时自定义优先；
@@ -37,12 +37,12 @@ def _write_skin(root: str, name: str, patch: dict) -> str:
     return path
 
 
-def test_内置有夜场金():
-    patch = uiskins.get("yejin")
-    assert patch["label"] == "夜场金"
+def test_内置有青瓷():
+    patch = uiskins.get("qingci")
+    assert patch["label"] == "青瓷"
     for section in ("theme", "colors", "dialogue", "ui"):
-        assert patch.get(section), f"yejin 缺 {section}"
-    assert patch["dialogue"]["default"]["name_chip"] is True
+        assert patch.get(section), f"qingci 缺 {section}"
+    assert patch["dialogue"]["default"]["name_chip"] is False
 
 
 def test_自定义模板能被列出并套用(tmp_path):
@@ -98,20 +98,20 @@ def test_坏文件跳过不炸(tmp_path):
 
 def test_导出的模板能直接复用(tmp_path):
     root = _write_project(tmp_path, {})
-    out = os.path.join(root, uiskins.CUSTOM_DIR, "夜场金副本.json")
-    path = uiskins.export_template(root, "yejin", out)
+    out = os.path.join(root, uiskins.CUSTOM_DIR, "青瓷副本.json")
+    path = uiskins.export_template(root, "qingci", out)
     assert os.path.isfile(path)
     data = json.loads(open(path, encoding="utf-8").read())
-    assert data["label"] == "夜场金" and "dialogue" in data and "custom" not in data
+    assert data["label"] == "青瓷" and "dialogue" in data and "custom" not in data
 
     other = tmp_path / "另一个作品"
     other.mkdir()
-    (other / "config.json").write_text(json.dumps({"ui_skin": "夜场金副本"}), encoding="utf-8")
+    (other / "config.json").write_text(json.dumps({"ui_skin": "青瓷副本"}), encoding="utf-8")
     folder = other / uiskins.CUSTOM_DIR
     folder.mkdir()
-    (folder / "夜场金副本.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    (folder / "青瓷副本.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
     cfg = config_mod.load(str(other))
-    assert cfg.data["dialogue"]["default"]["panel"] == "#0d1016"
+    assert cfg.data["dialogue"]["default"]["panel"] == "#eff3f4"
 
 
 def test_未知模板点不出来():

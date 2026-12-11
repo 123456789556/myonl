@@ -303,6 +303,10 @@
     const ink = /^#[0-9a-f]{6}$/i.test(dlg.fg || "") ? dlg.fg : "";
     const pale = !!paint && (parseInt(paint.substr(1, 2), 16) * 299
       + parseInt(paint.substr(3, 2), 16) * 587 + parseInt(paint.substr(5, 2), 16) * 114) / 1000 > 140;
+    // P495：原来手机上给不透明度硬加 +0.22，219/255 的「半透白」被拉成 1.0，
+    // 模板写的 0.86 在手机端等于没写（桌面能看到背景、手机是一块死白）。
+    // 改成把「离全不透明还差的那段」补 22%：0.59→0.68、0.86→0.89，既保可读又不糊掉场景。
+    const _ba = Math.max(0, Math.min(1, (dlg.bg_alpha || 176) / 255));
     return {
       surface: light ? "#f5f0e5" : rgb(cfg("theme.surface", null), "#14161f"),
       textColor: ink || (paint ? (pale ? "#1a1a1a" : "#f4f6ff")
@@ -312,8 +316,9 @@
       // P494：模板字段——描边色（空=不画）与名字色（空=按面板深浅）
       border: /^#[0-9a-f]{6}$/i.test(dlg.border || "") ? dlg.border : "",
       nameColor: /^#[0-9a-f]{6}$/i.test(dlg.name_color || "") ? dlg.name_color : "",
+      nameChip: !!dlg.name_chip,   // P495：和桌面端同一条键，关着就只画一行字
       accent: light ? "#2456b0" : rgb(cfg("theme.primary", null), "#0e639c"),
-      bgAlpha: light ? 0.94 : Math.max(0.62, Math.min(1, (dlg.bg_alpha || 176) / 255 + 0.22)),
+      bgAlpha: light ? 0.94 : Math.max(0.62, Math.min(1, _ba + 0.22 * (1 - _ba))),
       radius: Math.round(Math.max(10, (dlg.radius || 8) * 1.5)),
       panel: {
         image: dlg.panel_image || "",
@@ -2384,6 +2389,36 @@
     return rect.x + Math.round((rect.w - L.textW) / 2);
   }
 
+  // P495：名字牌只画两处——对话框里、引号台词面板里；以前网页端无条件画牌，
+  // 桌面端只画一行字，同一个工程两端名字长得不一样。现在都看 nameChip 这条键。
+  function drawNamePlate(ctx, vis, say, x, y, h, bg) {
+    const fs = Math.round(L.nameSize * 0.86);
+    const tint = say.color || vis.accent;
+    ctx.save();
+    ctx.font = `600 ${fs}px ${FACE}`;
+    const tw = ctx.measureText(say.char).width;
+    if (vis.nameChip) {
+      const pw = tw + Math.round(h * 0.66) * 2 + Math.round(h * 0.34);
+      if (!L.landscape) {
+        const tapeW = Math.round(h * 1.05), tapeH = Math.round(h * 0.30);
+        ctx.save();
+        ctx.translate(x + Math.round(pw * 0.22), y - Math.round(tapeH * 0.40));
+        ctx.rotate(-0.13);
+        ctx.globalAlpha = 0.85;
+        roundRect(-tapeW / 2, 0, tapeW, tapeH, Math.round(tapeH * 0.22), hexA(tint, 0.55));
+        ctx.restore();
+      }
+      roundRect(x, y, pw, h, Math.round(h * 0.30), bg);
+      roundRect(x + Math.round(h * 0.28), y + Math.round(h * 0.20), Math.max(2, Math.round(h * 0.105)),
+                h - Math.round(h * 0.40), 2, hexA(tint, 0.92));
+    }
+    ctx.fillStyle = vis.nameColor || (vis.panelPale ? "#1a1a1a" : "rgba(242,246,255,.96)");
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(say.char, x + (vis.nameChip ? Math.round(h * 0.28) + Math.round(h * 0.34) : 0), y + h / 2 + 1);
+    ctx.restore();
+  }
+
   function drawDialogue(vis) {
     if (!state.say || !state.lines) return;
     // 选项出现时不画对话框：否则上一句面板会压住选项（横屏 390 高时尤其明显）
@@ -2408,47 +2443,8 @@
     // 名字占用的高度必须与 panelTargetH() 预留的一致，否则多出的空白会把面板撑松
     const nameH = say.char ? Math.round(L.nameSize * 0.9) : 0;
 
-    if (say.char) {
-      const nameFs = Math.round(L.nameSize * 0.86);
-      ctx.font = `600 ${nameFs}px ${FACE}`;
-      const tw = ctx.measureText(say.char).width;
-      const plateH = nameH;
-      const padW = Math.round(plateH * 0.66);
-      // 贴着正文左缘起：原来往外探出 0.28 个牌高，和正文缩进差半格，读起来是两条线
-      const plateX = tx0;
-      const plateY = rect.y + L.padY + vis.panel.padY;
-      const tint = say.color || vis.accent;
-      const pw = tw + padW * 2 + Math.round(plateH * 0.34);
-      // 名牌：淡底 + 角色色竖条 + 白字。原来那圈彩色描边胶囊像贴上去的标签，
-      // 换一个角色形状就变一次；竖条只用一个色块交代"谁在说"，安静得多，
-      // 白字在任何角色色下都读得清。
-      // P124：名牌左上角一条斜胶带（只竖屏加，横屏面板矮会顶到台词）
-      if (!L.landscape) {
-        const tapeW = Math.round(plateH * 1.05);
-        const tapeH = Math.round(plateH * 0.30);
-        ctx.save();
-        ctx.translate(plateX + Math.round(pw * 0.22), plateY - Math.round(tapeH * 0.40));
-        ctx.rotate(-0.13);
-        ctx.globalAlpha = 0.85;
-        roundRect(-tapeW / 2, 0, tapeW, tapeH, Math.round(tapeH * 0.22), hexA(tint, 0.55));
-        ctx.restore();
-      }
-      roundRect(plateX, plateY, pw, plateH, Math.round(plateH * 0.30),
-               vis.panelPale ? "rgba(0,0,0,.055)" : "rgba(255,255,255,.075)");
-      roundRect(plateX + Math.round(plateH * 0.28),
-                plateY + Math.round(plateH * 0.20),
-                Math.max(2, Math.round(plateH * 0.105)),
-                plateH - Math.round(plateH * 0.40),
-                2, hexA(tint, 0.92));
-      ctx.save();
-      ctx.fillStyle = vis.nameColor || (vis.panelPale ? "#1a1a1a" : "rgba(242,246,255,.96)");   // P485/P494：模板名字色优先，白底上白名字等于没写
-      ctx.textAlign = "left";
-      ctx.textBaseline = "middle";
-      ctx.fillText(say.char,
-                   plateX + Math.round(plateH * 0.28) + Math.round(plateH * 0.34),
-                   plateY + plateH / 2 + 1);
-      ctx.restore();
-    }
+       drawNamePlate(ctx, vis, say, tx0, rect.y + L.padY + vis.panel.padY, nameH,
+                     vis.panelPale ? "rgba(0,0,0,.055)" : "rgba(255,255,255,.075)");
 
     const shown = typedCount();
     let left = shown;
@@ -2607,38 +2603,10 @@
 
     let cy = y + padTop;
 
-    // 名字牌（沿用对话框里那块：角色色竖条 + 白字 + 左上角斜胶带）
+    // 名字：和对话框共用同一套画法（名字牌开/关都看 nameChip）
     if (say.char) {
-      const nameFs = Math.round(L.nameSize * 0.86);
-      const tint = say.color || vis.accent;
-      ctx.save();
-      ctx.font = `600 ${nameFs}px ${FACE}`;
-      const tw = ctx.measureText(say.char).width;
-      const plateH = nameH;
-      const plateX = x + padX;
-      const plateY = cy;
-      const pw = tw + Math.round(plateH * 0.66) * 2 + Math.round(plateH * 0.34);
-      const tapeW = Math.round(plateH * 1.05);
-      const tapeH = Math.round(plateH * 0.30);
-      ctx.translate(plateX + Math.round(pw * 0.22), plateY - Math.round(tapeH * 0.40));
-      ctx.rotate(-0.13);
-      ctx.globalAlpha = 0.85;
-      roundRect(-tapeW / 2, 0, tapeW, tapeH, Math.round(tapeH * 0.22), hexA(tint, 0.55));
-      ctx.restore();
-
-      roundRect(plateX, plateY, pw, plateH, Math.round(plateH * 0.30),
-                "rgba(" + ink + ",.075)");
-      roundRect(plateX + Math.round(plateH * 0.28), plateY + Math.round(plateH * 0.20),
-                Math.max(2, Math.round(plateH * 0.105)), plateH - Math.round(plateH * 0.40),
-                2, hexA(tint, 0.92));
-      ctx.save();
-      ctx.font = `600 ${nameFs}px ${FACE}`;
-      ctx.fillStyle = vis.nameColor || vis.textColor;
-      ctx.textAlign = "left";
-      ctx.textBaseline = "middle";
-      ctx.fillText(say.char, plateX + Math.round(plateH * 0.62), plateY + plateH / 2 + 1);
-      ctx.restore();
-      cy += plateH + nameGap;
+      drawNamePlate(ctx, vis, say, x + padX, cy, nameH, "rgba(" + ink + ",.075)");
+      cy += nameH + nameGap;
     }
 
     // 问句：左对齐贴着板的正文左缘

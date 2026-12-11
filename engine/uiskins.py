@@ -118,31 +118,34 @@ SKINS: dict[str, dict] = {
                "choices": {"bg": "#16202e", "fg": "#dbe6f5", "radius": 10},
                "menu": {"radius": 12}, "quickbar": {"radius": 10, "alpha": 200}},
     },
-    # P494：夜场金（机械恋心那一类）——近黑底 + 暖金强调，名字条做成胶囊。
-    "yejin": {
-        "label": "夜场金",
-        "hint": "近黑底 + 暖金强调、细描边、名字条胶囊；适合都市、悬疑、酒吧夜场。",
+    # P495：青瓷 —— 半透白瓷面板 + 1px 青线 + 近黑字，图上压一层极淡的方格纹。
+    # 色值不是拍脑袋来的：从原作同一场景的实机截图里取的中位数，
+    # 青线 (0,115,112) → #007670，正文纯黑，面板在暗底上落成 (200,215,228)
+    # 反推白 #eff3f4、不透明度 0.86。名字是贴着面板上沿的文字，不做胶囊。
+    "qingci": {
+        "label": "青瓷",
+        "hint": "半透白瓷面板 + 1px 青线、近黑字、名字贴在面板上沿；适合都市、科幻、日常对话。",
         "theme": {
-            "primary": "#0e639c", "primary_soft": "#2a3746", "accent": "#c9a34a",
-            "surface": "#0d1016", "surface_alt": "#161b23", "text": "#e8e2d6",
-            "text_dim": "#8d8676", "border": "#2a2f3a", "danger": "#c05a5a",
-            "success": "#5f9b78", "shadow": "#000000",
+            "primary": "#007670", "primary_soft": "#4a8b88", "accent": "#0f7a70",
+            "surface": "#eff3f4", "surface_alt": "#e3eaea", "text": "#101418",
+            "text_dim": "#5d6b6b", "border": "#c3d2d2", "danger": "#a9413f",
+            "success": "#2f7d5f", "shadow": "#000000",
         },
         "colors": {
-            "dialog_fg": "#e8e2d6", "dialog_fg_dim": "#8d8676", "text": "#e8e2d6",
-            "disabled": "#5a5b5e", "highlight": "#d8b56a",
-            "selected_bg": "#1c222b", "selected_fg": "#f2ecdf",
-            "selected_border": "#0e639c", "idle_bg": "#070a0e", "missing": "#1a1f27",
+            "dialog_fg": "#101418", "dialog_fg_dim": "#5d6b6b", "text": "#101418",
+            "disabled": "#94a0a0", "highlight": "#00635c",
+            "selected_bg": "#e0e8e8", "selected_fg": "#0b1010",
+            "selected_border": "#007670", "idle_bg": "#0a0f10", "missing": "#d5dede",
         },
         "dialogue": {"default": {
-            "height": 196, "offset_y": -20, "panel_width": 892, "bg_alpha": 242,
-            "radius": 10, "border_width": 1, "panel": "#0d1016", "fg": "#e8e2d6",
-            "name_y": 12, "name_gap": 16, "name_chip": True,
-            "name_color": "#c9a34a", "border": "#3a3325",
+            "height": 198, "offset_y": -22, "panel_width": 892, "bg_alpha": 219,
+            "radius": 6, "border_width": 1, "panel": "#eff3f4", "fg": "#101418",
+            "name_y": 12, "name_gap": 15, "name_chip": False,
+            "name_color": "#0c1a19", "border": "#007670",
         }},
-        "ui": {"pixelated": False, "corner_radius": 10,
-               "choices": {"bg": "#161b23", "fg": "#e8e2d6", "radius": 8},
-               "menu": {"radius": 10}, "quickbar": {"radius": 8, "alpha": 190}},
+        "ui": {"pixelated": False, "corner_radius": 8,
+               "choices": {"bg": "#eff3f4", "fg": "#101418", "radius": 6},
+               "menu": {"radius": 8}, "quickbar": {"radius": 6, "alpha": 196}},
     },
 }
 
