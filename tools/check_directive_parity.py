@@ -50,6 +50,8 @@ CASES = [
     ("glow-clear", "@glow 无\n@label x\n@end\n"),
     ("paint", "@paint 林晚 #999999 a=0.9 secs=0.4\n@label x\n@end\n"),
     ("paint-clear", "@paint bg 无 secs=0.5\n@label x\n@end\n"),
+    ("ui", "@ui 图标_邮件 x=960 y=490 scale=0.5\n@label x\n@end\n"),
+    ("ui-clear", "@ui 无\n@label x\n@end\n"),
     ("cg", "@cg 特写\n@label x\n@end\n"),
     ("fg", "@fg 前景\n@label x\n@end\n"),
     ("transition", "@transition dissolve 0.6\n@label x\n@end\n"),

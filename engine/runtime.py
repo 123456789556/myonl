@@ -112,6 +112,7 @@ class Runtime:
     "paints": {},               # P479：单对象着色 {对象: {"color","alpha","secs"}}，无键=原样
             "blur": None,               # P473：@blur 镜头模糊 {"strength","secs"}；None=不糊
             "glow": None,               # P475：@glow 叠光 {"strength","color","secs"}；None=不叠
+            "ui": None,                 # P480：@ui 贴图层 {"name","x","y","scale","alpha","secs"}；None=无
         }
         # 项目级角色库（characters.json）：角色=一等资产；剧本里的 @character 仍可覆盖同名条目
         try:
@@ -341,6 +342,19 @@ class Runtime:
                 return self._emit({"type": "fg", "name": ins.get("name"),
                                    "x": ins.get("x"), "y": ins.get("y"),
                                    "alpha": ins.get("alpha"), "line": line})
+            if op == "ui":
+                # P480：UI 贴图层（原作 show/hide/move(ui_img)）。画在立绘之上、对话框之下，
+                # 不吃整屏 @tint/@blur/@glow；透明与淡入由 @paint ui_img 负责。
+                if ins.get("reset"):
+                    st["ui"] = None
+                else:
+                    st["ui"] = {"name": ins["name"], "x": ins["x"], "y": ins["y"],
+                                "scale": ins["scale"], "alpha": ins["alpha"],
+                                "secs": ins["secs"]}
+                frame[1] += 1
+                return self._emit({"type": "ui",
+                                   "ui": dict(st["ui"]) if st["ui"] else None,
+                                   "line": line})
             if op == "hide":
                 st["sprites"] = [s for s in st["sprites"] if s["char"] != ins["char"]]
                 st["anim_final"].pop(ins["char"], None)   # 立绘消失 → 清其补间最终态

@@ -116,6 +116,11 @@ def _walk(node, add) -> None:
             char = str(node.get("char") or "")
             expr = str(node.get("expr") or "")
             add(f"{char}_{expr}" if char and expr else char)
+        elif op == "ui":
+            # P480：@ui 的 UI 贴图（原作 ui_img 层），@ui 无 不是素材名
+            nm = str(node.get("name") or "")
+            if not node.get("reset") and nm not in ("无", "none"):
+                add(nm)
         elif op == "fg":
             # P73：前景贴图（雨雪/光效/蒙版），手机端已能画，图片必须一起带走
             # @fg 无 是「清掉前景」，不是素材名，别当缺失报给作者

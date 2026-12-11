@@ -471,6 +471,46 @@
         alpha: Math.round(pAlpha * 1000) / 1000, secs: pSecs, line: n };
     }
 
+    if (head === "ui") {
+      // P480：与 parser.py 的 parse_ui 逐条对齐（素材名|无 [x= y= scale= alpha= secs=]）
+      var uParts = argstr.split(/\s+/).filter(Boolean);
+      if (!uParts.length) {
+        throw synErr(n, "@ui 需要 1 个参数（UI 素材名 / 无），可追加 x= y= scale= alpha= secs=");
+      }
+      var uName = uParts[0];
+      var uReset = uName === "无" || uName === "none";
+      var uX = 960, uY = 540, uScale = 1, uAlpha = 1, uSecs = 0;
+      for (var ui = 1; ui < uParts.length; ui++) {
+        var utok = uParts[ui], ueq = utok.indexOf("=");
+        if (ueq < 0) throw synErr(n, '@ui 的扩展参数要写成 key=值，实际 "' + utok + '"');
+        var uKey = utok.slice(0, ueq), uVal = utok.slice(ueq + 1);
+        if (uKey === "x" || uKey === "y") {
+          if (!NUMBER.test(uVal)) {
+            throw synErr(n, '@ui ' + uKey + ' 应为数字（1920×1080 设计像素），实际为 "' + uVal + '"');
+          }
+          if (uKey === "x") uX = parseFloat(uVal); else uY = parseFloat(uVal);
+        } else if (uKey === "scale") {
+          if (!NUMBER.test(uVal)) throw synErr(n, '@ui scale 应为数字（0.05~40 倍），实际为 "' + uVal + '"');
+          uScale = parseFloat(uVal);
+          if (!(uScale >= 0.05 && uScale <= 40)) throw synErr(n, "@ui scale 范围 0.05~40，实际为 " + uVal);
+        } else if (uKey === "alpha") {
+          if (!NUMBER.test(uVal)) throw synErr(n, '@ui alpha 应为 0~1 的数字，实际为 "' + uVal + '"');
+          uAlpha = parseFloat(uVal);
+          if (!(uAlpha >= 0 && uAlpha <= 1)) throw synErr(n, "@ui alpha 范围 0~1，实际为 " + uVal);
+        } else if (uKey === "secs") {
+          if (!NUMBER.test(uVal)) throw synErr(n, '@ui secs 应为秒数，实际为 "' + uVal + '"');
+          uSecs = parseFloat(uVal);
+          if (uSecs < 0) throw synErr(n, "@ui secs 不能为负，实际为 " + uVal);
+        } else {
+          throw synErr(n, '@ui 不认识的参数 "' + uKey + '"（只认 x / y / scale / alpha / secs）');
+        }
+      }
+      if (uReset && uParts.length > 1) throw synErr(n, "@ui 无 不接受扩展参数");
+      return { op: "ui", name: uReset ? "无" : uName, reset: uReset,
+        x: uX, y: uY, scale: Math.round(uScale * 10000) / 10000,
+        alpha: Math.round(uAlpha * 1000) / 1000, secs: uSecs, line: n };
+    }
+
     if (head === "tint") {
       // P461：与 parser.py 的 _parse_tint 逐条对齐（gray/color/alpha/secs，或「无」清空）
       var tParts = argstr.split(/\s+/).filter(Boolean);

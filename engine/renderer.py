@@ -250,6 +250,11 @@ class Renderer(TextMixin, SceneMixin, SpriteMixin, MediaMixin, DialogMixin,
         self._chapter = None             # U12：章节/幕间演出卡（黑场 + 标题渐显渐隐）
         self._box_hidden = False         # P470：@box hide/show 对话框显隐
         self._box_hide_until = None      # P470：hide 带 secs 时的自动放回时刻（ms）
+        # P480：UI 贴图层（原作 ui_img）。_ui_src 记住「state 里那份 dict」的身份，
+        # 同一份就不再重算，补间才不会被每帧重置。
+        self._ui = None
+        self._ui_src = None
+        self._ui_tw = None
         # 语音唇形：记录当前配音的起始时刻与总时长
         self._voice_t0 = None
         self._voice_length = 0.0
@@ -298,6 +303,7 @@ class Renderer(TextMixin, SceneMixin, SpriteMixin, MediaMixin, DialogMixin,
             self._ensure_window_visible()
         self._restore_persistent_state(state)   # 读档后复原 fg / 镜头 / anim 最终态
         self._paints_state = state.get("paints") or {}   # P479：单对象着色，本帧取一次
+        self._ui_sync(state)                             # P480：UI 贴图层（含位移/缩放补间）
         self._update_pending_music()  # P26 T3：淡出到点的待切音乐（CG 分支前也要推进）
 
         bg = state.get("bg")
@@ -390,6 +396,9 @@ class Renderer(TextMixin, SceneMixin, SpriteMixin, MediaMixin, DialogMixin,
 
         # 3. 把 _scene 经镜头变换 blit 到 screen
         self._blit_scene_to_screen()
+        # P480：UI 贴图层压在场景之上、对话框之下；不吃镜头变换、不吃 @tint/@blur/@glow，
+        # 但会被转场/淡入淡出一起盖掉（原作过场时 UI 也是一起黑下去的）
+        self._draw_ui_layer()
 
         # 4. 转场叠加（dissolve/wipe/slide）或默认淡入
         if self._trans_old is not None:

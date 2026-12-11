@@ -30,7 +30,7 @@ from .webpack import _collect_image_names, _load_config, _pick_script, _walk
 
 # Ren'Py 里语义对不上的桌面专属指令：如实标记，不假装支持
 UNSUPPORTED_OPS = ("music", "play", "stop", "video", "cg", "fg", "camera", "shake",
-                   "anim", "transition", "chapter", "plug", "voice")
+                   "anim", "transition", "chapter", "plug", "voice", "ui")
 
 
 # ─────────────────────────── 公共：素材与配置 ───────────────────────────

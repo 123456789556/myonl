@@ -13,8 +13,9 @@ import re
 from pathlib import Path
 
 from . import expr
-from .parse_tint import parse_blur, parse_box, parse_glow, parse_paint, parse_tint
 from .errors import error_dict, suggest_hint
+from .parse_tint import parse_blur, parse_box, parse_glow, parse_paint, parse_tint
+from .parse_ui import parse_ui
 
 __all__ = ["GalSyntaxError", "parse_text", "parse_file", "dump_text", "dumps", "loads"]
 
@@ -560,6 +561,11 @@ class _Parser:
             # P479：单对象着色 @paint 对象 #rrggbb [a=] [secs=]，校验在 engine/parse_tint.py
             return parse_paint(n, argstr, self.error)
 
+        if head == "ui":
+            # P480：UI 贴图层 @ui 素材名 [x= y= scale= alpha= secs=] / @ui 无，
+            # 校验与坐标口径在 engine/parse_ui.py
+            return parse_ui(n, argstr, self.error)
+
         if head == "box":
             # P470：@box hide [secs=] / @box show（对话显隐），参数校验在 engine/parse_tint.py
             return parse_box(n, argstr, self.error)
@@ -1098,6 +1104,16 @@ def _dump(instrs: list[dict], out: list[str], level: int) -> None:
                 s += f' y={ins["y"]}'
             if ins.get("alpha") not in (None, 1, 1.0):
                 s += f' alpha={_fmt_num(ins["alpha"])}'
+            out.append(s)
+        elif op == "ui":
+            # P480：@ui 素材名 x= y= scale= alpha= secs=（坐标是 1920×1080 设计像素）
+            s = f'{pad}@ui {ins["name"]}'
+            if not ins.get("reset"):
+                for key in ("x", "y", "scale", "alpha", "secs"):
+                    val = ins.get(key)
+                    if val is not None and not (key == "alpha" and float(val) == 1.0) \
+                            and not (key == "secs" and float(val) == 0.0):
+                        s += f" {key}={_fmt_num(val)}"
             out.append(s)
         elif op == "hide":
             out.append(f'{pad}@hide {ins["char"]}')

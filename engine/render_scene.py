@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 
 import pygame
 import random
+from .parse_ui import UI_BASE_W
 from .render_utils import (
     _scale_to_cover,
     _scale_to_fit,
@@ -34,6 +35,10 @@ class SceneMixin:
         _bg_fade_seconds: float
         _title_font: pygame.font.Font
         _chapter: dict | None
+        _ui: dict | None
+        _ui_src: object
+        _ui_tw: dict | None
+        _painted: object
 
         def _t(self, text: str) -> str: ...
         def _now_ms(self) -> int: ...
@@ -146,6 +151,75 @@ class SceneMixin:
             img = img.copy()          # 缓存里的 Surface 不能就地改 alpha
             img.set_alpha(int(255 * max(0.0, alpha)))
         target.blit(img, (fg.get("x", 0), fg.get("y", 0)))
+
+    # ---------------- P480：UI 贴图层（原作 ui_img） ----------------
+    def _ui_sync(self, state) -> None:
+        """把 state["ui"] 同步成本地显示值。
+
+        只在 state 里那份 dict 换成新对象时才动手（runtime 每条 @ui 都新建一份），
+        这样补间过程不会被每帧重置；读档后 state 换了对象也会自然接上。
+        """
+        spec = state.get("ui") if isinstance(state, dict) else None
+        if spec is self._ui_src:
+            return
+        self._ui_src = spec
+        if not spec:
+            self._ui = None
+            self._ui_tw = None
+            return
+        cur = self._ui or {}
+        to = (float(spec["x"]), float(spec["y"]), float(spec["scale"]), float(spec["alpha"]))
+        same = cur.get("name") == spec["name"]
+        if same and cur and float(spec.get("secs") or 0) > 0:
+            self._ui_tw = {"from": (cur["x"], cur["y"], cur["scale"], cur["alpha"]),
+                           "to": to, "secs": float(spec["secs"]), "t0": self._now_ms()}
+            self._ui = dict(cur)
+            self._ui["name"] = spec["name"]
+        else:
+            self._ui_tw = None
+            self._ui = {"name": spec["name"], "x": to[0], "y": to[1],
+                        "scale": to[2], "alpha": to[3]}
+
+    def _ui_now(self):
+        """当前 UI 的 (x, y, scale, alpha)；补间走完就地落值，省得每帧重算。"""
+        ui = self._ui
+        tw = self._ui_tw
+        if not tw:
+            return (ui["x"], ui["y"], ui["scale"], ui["alpha"])
+        p = (self._now_ms() - tw["t0"]) / (tw["secs"] * 1000.0)
+        p = 0.0 if p < 0 else (1.0 if p > 1 else p)
+        vals = tuple(tw["from"][i] + (tw["to"][i] - tw["from"][i]) * p for i in range(4))
+        if p >= 1.0:
+            self._ui.update(x=vals[0], y=vals[1], scale=vals[2], alpha=vals[3])
+            self._ui_tw = None
+        return vals
+
+    def _draw_ui_layer(self, target=None) -> None:
+        """画 UI 贴图层：在场景之上、对话框之下，不跟镜头、不吃 @tint/@blur/@glow。
+
+        坐标口径与 engine/parse_ui.py 一致：1920×1080 设计像素、原点左上、x/y 是图心，
+        按画布宽度等比缩放（16:9 时与设计像素 1:1 对齐，竖屏时相当于整体缩到上半屏）。
+        """
+        ui = self._ui
+        if not ui:
+            return
+        img = self._load_image(ui["name"])
+        if img is None:
+            return
+        img = self._painted(img, "ui_img")   # @paint ui_img 的着色与透明
+        x, y, scale, alpha = self._ui_now()
+        target = target if target is not None else self._screen
+        w, h = target.get_size()
+        k = w / UI_BASE_W
+        tw = max(1, int(round(img.get_width() * scale * k)))
+        th = max(1, int(round(img.get_height() * scale * k)))
+        if (tw, th) != img.get_size():
+            img = pygame.transform.smoothscale(img, (tw, th))
+        if alpha < 1.0:
+            img = img.copy()
+            img.set_alpha(int(255 * max(0.0, alpha)))
+        cx, cy = x * k, y * k
+        target.blit(img, (int(round(cx - tw / 2)), int(round(cy - th / 2))))
 
     def _paint_value(self, target: str):
         """P479：取一个对象当前的着色值 (rgb元组, alpha)；None = 原样不着色。

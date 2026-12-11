@@ -1875,6 +1875,55 @@
     return {hex: white ? null : rgbToHex(rgb), a: a};
   }
 
+  // P480：UI 贴图层（原作 ui_img）。画在场景之上、对话框之下，不跟镜头、不吃调色/模糊。
+  // 坐标口径与桌面端 @ui 一致：1920×1080 设计像素、原点左上、x/y 是图心，按画面宽度等比缩放。
+  const _uiTrack = {key: null, cur: null};
+
+  function drawUi() {
+    const ui = state.ui;
+    if (!ui || !ui.name) return;
+    let img = getAsset(ui.name);
+    if (!img) return;
+    // 位移/缩放补间：secs>0 时从上一档线性过来（桌面端 renderer._ui_sync 同口径）
+    const key = ui.name + "|" + ui.x + "|" + ui.y + "|" + ui.scale + "|" + (ui.secs || 0) + "|" + (ui.t0 || 0);
+    if (_uiTrack.key !== key) {
+      const prev = _uiTrack.cur && _uiTrack.cur.name === ui.name ? _uiTrack.cur : null;
+      _uiTrack.key = key;
+      _uiTrack.cur = {
+        name: ui.name,
+        from: prev ? {x: prev.x, y: prev.y, s: prev.scale} : null,
+        to: {x: Number(ui.x) || 0, y: Number(ui.y) || 0, s: Number(ui.scale) || 1},
+        secs: Number(ui.secs) || 0,
+        t0: performance.now(),
+        x: Number(ui.x) || 0, y: Number(ui.y) || 0, scale: Number(ui.scale) || 1,
+      };
+    }
+    const tr = _uiTrack.cur;
+    let x = tr.to.x, y = tr.to.y, s = tr.to.s;
+    if (tr.secs > 0 && tr.from) {
+      const p = Math.min(1, Math.max(0, (performance.now() - tr.t0) / (tr.secs * 1000)));
+      x = tr.from.x + (tr.to.x - tr.from.x) * p;
+      y = tr.from.y + (tr.to.y - tr.from.y) * p;
+      s = tr.from.s + (tr.to.s - tr.from.s) * p;
+      if (p >= 1) tr.from = null;
+    }
+    tr.x = x; tr.y = y; tr.scale = s;
+
+    let a = Math.max(0, Math.min(1, ui.alpha === undefined ? 1 : Number(ui.alpha)));
+    const paint = paintValue("ui_img");   // @paint ui_img 的着色与透明
+    if (paint) {
+      if (paint.hex) img = tintedSprite(img, paint.hex);
+      a *= Math.max(0, Math.min(1, paint.a));
+    }
+    if (a <= 0) return;
+    const k = (L.viewW / 1920) * s;       // 设计像素 → 画布像素
+    const w = Math.max(1, img.width * k);
+    const h = Math.max(1, img.height * k);
+    if (a < 1) ctx.globalAlpha = a;
+    ctx.drawImage(img, (x * L.viewW) / 1920 - w / 2, (y * L.viewW) / 1920 - h / 2, w, h);
+    if (a < 1) ctx.globalAlpha = 1;
+  }
+
   function drawSprites() {
     const list = state.sprites || [];
     if (!list.length) return;
@@ -3498,6 +3547,7 @@
       // 但上一屏留下的命中区必须清掉 —— 不清的话点右上角会误退。
       state.exitRect = null;
       drawScene();
+      drawUi();   // P480：UI 贴图层在场景之上、章节卡与对话框之下
       drawChapter();
       // P467：章节卡是独立演出，卡还在播时不画台词/选项。
       // 桌面端 _draw_chapter 返回 True 就直接提前返回，网页端原来是照画不误，

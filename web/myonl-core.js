@@ -30,6 +30,7 @@
     "blur",                  // P473：镜头模糊（原作 vfx cam lens_blur）
     "glow",                  // P475：叠光（原作 vfx cam mix_add / glow / flare）
     "paint",                 // P479：单对象着色（原作 tint(obj) / anim:tint）
+    "ui",                    // P480：UI 贴图层（原作 show/hide/move(ui_img)）
     "voice", "chapter", "transition",   // P73：语音 / 章节卡 / 转场（之前只 console.warn）
     "minigame",              // P290：小游戏入口最小运行时（停住 + 卡 + 继续 + 记录，不启沙箱）
   ]);
@@ -264,6 +265,7 @@
       music: "",         // P62：当前背景音乐名（存档带上，读档能续上）
       cameraZoom: 1,     // P64：@camera zoom 的持久缩放（reset 回 1.0，和桌面端 runtime 一致）
       fg: null,          // P73：@fg 前景贴图 {name,x,y,alpha}；null = 没在放
+      ui: null,          // P480：@ui 贴图层 {name,x,y,scale,alpha,secs}；null = 没在放
       anim: {},          // P73：@anim 补间 {char: {param: {from,to,secs,t0}}}
       video: null,       // P73：@video 帧序列背景 {name,fps}；@bg 时清空
       ended: false,
@@ -511,6 +513,23 @@
             }
             return {type: "fg", fg: state.fg ? Object.assign({}, state.fg) : null};
           }
+          case "ui": {
+            // P480：UI 贴图层。坐标是 1920×1080 设计像素（原点左上，x/y 为图心），
+            // 和桌面端 @ui 完全同口径；透明与淡入交给 @paint ui_img。
+            if (ins.reset) state.ui = null;
+            else {
+              state.ui = {
+                name: ins.name || "",
+                x: Number(ins.x) || 0,
+                y: Number(ins.y) || 0,
+                scale: ins.scale === undefined || ins.scale === null ? 1 : Number(ins.scale),
+                alpha: ins.alpha === undefined || ins.alpha === null ? 1 : Number(ins.alpha),
+                secs: Number(ins.secs) || 0,
+                t0: nowMs(),
+              };
+            }
+            return {type: "ui", ui: state.ui ? Object.assign({}, state.ui) : null};
+          }
           case "anim": {
             // 立绘参数补间：起点缺省时接着上一次的终点（桌面端 Timeline 也是这么接的）
             const ch = ins.char || "";
@@ -610,7 +629,7 @@
       // 存档当时显示的那一句，而不是悄悄跳到下一句。
       return JSON.stringify({pc: Math.max(0, frame.pc - 1), vars: state.vars, bg: state.bg,
                              cg: state.cg, music: state.music,
-                             cameraZoom: state.cameraZoom, fg: state.fg,
+                             cameraZoom: state.cameraZoom, fg: state.fg, ui: state.ui,
                              video: state.video ? {name: state.video.name,
                                                    fps: state.video.fps,
                                                    // P131：真视频的开关也要进存档，否则读档会把
@@ -634,6 +653,12 @@
         state.music = s.music || "";
         state.cameraZoom = Number(s.cameraZoom) || 1;
         state.fg = s.fg || null;
+        // P480：老存档没有 ui 字段，就是没在放 UI 图层；secs 读档后不再补，直接落最终值
+        state.ui = s.ui ? {name: s.ui.name || "", x: Number(s.ui.x) || 0,
+                           y: Number(s.ui.y) || 0,
+                           scale: s.ui.scale === undefined ? 1 : Number(s.ui.scale) || 1,
+                           alpha: s.ui.alpha === undefined ? 1 : Number(s.ui.alpha),
+                           secs: 0, t0: 0} : null;
         // 老存档没有这三个字段：file 缺省 false 就是帧序列，loop 缺省 true，和改之前的行为一致
         state.video = s.video ? {name: s.video.name || "",
                                  fps: Number(s.video.fps) || 24,
@@ -672,6 +697,7 @@
       state.music = "";
       state.cameraZoom = 1;
       state.fg = null;
+      state.ui = null;    // P480：重开/换章要清掉 UI 贴图层，否则上一幕的图标糊在画面上
       state.video = null;
       state.anim = {};
       state.sprites = [];
