@@ -56,4 +56,4 @@ def test_empty_scene_hint_is_three_words():
 
 
 def test_landscape_form_wins_width_over_list():
-    assert "minmax(340px, min(560px, 62vw))" in STRIP
+    assert "minmax(340px, min(560px, 68vw))" in STRIP

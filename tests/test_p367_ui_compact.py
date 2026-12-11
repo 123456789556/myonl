@@ -28,7 +28,7 @@ def test_顶栏标题垂直居中且触控达标():
 def test_窄横屏默认列表且表单不再被挤成零宽():
     strip = (ROOT / "editor" / "editor_scene_strip.css").read_text(encoding="utf-8")
     layout = (ROOT / "editor" / "mobile" / "ui_layout.js").read_text(encoding="utf-8")
-    assert "grid-template-columns: minmax(200px, 1fr) minmax(340px, min(560px, 62vw))" in strip
+    assert "grid-template-columns: minmax(200px, 1fr) minmax(340px, min(560px, 68vw))" in strip
     assert "m-graph-on .scene-page .scene-body" in strip
     assert "return window.innerWidth >= 1000;" in layout
     assert "var prevCap = (window.innerHeight <= 520 && window.innerWidth >= 700) ? 200 : 230;" in layout

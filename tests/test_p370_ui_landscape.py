@@ -11,7 +11,7 @@ pytestmark = [pytest.mark.unit]
 
 
 def test_横屏表单不再被列表压窄():
-    assert "minmax(340px, min(560px, 62vw))" in STRIP
+    assert "minmax(340px, min(560px, 68vw))" in STRIP
 
 
 def test_桌面预览不再显示本行无素材():
