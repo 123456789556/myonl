@@ -536,14 +536,14 @@
       scnPop.className = "scn-pop";
       [["sceneAdd", "＋ 新建一幕"], ["sceneSave", "保存这一幕"], ["graphOri", "竖排 / 横排切换"],
        ["sceneCopy", "复制这一幕"], ["sceneRename", "重命名这一幕"], ["sceneDel", "删除这一幕"],
-       ["sceneRefresh", "重新读取剧本"], ["mlFind", "查找台词"]]
+       ["sceneRefresh", "重新读取剧本"], ["mlFind", "查找台词"], ["mlLog", "运行日志"]]
         .forEach(function (it) {
           var b = document.createElement("button");
           b.type = "button";
           b.textContent = it[1];
           b.addEventListener("click", function () {
             closePop();
-            if (it[0] === "mlFind") { if (window.MYONLLintUI) MYONLLintUI.open(); return; }
+            if (it[0] === "mlFind") { if (window.MYONLLintUI) MYONLLintUI.open(); return; } if (it[0] === "mlLog") { if (window.MYLog) MYLog.open(); return; }   // P510：手机上第一次能看见「刚才点了什么、引擎干了什么」——桌面早就有
             if (it[0] === "graphOri") {   // 顶栏那枚「竖排 ⇄」已收进这里，点它即可翻
               var ori = document.querySelector("#mGraphBar [data-o]"); if (ori) ori.click(); return;
             }

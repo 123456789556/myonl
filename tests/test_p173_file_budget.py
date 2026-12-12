@@ -75,6 +75,7 @@ FILE_BUDGET: dict[str, int] = {
     "editor/css/30-shell.css": 335,
     "editor/css/40-pro.css": 582,
     "editor/css/50-scene.css": 270,
+    "editor/css/60-log.css": 28,   # P510 新文件：运行日志页（时间/标记/内容三列网格，矮横屏单独收高）
     "editor/css/mobile/00-shell.css": 318,
     "editor/css/mobile/10-editor.css": 278,
     "editor/css/mobile/20-home.css": 615,   # P408 +1：画布预览加错误覆盖层，接口超时时不再只留一块旧画面；P407f -4：横屏一级页尾部三块同条件 media 并成一处；640/700 摘要 10.5px 保留

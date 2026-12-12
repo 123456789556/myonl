@@ -220,7 +220,7 @@ html.m-shell #uidExportPortable { background: var(--base) !important; color: var
      实测 top 给多少就下沉多少（滚动容器是表单自己，12px 内边距不算在里头），所以必须是 0 */
   html.m-shell #scenePage #sceneForm > .sf-stage-wrap { grid-column: 1; top: 0; }
   /* 「真实渲染预览」原本贴预览右上角，正好压住 P264 的收起钮；横屏往下让一行 */
-  html.m-shell #scenePage .sf-real-btn { top: 6px; height: 18px; padding: 0 7px; font-size: 10px; } /* P509：原 top:44px 压住立绘头，回贴顶并缩到 18px，落点是天空 */
+  html.m-shell #scenePage .sf-real-btn { top: 6px; height: 18px; padding: 0 7px; font-size: 10px; } html.m-shell #scenePage .sf-real-btn::after, html.m-shell #scenePage .m-stage-btn::after { content: ""; position: absolute; left: 50%; top: 50%; width: calc(100% + 16px); height: 44px; transform: translate(-50%, -50%); } /* P510：视觉 18px、命中区 44px（§16.3 只加命中层，不动 position） */
   /* P265b 场景页头并进顶栏（节点由 ui_layout.js 的 chromeSync 搬进 .menubar，竖屏原样）：
      它们离开了 .scene-page，原来靠祖先选中的那几条规则全部失效，这里按原值重写一遍 */
   html.m-shell.m-chrome-on #scenePage .cp-head { display: none !important; }

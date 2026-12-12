@@ -63,6 +63,7 @@ def test_新拆脚本先于主脚本加载():
 def test_根样式入口不再承载规则():
     entry = (EDITOR / "editor.css").read_text(encoding="utf-8")
     mobile = (EDITOR / "mobile.css").read_text(encoding="utf-8")
-    assert len([ln for ln in entry.splitlines() if ln.startswith("@import")]) == 6
+    # P510：桌面组件多一个 60-log.css（运行日志页），入口仍只放 import、一条规则都不承载
+    assert len([ln for ln in entry.splitlines() if ln.startswith("@import")]) == 7
     assert len([ln for ln in mobile.splitlines() if ln.startswith("@import")]) == 6
     assert "{" not in entry and "{" not in mobile

@@ -546,7 +546,7 @@ class _EditorHandler(AssetApiMixin, ReleaseApiMixin, PreviewApiMixin, AssetShare
         ("GET", "/ui_polish.js"): "_serve_js", ("GET", "/release_notes.js"): "_serve_js",
         ("GET", "/release_log.js"): "_serve_js",
         ("GET", "/strip.css"): "_serve_editor_css",
-        ("GET", "/ui-fix.css"): "_serve_editor_css", ("GET", "/mobile.css"): "_serve_editor_css", ("GET", "/mobile/home.css"): "_serve_editor_css", ("GET", "/mobile/ui-layout.css"): "_serve_editor_css", ("GET", "/perf.css"): "_serve_editor_css", ("GET", "/ui_layout.js"): "_serve_js",  # P346 补 perf.css 路由（演出参数表单样式此前 404）
+        ("GET", "/ui-fix.css"): "_serve_editor_css", ("GET", "/mobile.css"): "_serve_editor_css", ("GET", "/mobile/home.css"): "_serve_editor_css", ("GET", "/mobile/ui-layout.css"): "_serve_editor_css", ("GET", "/perf.css"): "_serve_editor_css", ("GET", "/ui_layout.js"): "_serve_js", ("GET", "/editor_log.js"): "_serve_js",  # P346 补 perf.css 路由；P510 运行日志脚本
         ("GET", "/editor_characters.js"): "_serve_characters_js",
         ("GET", "/editor_main.js"): "_serve_main_js",
         # P352：卡片视图从主脚本拆出的独立文件
