@@ -14,7 +14,18 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 CLI = Path(__file__).with_name("myonl_cli.py")
-VERSION = "001.000.000.007"
+
+
+def _read_version() -> str:
+    """别 import engine：包 __init__ 会把 pygame banner 打到 stdout，MCP 的 JSON 就被污染了。
+    真源只有 engine/_version.py，这里按文件读。"""
+    import re as _re
+    text = (REPO / "engine" / "_version.py").read_text(encoding="utf-8")
+    m = _re.search(r'^VERSION\s*=\s*"([^"]+)"', text, _re.M)
+    return m.group(1) if m else "0.0.0"
+
+
+VERSION = _read_version()
 PROTOCOL = "2024-11-05"
 
 

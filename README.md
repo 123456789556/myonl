@@ -9,12 +9,12 @@
 
 ## 下载
 
-最新 Release：[`v001.000.000.007`](https://github.com/123456789556/myonl/releases/tag/v001.000.000.007)
+最新 Release：[`releases/latest`](https://github.com/123456789556/myonl/releases/latest)（版本线 2026-12-12 重置为五段补零 `001.000.000.000.001`，旧包与旧 tag 已全部撤下，新包尚未出）
 
 | 文件 | 平台 | 说明 |
 |---|---|---|
-| `MYONL-001.000.000.007.apk` | 安卓 7.0+ 手机 / 平板 | 在 Release 页下载，允许「未知来源」后安装 |
-| `MYONL-001.000.000.007-editor-win.zip` | Windows 10/11 | 在 Release 页下载，解压后双击 `editor.exe`，不需要 Python |
+| `MYONL-001.000.000.000.001.apk` | 安卓 7.0+ 手机 / 平板 | 新版出包后在 Release 页下载，允许「未知来源」后安装 |
+| `MYONL-001.000.000.000.001-editor-win.zip` | Windows 10/11 | 新版出包后在 Release 页下载，解压后双击 `editor.exe`，不需要 Python |
 
 两个包版本号一致。手机端可以完成新建、写剧本、放素材、预览、导出和打 APK；电脑端补充大屏编辑、键盘操作、批量素材和 exe。
 
@@ -22,7 +22,7 @@
 
 ## 最近更新
 
-`001.000.000.007`（2026-12-02）把外观页和手机端稳定性收口：
+`001.000.000.000.001`（2026-12-12）起算的五段线首版，改动点还在往里攒：
 
 - 外观预览按作品真实 16:9 画布显示，读当前剧本第一屏的背景、台词和选项，不再拿假灰条占位；对话框位置改成可拖、可填、可归中的二维方向盘。
 - 手机横竖屏重排：横屏表单让宽、标题不再压按钮、保存状态回到状态栏；素材详情改为可下拉关闭的底部抽屉，导出页只留一个主操作。
@@ -225,7 +225,7 @@ python tools/pack_apk.py --game dist/single/你的作品.html
 
 ## 版本
 
-安装最新版即可，存档不会丢。版本号为四段补零格式（`001.000.000.007`），git tag 与 `engine/_version.py` 必须一致。发版记录见 [docs/CHANGELOG.md](docs/CHANGELOG.md)。
+安装最新版即可，存档不会丢。版本号为五段补零格式（`001.000.000.000.001`），git tag 与 `engine/_version.py` 必须一致。发版记录见 [docs/CHANGELOG.md](docs/CHANGELOG.md)。
 
 ## 开发节奏
 
@@ -398,6 +398,7 @@ python -c "from engine.webpack import build_single; build_single(r'games\我的�
 代码使用 MIT，见 [LICENSE](LICENSE)。第三方组件和素材的授权见[许可与素材](#许可与素材)，逐条声明在 [NOTICE](NOTICE)。
 
 除电脑端手动检查更新外，运行时不依赖在线服务。
+
 
 
 

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""核对 README 的版本面与真源一致（四段补零新版本线）。
+"""核对 README 的版本面与真源一致（五段补零新版本线）。
 
 背景：README 的徽章一度停在旧号、而 Release 已经发到另一个号，中间十几个版本
 没人改那一行。徽章是静态 markdown，没法自动取真源，所以发版时跑一次本脚本核对。
@@ -26,10 +26,10 @@ README = ROOT / "README.md"
 
 # 带版本号的旧徽章（release-v1.2.81-blue 这类），新版本线不许再出现。
 _BADGE_VERSIONED = re.compile(r"img\.shields\.io/badge/release-v[0-9.]+")
-# 直链：releases/download/<tag>/MYONL-<版本>.apk（四段，文件名不带 v）。
+# 直链：releases/download/<tag>/MYONL-<版本>.apk（五段，文件名不带 v）。
 _DL = re.compile(
-    r"releases/download/(v[0-9]{3}\.[0-9]{3}\.[0-9]{3}\.[0-9]{3})/"
-    r"MYONL-[0-9]{3}\.[0-9]{3}\.[0-9]{3}\.[0-9]{3}\.apk"
+    r"releases/download/(v[0-9]{3}\.[0-9]{3}\.[0-9]{3}\.[0-9]{3}\.[0-9]{3})/"
+    r"MYONL-[0-9]{3}\.[0-9]{3}\.[0-9]{3}\.[0-9]{3}\.[0-9]{3}\.apk"
 )
 
 
@@ -68,3 +68,4 @@ def main(argv=None) -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+

@@ -31,7 +31,7 @@ MANIFEST = _read("editor", "manifest.webmanifest")
 SW = _read("editor", "sw.js") if (ROOT / "editor" / "sw.js").exists() else ""
 INDEX_HTML = _read("editor", "index.html")
 DOC_MOBILE = _read("docs", "mobile", "手机端编游戏.md")
-DOC_CHANGELOG = _read("docs", "CHANGELOG.md")
+DOC_CHANGELOG = _read("docs", "CHANGELOG.md") + _read("docs", "历史更新日志-存档.md")  # 旧条目 2026-12-12 挪进存档
 DOC_IMPORT = _read("docs", "素材导入指南.md")
 
 NODE = shutil.which("node")

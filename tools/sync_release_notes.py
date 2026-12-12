@@ -35,7 +35,7 @@ _SUB = re.compile(r"^###\s+(.+?)\s*$")
 _ITEM = re.compile(r"^(?:(\d+)\.|[-*])\s+(.*)$")
 _BOLD = re.compile(r"^\*\*(.+?)\*\*$")
 _LINK = re.compile(r"\[([^\]]+)\]\([^)]+\)")
-_VERSION_PART = re.compile(r"^\d{3}\.\d{3}\.\d{3}\.\d{3}$")
+_VERSION_PART = re.compile(r"^\d{3}\.\d{3}\.\d{3}\.\d{3}\.\d{3}$")
 _STOP = re.compile(r"^\*\*(?:验收数字|已知上限|已知问题)")
 
 
@@ -62,7 +62,7 @@ def current_version() -> str:
         raise SystemExit("engine/_version.py 里没有 VERSION = \"...\"")
     version = m.group(1)
     if not _VERSION_PART.match(version):
-        raise SystemExit("版本号不是四段补零制：%s" % version)
+        raise SystemExit("版本号不是五段补零制：%s" % version)
     return version
 
 
@@ -170,7 +170,7 @@ def build_payload() -> dict:
             continue
         if not _VERSION_PART.match(section["version"]):
             raise SystemExit(
-                "CHANGELOG v%s 不是四段补零制；现行版本线只收 %s.*"
+                "CHANGELOG v%s 不是五段补零制；现行版本线只收 %s.*"
                 % (section["version"], line)
             )
         item = _parse_block(section)

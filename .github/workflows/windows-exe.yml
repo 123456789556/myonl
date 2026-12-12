@@ -124,7 +124,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path out | Out-Null
-          # 新版本线：文件名不带 v，tag 是 v+原文，产物名取去掉 v 的四段版本号。
+          # 新版本线：文件名不带 v，tag 是 v+原文，产物名取去掉 v 的五段版本号。
           $ver = "${{ github.ref_name }}".TrimStart('v')
           Add-Content -Path $env:GITHUB_ENV -Value "MYONL_VER=$ver"
           $name = "MYONL-$ver-editor-win.zip"
@@ -170,3 +170,4 @@ jobs:
             - 标题页、开场动画、玩家向的新手关卡都还没有。两个自带示例是给开发看的，不是教程。
           files: out/*.zip
           fail_on_unmatched_files: true
+

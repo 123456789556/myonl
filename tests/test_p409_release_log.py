@@ -85,11 +85,11 @@ def test_每个现行版本都有显式提取边界():
 
 def test_缺标记和内部段落都会被拒绝():
     mod = _tool()
-    no_marker = {"version": "002.000.000.001", "lines": ["- 一条改动。"]}
+    no_marker = {"version": "002.000.000.000.001", "lines": ["- 一条改动。"]}
     with pytest.raises(SystemExit):
         mod._parse_block(no_marker)
     with_stop = {
-        "version": "002.000.000.001",
+        "version": "002.000.000.000.001",
         "lines": [
             mod.MARK_START,
             "- 一条改动。",
@@ -106,23 +106,23 @@ def test_版本线切换不靠硬编码_001(tmp_path, monkeypatch):
     changelog = tmp_path / "CHANGELOG.md"
     version = tmp_path / "_version.py"
     changelog.write_text(
-        "## 2026-12-10 · v002.000.000.001\n\n"
+        "## 2026-12-10 · v002.000.000.000.001\n\n"
         "**第二条版本线**\n\n"
         "%s\n- 第一条改动。\n%s\n" % (mod.MARK_START, mod.MARK_END),
         encoding="utf-8",
     )
-    version.write_text('VERSION = "002.000.000.001"\n', encoding="utf-8")
+    version.write_text('VERSION = "002.000.000.000.001"\n', encoding="utf-8")
     monkeypatch.setattr(mod, "CHANGELOG", changelog)
     monkeypatch.setattr(mod, "VERSION_FILE", version)
     payload = mod.build_payload()
     assert payload["line"] == "002"
-    assert payload["releases"][0]["version"] == "002.000.000.001"
+    assert payload["releases"][0]["version"] == "002.000.000.000.001"
 
 
 def test_分组标题不会丢条目():
     mod = _tool()
     grouped = {
-        "version": "002.000.000.001",
+        "version": "002.000.000.000.001",
         "lines": [
             mod.MARK_START,
             "### 新功能",
@@ -140,7 +140,7 @@ def test_分组标题不会丢条目():
 def test_版本没对齐会拒绝生成(tmp_path, monkeypatch):
     mod = _tool()
     version = tmp_path / "_version.py"
-    version.write_text('VERSION = "001.000.000.008"\n', encoding="utf-8")
+    version.write_text('VERSION = "001.000.000.000.008"\n', encoding="utf-8")
     monkeypatch.setattr(mod, "VERSION_FILE", version)
     with pytest.raises(SystemExit):
         mod.build_payload()
@@ -200,3 +200,5 @@ def test_脚本按_数据_渲染_设置页_顺序加载():
     assert data_at < render_at < home_at, "顺序必须是数据 → 渲染器 → 设置页"
     assert '"/release_notes.js"' in EDITOR_PY and '"_serve_js"' in EDITOR_PY
     assert '"/release_log.js"' in EDITOR_PY, "本地服务要能取到渲染器，否则只会走兜底"
+
+

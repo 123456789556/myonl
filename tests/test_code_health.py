@@ -121,8 +121,9 @@ _PUBLIC_DOCS = (
     "desktop/打包使用指南.md",       # 怎么出成品
     "存档与升级.md",         # 玩家最怕的那件事
     "版本规则.md",           # 旧三段线留档（已作废，历史叙述）
-    "版本号规则-总纲.md",     # 四段补零版本线口径（现行权威）
+    "版本号规则-总纲.md",     # 五段补零版本线口径（现行权威）
     "更新日志-数据契约.md",   # App 内更新日志的源、schema、校验与兼容边界
+    "历史更新日志-存档.md",   # 旧三段/四段线的全部条目，只作追溯；CHANGELOG 只留五段现行线
     "贡献指南.md",           # 想搭把手的人从哪进
     "desktop/插件开发指南.md",       # 想扩展引擎的人
     "架构说明.md",           # 代码怎么组织的
@@ -340,4 +341,5 @@ def test_全仓静态体检脚本自带三道闸():
     src = (ROOT / "tools" / "check_syntax.py").read_text(encoding="utf-8")
     for token in ('_walk(".js")', '_walk(".css")', '_walk(".py")', '"--check"', "py_compile", "count(\"}\")"):
         assert token in src, f"check_syntax.py 缺 {token}"
+
 
