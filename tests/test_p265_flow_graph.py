@@ -70,8 +70,8 @@ def test_preview_top_flush_with_text():
     b = _block()
     assert "html.m-shell #scenePage #sceneForm > .sf-stage-wrap { grid-column: 1; top: 0; }" in b
     assert ".sf-stage-wrap { grid-column: 1; top: 12px; }" not in b
-    # 「真实渲染预览」不许再压住预览的收起钮
-    assert "html.m-shell #scenePage .sf-real-btn { top: 44px; }" in b
+    # 「真实渲染预览」不许压住预览的收起钮，也不许压立绘头（P509 从 44px 回贴顶 6px、缩到 18px）
+    assert "html.m-shell #scenePage .sf-real-btn { top: 6px; height: 18px;" in b
 
 
 def test_scene_head_merged_into_topbar():
