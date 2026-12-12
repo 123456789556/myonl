@@ -487,17 +487,19 @@ def probe_editor(pg, rep: Report, shots: Path, base: str) -> None:
     pg.wait_for_timeout(1200)
 
     def c_topbar() -> bool:
-        # P260：查找那颗收进「下面那颗放大镜浮球」，顶栏剩三颗；作品名顶到原来查找的位置。
-        hs = [("mHomeBack", rect(pg, "#mHomeBack")[3]),
-              ("mTopPreview", rect(pg, "#mTopPreview")[3]),
+        # P512：顶栏 = 返回（带「作品」二字）+ 作品名 + 菜单。P501 把「预览」撤掉了
+        # （底栏本来就有同一格），再来找 #mTopPreview 只会撞空。
+        hs = [("mHomeBack.h", rect(pg, "#mHomeBack")[3]),
+              ("mHomeBack.w", rect(pg, "#mHomeBack")[2]),
               ("menu", rect(pg, ".menubar .menu-item")[3])]
         bad = [n for n, h in hs if h < 44]
+        pv = count(pg, "#mTopPreview")
         find_vis = pg.is_visible("#mTopFind") if count(pg, "#mTopFind") else False
         back, title = rect(pg, "#mHomeBack"), rect(pg, ".menubar .m-title2")
         gap = title[0] - (back[0] + back[2])
-        return rep.add("顶栏三颗高 ≥44 / 查找已收 / 作品名顶上来",
-                       (not bad) and (not find_vis) and gap <= 16,
-                       "实测 %s find=%s 间距=%d" % (hs, find_vis, gap))
+        return rep.add("顶栏：返回/菜单 ≥44 / 不重复放预览钮 / 作品名顶上来",
+                       (not bad) and pv == 0 and (not find_vis) and gap <= 16,
+                       "实测 %s 预览钮=%d find=%s 间距=%d" % (hs, pv, find_vis, gap))
 
     def c_scene_gap() -> bool:
         page = rect(pg, "#scenePage")
@@ -506,17 +508,19 @@ def probe_editor(pg, rep: Report, shots: Path, base: str) -> None:
         return rep.add("场景页头顶不留安全带空带（≤8px）", gap <= 8, "page.top=%d head.top=%d 空带=%d" % (page[1], head[1], gap))
 
     def c_scene_btns() -> bool:
-        # P277：条上只留「‹ 作品」与「⋯」；保存搬进 ⋯（弹层里每项也是 44 高）。
-        # 这里量条上仍在的两颗，外加确认保存已不在条上（不该再占一格）。
+        # P512：手机壳把场景页头整行撤掉（.cp-head display:none），返回键并进顶栏那一条；
+        # 页头那两颗只在不带手机壳的宽屏形态下才存在，所以别再按 0×0 判红。
+        close_w = rect(pg, "#sceneClose")[2] if count(pg, "#sceneClose") else 0
+        hs = [("mHomeBack", rect(pg, "#mHomeBack")[3])]
+        if close_w > 0:                          # 页头还在 → 照旧量它的宽
+            hs.append(("sceneClose.w", close_w))
         more = rect(pg, ".menubar .scn-more")[3] if count(pg, ".menubar .scn-more") else None
-        hs = [("sceneClose", rect(pg, "#sceneClose")[3]),
-              ("sceneClose.w", rect(pg, "#sceneClose")[2])]
         if more is not None:                     # 手机外壳才有「⋯」；桌面形态量不到，不判它
             hs.append(("scnMore", more))
         bad = [n for n, v in hs if v < 44]
         save_on_bar = rect(pg, "#sceneSave")[3] > 0 if more is not None else False
-        return rep.add("场景页头：返回/⋯ 高与宽 ≥44（保存已收进 ⋯）", (not bad) and not save_on_bar,
-                       "实测 %s saveOnBar=%s" % (hs, save_on_bar))
+        return rep.add("返回键 ≥44（页头已并进顶栏）/ ⋯ ≥44 / 保存已收进 ⋯", (not bad) and not save_on_bar,
+                       "实测 %s 页头返回宽=%d saveOnBar=%s" % (hs, close_w, save_on_bar))
 
     def c_var_entry() -> bool:
         h = rect(pg, ".m-var-entry-b")[3] if count(pg, ".m-var-entry-b") else 0

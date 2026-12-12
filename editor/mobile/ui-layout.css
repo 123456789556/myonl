@@ -684,6 +684,12 @@ html.m-shell .menubar .m-crumb {
 html.m-shell.m-crumb-on .menubar .m-crumb { display: block; flex: 1 1 auto !important; }
 html.m-shell.m-crumb-on .menubar .m-crumb::before { content: "› "; color: var(--overlay0); }
 html.m-shell .menubar .menu-item[data-menu="file"] { margin-left: auto !important; }
+/* P512 顶栏顺序两端一套：返回 → 作品名 → 面包屑 …… 场景「⋯」 → 菜单。原来「⋯」排在返回键左边，
+   竖屏像两颗返回键叠在左上角，横屏更糟（⋯ 在最左、分段控件在中间，左边空 226px）。 */
+html.m-shell .menubar > #mHomeBack, html.m-shell .menubar .m-title2 { order: 1; }
+html.m-shell .menubar .m-crumb { order: 2; }
+html.m-shell .menubar > .scn-more { order: 8; }
+html.m-shell .menubar .menu-item[data-menu="file"] { order: 9; }
 html.m-shell #scenePage .m-modebar { height: 36px !important; padding: 0 8px !important; }
 html.m-shell #scenePage .m-modebar .m-mode { height: 36px !important; font-size: 12.5px !important; }
 html.m-shell #scenePage .sf-scene b { font-size: 15px !important; }
@@ -698,6 +704,8 @@ html.m-shell #scenePage .sf-stage-wrap { margin-top: 6px; }
   html.m-shell #scenePage .scene-form { padding-top: 2px; }
   html.m-shell #scenePage .sf-stage-wrap { margin-top: 0; }
   html.m-shell.m-crumb-on.m-wide .menubar .m-crumb { flex: 0 1 auto !important; }   /* 横屏顶栏本来就松，别撑满去挤 ⋯ */
+  /* P512 横屏：分段控件（流程/列表）靠右并负责把右边一组推开（横屏面包屑不撑满） */
+  html.m-shell .menubar #mGraphBar { order: 7; margin-left: auto !important; }
 }
 /* P377：844×390 的素材动作表只露出前 4 行，后两行要盲滑。横屏改成两列，5 行全在一屏里。 */
 @media (orientation: landscape) and (max-height: 520px) { html.m-shell .m-act-panel { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; max-height: calc(100dvh - 48px); } html.m-shell .m-act-title, html.m-shell .m-act-group { grid-column: 1 / -1; } }

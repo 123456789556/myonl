@@ -44,18 +44,7 @@
     try { name = sessionStorage.getItem("myonl:projName") || JSON.parse(localStorage.getItem("myonl:off:lib:v1") || "{}").current || ""; } catch (e) { }
     if (!name) name = (($("filePath") || {}).textContent || "").trim();
     if (t2.textContent !== name) { t2.textContent = name; t2.title = name; }
-    // 顶栏右侧「预览」：预览原本是底栏五个 tab 之一，跟剧本/素材/导出平级，
-    // 可它是个看结果的动作、不是一类内容。收进顶栏后底栏只留三个内容 tab（README 13.①）。
-    if (fm && !document.getElementById("mTopPreview")) {
-      var pvb = document.createElement("button");
-      pvb.type = "button"; pvb.id = "mTopPreview"; pvb.className = "m-top-preview";
-      pvb.textContent = "预览";
-      pvb.addEventListener("click", function () {
-        var t = document.querySelector('.m-tab[data-tab="preview"]');
-        if (t) t.click();
-      });
-      fm.parentNode.insertBefore(pvb, fm);
-    }
+    // P501 起顶栏不再建「预览」钮：底栏本来就有同一格（原来那颗 #mTopPreview 后来被 CSS 直接 display:none）
   }
 
   /* ---- 2 保存状态：多久前存的 / 未保存点一下就存 ---- */

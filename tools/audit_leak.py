@@ -95,6 +95,11 @@ def scan_zips():
         with zf:
             for info in zf.infolist():
                 name = info.filename
+                # _internal/ 是 PyInstaller 收进来的第三方运行时（numpy / pyreadline / pythonnet …），
+                # 里面的 LICENSE、*.deps.json 带的是上游作者公开邮箱与示例内网地址，不是本机信息。
+                # 发行包里我们的文字全在 _internal/ 之外，跳过它才不会把上游许可证当泄露。
+                if "_internal/" in name.replace("\\", "/"):
+                    continue
                 if info.file_size > 8 * 1024 * 1024:
                     continue
                 if not (name.lower().endswith(text_ext) or "dist-info" in name.lower()):

@@ -676,27 +676,30 @@
 
   /* ===== P501 手机导航合成一条：顶栏一个返回键固定「退一层」+ 一条面包屑（在哪层 · 本幕多少字） ===== */
   function sceneState() { var p = document.getElementById("scenePage"); return { open: !!(p && p.classList.contains("open")), det: !!(p && p.classList.contains("m-detail")) }; }
+  // P512：能不能「退一层」看量出来的尺寸。手机壳里 .scn-back / #sceneClose 是 0×0，只看 class 会把返回键吃掉、又把点击转给看不见的按钮 —— 进了作品就再也回不去。
+  function upTarget() {
+    var st = sceneState(), t = st.open ? (st.det ? document.querySelector(".scn-back") : document.getElementById("sceneClose")) : null, r = t && t.getBoundingClientRect();
+    return (r && r.width > 1 && r.height > 1) ? t : null;
+  }
   function crumbSync() {
     if (!shell()) return; var mb = document.querySelector(".menubar"); if (!mb) return;
     var c = document.getElementById("mCrumb"), back = document.getElementById("mHomeBack");
     if (!c) { c = document.createElement("span"); c.id = "mCrumb"; c.className = "m-crumb"; mb.appendChild(c); }
     var t2 = mb.querySelector(".m-title2"), anchor = (t2 && t2.parentNode === mb) ? t2 : back;  // 排在作品名右
     if (anchor && anchor.parentNode === mb && anchor.nextSibling !== c) mb.insertBefore(c, anchor.nextSibling);
-    var bt = back && back.querySelector(".mb-back-txt"), st = sceneState(), txt = "", ch = document.getElementById("sceneChars");
-    var b = document.querySelector("#sceneForm .sf-scene b");
-    if (!st.open) { if (bt) bt.textContent = "作品"; }
+    var bt = back && back.querySelector(".mb-back-txt"), st = sceneState(), txt = "", ch = document.getElementById("sceneChars"), b = document.querySelector("#sceneForm .sf-scene b"), up = upTarget();
+    if (!up) { if (bt) bt.textContent = "作品"; txt = (st.det && ch && ch.textContent.trim()) ? ch.textContent.trim() : ""; }  // 没有上一级：按钮就叫「作品」，面包屑只留本幕字数
     else { txt = st.det ? ((b && b.textContent.trim()) || "开场") : "场景列表";
       if (st.det && ch && ch.textContent.trim()) txt += " · " + ch.textContent.trim();
       if (bt) bt.textContent = st.det ? "场景列表" : "剧本"; }
     if (c.textContent !== txt) c.textContent = c.title = txt;   // 两件事同一处收：文本与悬浮提示
     DE.classList.toggle("m-crumb-on", !!txt);
   }
-  document.addEventListener("click", function (e) {  // 捕获阶段先吃：场景页开着时只退一层，不跳作品库
-    var t = e.target && e.target.closest ? e.target.closest("#mHomeBack") : null, st = sceneState();
-    if (!t || !st.open) return;
+  document.addEventListener("click", function (e) {  // 捕获阶段先吃：真有上一级时只退一层，不跳作品库
+    var t = e.target && e.target.closest ? e.target.closest("#mHomeBack") : null, up = upTarget();
+    if (!t || !up) return;                 // 没有可见的上一级 → 放行，让按钮自己回作品库
     e.preventDefault(); e.stopPropagation();
-    var b = document.querySelector(".scn-back"), c = document.getElementById("sceneClose");
-    if (st.det && b) b.click(); else if (c) c.click(); setTimeout(crumbSync, 40);
+    up.click(); setTimeout(crumbSync, 40);
   }, true);
   setInterval(function () { if (shell() && !document.hidden) crumbSync(); }, 800);
   setTimeout(crumbSync, 0); setTimeout(crumbSync, 600);
