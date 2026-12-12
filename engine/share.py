@@ -33,7 +33,7 @@ MB = 1024 * 1024
 def _utf8() -> None:
     for stream in (sys.stdout, sys.stderr):
         try:
-            stream.reconfigure(encoding="utf-8")
+            stream.reconfigure(encoding="utf-8")  # pyright: ignore[reportAttributeAccessIssue]
         except Exception:
             pass
 

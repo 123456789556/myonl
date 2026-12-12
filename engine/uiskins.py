@@ -359,7 +359,7 @@ def _main(argv=None) -> int:
     args = ap.parse_args(argv)
     for stream in (sys.stdout, sys.stderr):
         try:
-            stream.reconfigure(encoding="utf-8")
+            stream.reconfigure(encoding="utf-8")  # pyright: ignore[reportAttributeAccessIssue]
         except Exception:
             pass
     if args.list or not (args.apply or args.export):

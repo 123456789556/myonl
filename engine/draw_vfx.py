@@ -59,7 +59,7 @@ def draw_noise(scene: pygame.Surface, tiles: list[pygame.Surface],
             scene.blit(tile, (x, y), special_flags=pygame.BLEND_ADD)
 
 
-def draw_roll(scene: pygame.Surface, surf: pygame.Surface, strength: float) -> pygame.Surface:
+def draw_roll(scene: pygame.Surface, surf: pygame.Surface | None, strength: float) -> pygame.Surface:
     """旋转拖影：整帧按四个角度各转一次，缩到 1/3 算，再用加法叠回。
 
     这里必须用加法（BLEND_ADD）而不是普通混合：普通混合等于拿旋转副本盖住原图，

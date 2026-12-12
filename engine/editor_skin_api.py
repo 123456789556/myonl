@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import os
+from typing import TYPE_CHECKING
 
 from . import uiskins
 
@@ -17,6 +18,12 @@ class SkinApiMixin:
     # 由 editor.py 的 _ROUTES.update(SkinApiMixin.ROUTES) 并进总路由表
     ROUTES = {("GET", "/api/ui-skin"): "_ui_skin_get",
               ("POST", "/api/ui-skin"): "_ui_skin_apply"}
+
+    # 宿主（_EditorHandler）提供的方法，静态检查需要知道它们存在（运行时经 self 拿到）。
+    if TYPE_CHECKING:  # pragma: no cover
+        def _current_project_root(self) -> str: ...
+        def _send_json(self, code: int, payload: dict) -> None: ...
+        def _read_json(self) -> dict: ...
 
     def __init_subclass__(cls, **kwargs):
         """宿主类（_EditorHandler）一成型就把两个路由并进它自己的 _ROUTES。

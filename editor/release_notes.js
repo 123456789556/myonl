@@ -8,7 +8,7 @@ window.MYONL_RELEASE_DATA = {
       "version": "001.000.000.000.001",
       "date": "2026-12-12",
       "summary": "手机上能看见引擎的运行日志 / 版本线换成五段补零 / 手机端能退出作品了",
-      "item_count": 8,
+      "item_count": 10,
       "sections": [
         {
           "title": "",
@@ -44,6 +44,14 @@ window.MYONL_RELEASE_DATA = {
             {
               "title": "CI 出 APK 的流程补上签名材料",
               "detail": "以前只在快打 APK 前还原签名私钥，可新克隆里没有 editor/signkey.json，前面那步 cp 必失败——APK 那个 job 每次红在这里。现在进 job 先还原 p12，再从 p12 导出前端用的那份 json。"
+            },
+            {
+              "title": "镜头震动的随机数补上导入",
+              "detail": "@camera shake 那段用了 random 却没 import，运行时真走到抖动就抛异常、整段播放中断（低配机型被跳过，所以一直没暴露）。这次补上。"
+            },
+            {
+              "title": "类型检查清零",
+              "detail": "pyright engine 一直红着 50 条：属性被重复声明遮蔽方法、可能为 None 时直接取下标、几个 mixin 的宿主属性没声明。现在 0 错误。"
             }
           ]
         }

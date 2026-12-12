@@ -6,6 +6,7 @@ SceneMixin 的方法原样迁自 engine/renderer.py：方法体与签名不变�
 """
 from __future__ import annotations
 
+import random
 from typing import TYPE_CHECKING
 
 import pygame
@@ -39,7 +40,11 @@ class SceneMixin:
         _ui: dict | None
         _ui_src: object
         _ui_tw: dict | None
-        _painted: object
+        # _painted 是下面的方法，不再声明成属性——重名会遮蔽方法，调用处全报「少参数」。
+        # 着色状态按 target 分层存（键是层名）。
+        _paint_key: dict; _paint_from: dict
+        _paint_cur: dict; _paint_to: dict
+        _paint_secs: dict; _paint_t0: dict
         _vfx_key: object
         _vfx_from: float
         _vfx_to: float
@@ -194,13 +199,13 @@ class SceneMixin:
         """当前 UI 的 (x, y, scale, alpha)；补间走完就地落值，省得每帧重算。"""
         ui = self._ui
         tw = self._ui_tw
-        if not tw:
-            return (ui["x"], ui["y"], ui["scale"], ui["alpha"])
+        if ui is None: return (0.0, 0.0, 1.0, 1.0)
+        if not tw: return (ui["x"], ui["y"], ui["scale"], ui["alpha"])
         p = (self._now_ms() - tw["t0"]) / (tw["secs"] * 1000.0)
         p = 0.0 if p < 0 else (1.0 if p > 1 else p)
         vals = tuple(tw["from"][i] + (tw["to"][i] - tw["from"][i]) * p for i in range(4))
         if p >= 1.0:
-            self._ui.update(x=vals[0], y=vals[1], scale=vals[2], alpha=vals[3])
+            ui.update(x=vals[0], y=vals[1], scale=vals[2], alpha=vals[3])
             self._ui_tw = None
         return vals
 

@@ -64,6 +64,11 @@ class SpriteMixin:
         _load_image_path: Any
         _load_window: Any
         _now_ms: Any
+        # P479/P480 着色：_paint_value 是 SceneMixin 的方法，_sprite_fade 与 config
+        # 由 Renderer.__init__ 注入。以前没声明，静态检查把这几处全报成"未知属性"。
+        _paint_value: Any
+        _sprite_fade: dict
+        config: Any
 
     def _layer_composite(self, char, layers: dict):
         """P30-C-d：把 images/layers/角色ID/部位_素材.png 按固定顺序合成一张立绘。
@@ -174,6 +179,8 @@ class SpriteMixin:
         起点按角色记：同一角色换表情不会重新淡入，退场后重出场才重新起算。
         """
         dur = sp.get("fade")
+        if dur is None:
+            return 1.0
         try:
             dur = float(dur)
         except (TypeError, ValueError):
