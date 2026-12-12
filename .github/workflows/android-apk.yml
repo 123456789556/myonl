@@ -43,6 +43,26 @@ jobs:
             "$SDKMANAGER" --install "platforms;android-34" "build-tools;34.0.0" > /dev/null 2>&1 || true
           fi
 
+      # 签名材料不进仓库（.gitignore 挡住了），新克隆里一个都没有。
+      # 以前只在快打 APK 时才还原 p12，走到「cp editor/signkey.json」就断：
+      # 干净检出里没有这个文件，cp 必失败 —— APK job 一直红在这里。
+      # 现在先还原 p12，再从 p12 导出前端那份 json，两个都在仓库外还原出来。
+      - name: 还原签名材料（p12 → signkey.json）
+        env:
+          MYONL_KEYSTORE_B64: ${{ secrets.MYONL_KEYSTORE_B64 }}
+          MYONL_STORE_PASS: ${{ secrets.MYONL_STORE_PASS }}
+        run: |
+          if [ -z "$MYONL_KEYSTORE_B64" ]; then
+            echo "::error::仓库没配 MYONL_KEYSTORE_B64，签不了名，也出不了手机端能自己打 APK 的包"
+            exit 1
+          fi
+          mkdir -p android/keystore
+          printf '%s' "$MYONL_KEYSTORE_B64" | base64 -d > android/keystore/myonl-test.p12
+          echo "::notice::p12 还原 $(stat -c%s android/keystore/myonl-test.p12) 字节"
+          python3 -m pip install --quiet cryptography
+          python3 tools/export_signkey.py
+          echo "::notice::signkey.json $(stat -c%s editor/signkey.json) 字节"
+
       - name: 打两个单文件（编辑器 / 内置游戏）
         env:
           SDL_VIDEODRIVER: dummy
@@ -117,28 +137,6 @@ jobs:
             exit 1
           fi
           echo "三条签名 secret 都在"
-
-      - name: 还原签名私钥（从 repository secret）
-        env:
-          MYONL_KEYSTORE_B64: ${{ secrets.MYONL_KEYSTORE_B64 }}
-          MYONL_STORE_PASS: ${{ secrets.MYONL_STORE_PASS }}
-        run: |
-          mkdir -p android/keystore
-          printf '%s' "$MYONL_KEYSTORE_B64" | base64 -d > android/keystore/myonl-test.p12
-          SIZE=$(stat -c%s android/keystore/myonl-test.p12)
-          echo "私钥已还原（${SIZE} 字节）"
-          # 日志接口要管理员权限才读得到，所以把关键事实写成注解：
-          # 注解是公开可读的，出问题时不用求人也能看到真相。
-          echo "::notice::p12 还原 ${SIZE} 字节（本地备份是 2574 字节）"
-          KEYTOOL="${JAVA_HOME}/bin/keytool"
-          [ -x "$KEYTOOL" ] || KEYTOOL="$(command -v keytool || true)"
-          if [ -n "$KEYTOOL" ]; then
-            "$KEYTOOL" -list -keystore android/keystore/myonl-test.p12 \
-              -storetype PKCS12 -storepass "$MYONL_STORE_PASS" 2>&1 | head -12 | \
-              while IFS= read -r line; do echo "::notice::keytool: ${line}"; done
-          else
-            echo "::warning::找不到 keytool，跳过硬证书自检"
-          fi
 
       - name: 打 release APK
         working-directory: android

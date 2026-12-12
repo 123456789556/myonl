@@ -8,7 +8,7 @@ window.MYONL_RELEASE_DATA = {
       "version": "001.000.000.000.001",
       "date": "2026-12-12",
       "summary": "手机上能看见引擎的运行日志 / 版本线换成五段补零 / 手机端能退出作品了",
-      "item_count": 7,
+      "item_count": 8,
       "sections": [
         {
           "title": "",
@@ -40,6 +40,10 @@ window.MYONL_RELEASE_DATA = {
             {
               "title": "界面探针跟上导航合并",
               "detail": "不再去找已经撤掉的顶栏预览钮，也不再把并进顶栏的场景页头按 0×0 判红。"
+            },
+            {
+              "title": "CI 出 APK 的流程补上签名材料",
+              "detail": "以前只在快打 APK 前还原签名私钥，可新克隆里没有 editor/signkey.json，前面那步 cp 必失败——APK 那个 job 每次红在这里。现在进 job 先还原 p12，再从 p12 导出前端用的那份 json。"
             }
           ]
         }
