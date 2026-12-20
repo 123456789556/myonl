@@ -314,24 +314,31 @@
     // 改成把「离全不透明还差的那段」补 22%：0.59→0.68、0.86→0.89，既保可读又不糊掉场景。
     const _ba = Math.max(0, Math.min(1, (dlg.bg_alpha || 176) / 255));
     return {
-      surface: light ? "#f5f0e5" : rgb(cfg("theme.surface", null), "#14161f"),
+      surface: light ? "#f5f0e5" : colorOf(cfg("theme.surface", null), "#14161f"),
       textColor: ink || (paint ? (pale ? "#1a1a1a" : "#f4f6ff")
-        : (light ? "#211d17" : rgb(cfg("colors.dialog_fg", null), "#f4f6ff"))),
+        : (light ? "#211d17" : colorOf(cfg("colors.dialog_fg", null), "#f4f6ff"))),
       panelPale: !!pale,
       panelTint: paint,
       // P494：模板字段——描边色（空=不画）与名字色（空=按面板深浅）
       border: /^#[0-9a-f]{6}$/i.test(dlg.border || "") ? dlg.border : "",
       nameColor: /^#[0-9a-f]{6}$/i.test(dlg.name_color || "") ? dlg.name_color : "",
       nameChip: !!dlg.name_chip,   // P495：和桌面端同一条键，关着就只画一行字
-      accent: light ? "#2456b0" : rgb(cfg("theme.primary", null), "#0e639c"),
+      accent: light ? "#2456b0" : colorOf(cfg("theme.primary", null), "#0e639c"),
       // 菜单/浮层自身的深浅跟作品皮肤走：浅皮浅底深字，深皮深底浅字，不再写死近黑大板。
       menuPale: pale,
       menuPanel: pale ? colorOf(cfg("theme.surface", null), "#eff3f4") : "#14161f",
       menuText: pale ? "#101418" : "#f4f6ff",
       menuSub: pale ? "#5d6b6b" : "rgba(240,244,255,.72)",
-      selBg: colorOf(cfg("colors.selected_bg", null), pale ? "#e0e8e8" : "rgba(14,99,156,.10)"),
+      selBg: colorOf(cfg("colors.selected_bg", null), pale ? "#d6e3e3" : "rgba(14,99,156,.10)"),
       selFg: colorOf(cfg("colors.selected_fg", null), pale ? "#0b1010" : "#eaf1ff"),
-      selBorder: colorOf(cfg("colors.selected_border", null), rgb(cfg("theme.primary", null), "#0e639c")),
+      selBorder: colorOf(cfg("colors.selected_border", null), colorOf(cfg("theme.primary", null), "#0e639c")),
+      // 浮层内部卡片（存档格 / 分段控件 / 分隔线）的底色与字色，同样跟皮肤走。
+      cardBg: pale ? "rgba(16,20,24,.055)" : "rgba(255,255,255,.085)",
+      cardEdge: pale ? "rgba(16,20,24,.14)" : "rgba(255,255,255,.15)",
+      inkSoft: pale ? "rgba(16,20,24,.66)" : "rgba(240,244,255,.72)",
+      inkFaint: pale ? "rgba(16,20,24,.40)" : "rgba(240,244,255,.38)",
+      segTrack: pale ? "rgba(16,20,24,.07)" : "rgba(255,255,255,.055)",
+      divider: pale ? "rgba(16,20,24,.10)" : "rgba(255,255,255,.06)",
       bgAlpha: light ? 0.94 : Math.max(0.62, Math.min(1, _ba + 0.22 * (1 - _ba))),
       radius: Math.round(Math.max(10, (dlg.radius || 8) * 1.5)),
       panel: {
@@ -4275,11 +4282,12 @@
     const o = opts || {};
     const on = !!o.on;
     const r = Math.round(Math.min(h / 2, 18));
-    const bg = o.bg || (on ? (o.accent || SYS.accent) : "rgba(255,255,255,.075)");
+    const vis = visual();
+    const bg = o.bg || (on ? (o.accent || SYS.accent) : vis.cardBg);
     roundRect(x, y, w, h, r, bg);
     if (!on) {
       ctx.save();
-      ctx.strokeStyle = o.edge || "rgba(255,255,255,.12)";
+      ctx.strokeStyle = o.edge || vis.cardEdge;
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(x + r, y);
@@ -4293,7 +4301,7 @@
     }
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillStyle = o.fg || (on ? "#fff" : (o.dim ? "rgba(240,244,255,.45)" : "rgba(240,244,255,.92)"));
+    ctx.fillStyle = o.fg || (on ? "#fff" : (o.dim ? vis.inkFaint : vis.menuText));
     ctx.font = (o.weight || 600) + " " + (o.fs || Math.round(h * 0.30)) + "px " + FACE;
     ctx.fillText(label, x + w / 2, y + h / 2 + 1);
     ctx.textAlign = "left";
@@ -4395,12 +4403,13 @@
 
   function drawSlotCard(id, x, y, w, h, d, saving, no) {
     const empty = !d;
+    const vis = visual();
     const r = Math.round(Math.min(h / 6, 16));
     // P98：有档的格子铺一张当时的背景图。
     // 原来有档和空档长得一样（都是一行字），六个格子读起来是张列表；
     // 铺上图之后"哪一幕"不用读字就认出来了。老档没有 bg 字段 → 退回实底，不报错。
     const shot = empty ? null : (getAsset(d.bg) || (d.bg ? getAsset(d.bg + "_p") : null));
-    if (!empty && !shot) roundRect(x, y, w, h, r, "rgba(255,255,255,.085)");
+    if (!empty && !shot) roundRect(x, y, w, h, r, vis.cardBg);
     if (shot) {
       ctx.save();
       pathRound(x, y, w, h, r);
@@ -4421,7 +4430,7 @@
     }
     ctx.save();
     if (empty) ctx.setLineDash([Math.max(4, Math.round(L.fs * 0.17)), Math.max(4, Math.round(L.fs * 0.15))]);
-    ctx.strokeStyle = empty ? "rgba(255,255,255,.10)" : "rgba(255,255,255,.15)";
+    ctx.strokeStyle = empty ? vis.inkFaint : vis.cardEdge;
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(x + r, y);
@@ -4437,13 +4446,13 @@
     const avail = w - Math.round(w * 0.055) * 2;   // 卡片里能写字的内宽
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
-    ctx.fillStyle = empty ? "rgba(240,244,255,.38)" : "rgba(240,244,255,.96)";
+    ctx.fillStyle = empty ? vis.inkFaint : "rgba(240,244,255,.96)";
     ctx.font = "600 " + Math.round(L.fs * 0.56) + "px " + FACE;
     ctx.fillText(no + " 号档", ix, y + Math.round(h * 0.11));
 
     ctx.font = "400 " + Math.round(L.fs * 0.46) + "px " + FACE;
     if (empty) {
-      ctx.fillStyle = "rgba(240,244,255,.30)";
+      ctx.fillStyle = vis.inkFaint;
       ctx.fillText(saving ? "空 · 点这里存" : "空", ix, y + Math.round(h * 0.40));
     } else {
       ctx.fillStyle = "rgba(240,244,255,.72)";
@@ -4460,6 +4469,7 @@
   }
 
   function drawSlots(x, y, w, p) {
+    const vis = visual();
     const land = L.landscape;
     const cols = land ? 3 : 2;
     const gap = Math.round(L.fs * 0.55);
@@ -4533,7 +4543,7 @@
                  : (saving ? "存在本机 · 换文件前先导出" : "点格子读档");
       // P130：这里原来是 rgba(255,150,120) 的橙红 —— 整屏只有主色是蓝、其余全是灰白，
       // 一个橙红点冒出来像"另一个产品"。错误色统一成别处已经在用的那个红。
-      ctx.fillStyle = UI.storeErr ? "rgba(255,120,120,.88)" : "rgba(240,244,255,.30)";
+      ctx.fillStyle = UI.storeErr ? "rgba(255,120,120,.88)" : vis.inkFaint;
       ctx.font = "400 " + Math.round(L.fs * 0.42) + "px " + FACE;
       ctx.fillText(note, nx, fy);
     }
@@ -4543,6 +4553,7 @@
   // 回顾：手机上一划一点，台词就过去了，漏掉的得能翻回来。
   // 一页放满就停（不做自由滚动 —— canvas 里滚动条手感差），底部用「更早 / 更晚」翻页。
   function drawLog(x, y, w, p) {
+    const vis = visual();
     const rows = logRows();
     const rowH = Math.round(L.fs * 1.45);
     const gap = Math.round(L.fs * 0.3);
@@ -4555,7 +4566,7 @@
     if (!hist.length) {
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillStyle = "rgba(240,244,255,.4)";
+      ctx.fillStyle = vis.inkFaint;
       ctx.font = "400 " + Math.round(L.fs * 0.6) + "px " + FACE;
       ctx.fillText("还没有可回顾的台词", x + w / 2, y + rows * rowH / 2);
       ctx.textAlign = "left";
@@ -4564,7 +4575,6 @@
 
     const end = hist.length - UI.logPage * per;
     const start = Math.max(0, end - per);
-    const vis = visual();
     for (let i = start; i < end; i++) {
       const h = hist[i];
       const hl = yy + (rowH - L.fs * 1.2) / 2;
@@ -4579,7 +4589,7 @@
         cx += ctx.measureText(h.char).width + Math.round(L.fs * 0.6);
       }
       ctx.font = "400 " + Math.round(L.fs * 0.58) + "px " + FACE;
-      ctx.fillStyle = "rgba(240,244,255,.86)";
+      ctx.fillStyle = vis.inkSoft;
       ctx.textAlign = "left";
       ctx.textBaseline = "top";
       let t = h.text || "";
@@ -4601,7 +4611,7 @@
              {dim: UI.logPage === 0, fs: Math.round(bh * 0.44)});
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillStyle = "rgba(240,244,255,.32)";
+    ctx.fillStyle = vis.inkFaint;
     ctx.font = "400 " + Math.round(L.fs * 0.46) + "px " + FACE;
     ctx.fillText("第 " + (UI.logPage + 1) + " / " + pages + " 页 · 按更早往回翻",
                  x + w / 2, by + bh / 2);
@@ -4934,6 +4944,7 @@
   function settingsGap() { return Math.round(L.fs * 0.5); }
 
   function drawSettings(x, y, w, p) {
+    const vis = visual();
     const groups = settingsGroups();
     const rowH = setRowH();
     const gap = settingsGap();
@@ -4950,7 +4961,7 @@
       const yy = y + gap + rowIdx * (rowH + gap);
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
-      ctx.fillStyle = "rgba(240,244,255,.92)";
+      ctx.fillStyle = vis.menuText;
       ctx.font = "500 " + Math.round(L.fs * 0.56) + "px " + FACE;
       ctx.fillText(label, gx, yy + rowH / 2);
 
@@ -4962,7 +4973,7 @@
       // P97：三个独立小盒 -> 一条分段控件。
       // 三个各带圆角底和描边的小盒并排，是"三个按钮"，玩家每次都要认一遍哪个是选中的；
       // 一条胶囊底 + 里面一块实心滑块，位置本身就说清了"三选一、当前在哪个"。
-      roundRect(sx, sy, segW, bh, bh / 2, "rgba(255,255,255,.055)");
+      roundRect(sx, sy, segW, bh, bh / 2, vis.segTrack);
       for (let i = 0; i < labels.length; i++) {
         const on = typeof cur === "string"
           ? cur === vals[i]
@@ -4971,12 +4982,12 @@
         if (on) {
           roundRect(bx + Math.max(2, Math.round(bw * 0.02)), sy + 2,
                     bw - Math.max(2, Math.round(bw * 0.02)) * 2, bh - 4,
-                    (bh - 4) / 2, "#0e639c");
+                    (bh - 4) / 2, vis.accent);
         }
         ctx.save();
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillStyle = on ? "#fff" : "rgba(240,244,255,.58)";
+        ctx.fillStyle = on ? "#fff" : vis.inkSoft;
         ctx.font = (on ? "600 " : "500 ") + Math.round(bh * (cols === 2 ? 0.36 : 0.40)) + "px " + FACE;
         ctx.fillText(labels[i], bx + bw / 2, sy + bh / 2 + 1);
         ctx.restore();
@@ -4985,7 +4996,7 @@
       // 行分隔线：六组排下来没有分隔就是一张"表单"，有线才像"设置清单"
       if (rowIdx < perCol - 1) {
         ctx.save();
-        ctx.strokeStyle = "rgba(255,255,255,.06)";
+        ctx.strokeStyle = vis.divider;
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(gx, yy + rowH + gap / 2);
@@ -5013,9 +5024,8 @@
     ctx.translate(0, (1 - a) * Math.round(L.viewH * 0.03));
 
     const rr = Math.round(p.w * 0.035);
-    // 菜单面板底跟作品皮肤走：浅皮浅底深字，深皮深底浅字；不再写死近黑大板。
-    // 存档 / 设置 / 回顾页内部卡片仍按深底画，这轮先不动，下一轮再统一跟皮。
-    const menuPale = UI.view === "menu" && vis.menuPale;
+    // 所有浮层页（菜单 / 存档 / 读档 / 设置 / 回顾）面板底都跟作品皮肤走：浅皮浅底深字，深皮深底浅字。
+    const menuPale = vis.menuPale;
     const panelBg = menuPale ? hexA(vis.menuPanel, 0.90) : "rgba(13,16,24,.92)";
     const edge = menuPale ? "rgba(16,20,24,.12)" : "rgba(255,255,255,.09)";
     roundRect(p.x, p.y, p.w, p.h, rr, panelBg);

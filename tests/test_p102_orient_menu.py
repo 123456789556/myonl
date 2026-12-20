@@ -88,3 +88,20 @@ def test_debug_exposes_panel_geometry():
     assert "get panel()" in src
     seg = src[src.index("get panel()"):src.index("get panel()") + 400]
     assert "viewH" in seg and "menuPanel()" in seg
+
+
+def test_inner_cards_follow_skin():
+    """存档格 / 分段控件 / 分隔线的底色与字色都读皮肤，不写死浅白。"""
+    src = _src()
+    vis = _fn(src, "visual")
+    for key in ("cardBg", "cardEdge", "inkSoft", "inkFaint", "segTrack", "divider"):
+        assert key in vis, f"visual() 暴露内部卡片色 {key}"
+
+    settings = _fn(src, "drawSettings")
+    assert "vis.accent" in settings, "设置选中块读皮肤主色"
+    assert "vis.segTrack" in settings, "分段胶囊底读皮肤"
+    assert "#0e639c" not in settings, "设置选中块不写死默认蓝"
+
+    slots = _fn(src, "drawSlotCard")
+    assert "vis.cardBg" in slots and "vis.inkFaint" in slots, "存档格底与空档字读皮肤"
+
