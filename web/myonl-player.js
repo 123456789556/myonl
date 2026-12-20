@@ -288,6 +288,12 @@
       ? `rgb(${arr[0]},${arr[1]},${arr[2]})`
       : dflt;
   }
+  // 皮肤色值两种写法都认：默认板给 [r,g,b]，模板给 #rrggbb；都不是就回落 dflt。
+  function colorOf(val, dflt) {
+    if (Array.isArray(val) && val.length >= 3) return `rgb(${val[0]},${val[1]},${val[2]})`;
+    if (typeof val === "string" && /^#[0-9a-f]{6}$/i.test(val.trim())) return val.trim();
+    return dflt;
+  }
 
   // P296：系统外壳（菜单 / 设置 / 小游戏卡 / 全屏小游戏外壳）统一走中性灰阶 ——
   // 参考 VSCode 的实际用法：底色是灰阶层级，蓝只做一处强调，不用它铺满按钮。
@@ -318,6 +324,14 @@
       nameColor: /^#[0-9a-f]{6}$/i.test(dlg.name_color || "") ? dlg.name_color : "",
       nameChip: !!dlg.name_chip,   // P495：和桌面端同一条键，关着就只画一行字
       accent: light ? "#2456b0" : rgb(cfg("theme.primary", null), "#0e639c"),
+      // 菜单/浮层自身的深浅跟作品皮肤走：浅皮浅底深字，深皮深底浅字，不再写死近黑大板。
+      menuPale: pale,
+      menuPanel: pale ? colorOf(cfg("theme.surface", null), "#eff3f4") : "#14161f",
+      menuText: pale ? "#101418" : "#f4f6ff",
+      menuSub: pale ? "#5d6b6b" : "rgba(240,244,255,.72)",
+      selBg: colorOf(cfg("colors.selected_bg", null), pale ? "#e0e8e8" : "rgba(14,99,156,.10)"),
+      selFg: colorOf(cfg("colors.selected_fg", null), pale ? "#0b1010" : "#eaf1ff"),
+      selBorder: colorOf(cfg("colors.selected_border", null), rgb(cfg("theme.primary", null), "#0e639c")),
       bgAlpha: light ? 0.94 : Math.max(0.62, Math.min(1, _ba + 0.22 * (1 - _ba))),
       radius: Math.round(Math.max(10, (dlg.radius || 8) * 1.5)),
       panel: {
@@ -1315,24 +1329,6 @@
     return r && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
   }
 
-  // P65：手机上「竖屏必须全屏」。点「开始」这一下是用户手势，浏览器允许进全屏；
-  // 进了全屏浏览器工具栏/地址栏才消失，画面才是整块屏幕（真机上工具栏吃掉 250px）。
-  let fsAsked = false;
-  function tryFullscreen() {
-    if (fsAsked) return;
-    fsAsked = true;
-    // 内嵌试玩（编辑器里那一层）不请求全屏：外层本来就铺满了，再全屏会把外层的
-    // 「退出试玩」栏顶掉 —— 手机返回一次只是退全屏、层还在，人以为卡死了。
-    if (isEmbedded()) return;
-    const el = document.documentElement;
-    const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
-    if (!req) return;   // 桌面浏览器/被禁用时不弹窗，静默跳过
-    try {
-      const p = req.call(el);
-      if (p && p.catch) p.catch(() => {});
-    } catch (e) { /* 全屏不是必需能力，失败就算了 */ }
-  }
-
   function onTap(e) {
     e.preventDefault();
     if (state.error) return;
@@ -1356,6 +1352,8 @@
     const ctl = gameCtrlHit(p);
     if (ctl === "menu") return openMenu();
     if (ctl === "mute") return toggleMute();
+    if (ctl === "auto") return toggleAuto();
+    if (ctl === "skip") return toggleSkip();
     if (ctl) return openPanel(ctl);
     // 章节卡 / @wait 期间不响应翻页（这是演出节奏，不是玩家该跳过的）
     if (state.waitUntil > performance.now()) return;
@@ -1375,7 +1373,6 @@
       // 退出键必须排在"点哪都开始"前面：标题页其余整屏都是 startGame，
       // 放在后面永远点不到。
       if (state.exitRect && inRect(p, state.exitRect)) return exitDemo();
-      tryFullscreen();
       if (state.continueRect && inRect(p, state.continueRect)) return startGame(true);
       // 有档的人点偏了不能重开：startGame(false) 会 restart + 清掉自动档，
       // 等于把进度抹了。没档时整屏可点是有意留的 —— 标题页只有一个动作，不怕点错。
@@ -2062,6 +2059,8 @@
       // N-1：写了 pos/scale 的立绘按桌面端 _sprite_rect 落位：原图 × scale，超屏等比收进，
       // 左/右贴边留 margin；没写 pos/scale 的走旧的槽位均分逻辑，行为不变。
       const hasPos = sp.pos || (Number(sp.scale) > 0);
+      // 竖长全身立绘在横屏只画上 62%（头顶到膝），块内外共用，提到外层避免 2137 外泄引用。
+      const tall = L.landscape && img.height > img.width * 1.5;
       let h, w, cx, bottom;
       if (hasPos) {
         const sc = (Number(sp.scale) > 0 ? Number(sp.scale) : 1) * (disp.scale > 0 ? disp.scale : 1);
@@ -2084,7 +2083,6 @@
         // 阈值原来写 2.2，是按 368×1400（比例 3.8）那种细长图定的；苏晴这张 872×1915
         // 比例 2.198，刚好卡在边界外 → 不走半身裁切，整人塞进 92% 屏高，看着像站远处。
         // 1.5 覆盖所有竖构图立绘（正常立绘宽高比都 > 1.5）。
-        const tall = L.landscape && img.height > img.width * 1.5;
         const srcH = tall ? Math.round(img.height * 0.62) : img.height;
         w = img.width * (h / srcH);
         const slotW = colW / n;
@@ -4112,11 +4110,15 @@
   }
 
   /* ---- 右侧竖列工具条 --------------------------------------------------------
-     外壳那套「贴着屏边一列小键」的做法。原来「存档 / 回顾 / 设置」全藏在 ☰ 里，
-     玩到关键处想存一档要 点菜单 → 再点一层；菜单面板一开就盖掉大半个屏。
-     这里把三个最高频的拎出来常驻屏边，☰ 里剩下的照旧（含快进/自动/回标题）。
-     只露半透明底，看不清也不碍事；点开才展开成完整面板。*/
-  const ORBIT = [["save", "存"], ["log", "回"], ["settings", "设"]];
+     对齐桌面 QUICKBAR：存 / 读 / 回 / 自 / 快 / 设。导航动作在 ☰ 菜单，
+     播放开关（自动 / 快进）常驻屏边，不用进菜单就能切。 */
+  const ORBIT = [
+    ["save", "存"], ["load", "读"], ["log", "回"],
+    ["auto", "自"], ["skip", "快"], ["settings", "设"],
+  ];
+
+  function toggleSkip() { PREF.skip = PREF.skip ? 0 : 1; savePrefs(); state.skipAt = 0; }
+  function toggleAuto() { PREF.auto = PREF.auto ? 0 : 3; savePrefs(); state.autoAt = 0; }
 
   function orbitRect(i) {
     const s2 = menuBtnSize();
@@ -4142,7 +4144,8 @@
     const half = (TAP_MIN_CSS / (L.scale || 1)) / 2;
     const cands = [
       ["menu", menuRect()], ["mute", muteRect()],
-      ["save", orbitRect(0)], ["log", orbitRect(1)], ["settings", orbitRect(2)],
+      ["save", orbitRect(0)], ["load", orbitRect(1)], ["log", orbitRect(2)],
+      ["auto", orbitRect(3)], ["skip", orbitRect(4)], ["settings", orbitRect(5)],
     ];
     let best = "", bestD = 2;
     for (let i = 0; i < cands.length; i++) {
@@ -4164,24 +4167,27 @@
   function drawOrbit() {
     if (state.scene !== "game" || state.error || UI.open || state.guide) return;
     if (state.minigame) return;   // 同上：暂停态不吃这列浮钮的像素
+    const vis = visual();
     for (let i = 0; i < ORBIT.length; i++) {
       const r = orbitRect(i);
       const rad = r.h / 2;
+      const id = ORBIT[i][0];
+      const on = (id === "auto" && !!PREF.auto) || (id === "skip" && !!PREF.skip);
       // P97：纯圆、无描边。底要压得住背景 —— 0.46 在课桌这类花纹上会"消失"，
       // 0.62 才既安静又看得见。
       // P124：外面再套一道 1px 的亮边，像从纸上剪下来贴上去的贴纸。
-      // 不画外阴影：竖屏三个按钮离右边只有 3%，阴影会被裁掉一半，反而脏。
+      // 不画外阴影：竖屏按钮离右边只有 3%，阴影会被裁掉一半，反而脏。
       roundRect(r.x - 1, r.y - 1, r.w + 2, r.h + 2, rad + 1, "rgba(255,255,255,.14)");
       roundRect(r.x, r.y, r.w, r.h, rad, "rgba(12,14,20,.88)", 0.62);
       ctx.save();
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillStyle = "rgba(240,244,255,.72)";
+      ctx.fillStyle = on ? vis.accent : "rgba(240,244,255,.72)";
       ctx.font = "500 " + Math.round(r.w * 0.36) + "px " + FACE;
       ctx.fillText(ORBIT[i][1], r.x + r.w / 2, r.y + r.h / 2 + 1);
       ctx.restore();
       // 只用于验收脚本定位（onTap 走 gameCtrlHit，不读这里）
-      hit("orbit:" + ORBIT[i][0], r.x, r.y, r.w, r.h);
+      hit("orbit:" + id, r.x, r.y, r.w, r.h);
     }
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
@@ -4201,16 +4207,16 @@
   function menuPanel() {
     const land = L.landscape;
     const w = land ? Math.min(L.viewW * 0.62, 900) : L.viewW * 0.94;
+    // 菜单瘦成一列导航窄条：不再铺两列宽面板，背景画面大面积露出。
+    const menuW = land ? Math.min(L.viewW * 0.42, 520) : L.viewW * 0.86;
     const pad = Math.round(w * 0.055);
-    const headH = Math.round(L.fs * 2.2);
+    const headH = Math.round(L.fs * 1.85);
     const footH = Math.round(L.fs * 2.3);
     const gap = Math.round(L.fs * 0.55);
     let bodyH;
     if (UI.view === "menu") {
-      // 列表行数跟着 menuItems() 走（竖屏一列 / 横屏两列），
-      // 写死 9 行的话，内嵌试玩多出来的「退出试玩」会被面板底边裁掉一半。
-      const mcols = L.landscape ? 2 : 1;
-      const mrows = Math.ceil(menuItems().length / mcols);
+      // 列表行数跟着 menuItems() 走，一列排。
+      const mrows = Math.ceil(menuItems().length / 1);
       bodyH = Math.round(L.fs * 0.35)
               + mrows * (menuRowH() + menuGap());
     } else if (UI.view === "settings") {
@@ -4236,7 +4242,9 @@
       bodyH = Math.round(L.fs * 0.4) + rows * (ch + gap);
     }
     // 回顾要一屏能读，比菜单面板宽；横屏设置两列，也要更宽才装得下两组
-    const w2 = UI.view === "log"
+    const w2 = UI.view === "menu"
+      ? menuW
+      : UI.view === "log"
       ? (land ? Math.min(L.viewW * 0.78, 1100) : L.viewW * 0.92)
       : UI.view === "settings"
         ? (land ? Math.min(L.viewW * 0.78, 1180) : L.viewW * 0.88)
@@ -4267,10 +4275,11 @@
     const o = opts || {};
     const on = !!o.on;
     const r = Math.round(Math.min(h / 2, 18));
-    roundRect(x, y, w, h, r, on ? (o.accent || SYS.accent) : "rgba(255,255,255,.075)");
+    const bg = o.bg || (on ? (o.accent || SYS.accent) : "rgba(255,255,255,.075)");
+    roundRect(x, y, w, h, r, bg);
     if (!on) {
       ctx.save();
-      ctx.strokeStyle = "rgba(255,255,255,.12)";
+      ctx.strokeStyle = o.edge || "rgba(255,255,255,.12)";
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(x + r, y);
@@ -4284,7 +4293,7 @@
     }
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillStyle = on ? "#fff" : (o.dim ? "rgba(240,244,255,.45)" : "rgba(240,244,255,.92)");
+    ctx.fillStyle = o.fg || (on ? "#fff" : (o.dim ? "rgba(240,244,255,.45)" : "rgba(240,244,255,.92)"));
     ctx.font = (o.weight || 600) + " " + (o.fs || Math.round(h * 0.30)) + "px " + FACE;
     ctx.fillText(label, x + w / 2, y + h / 2 + 1);
     ctx.textAlign = "left";
@@ -4305,28 +4314,23 @@
   // 试玩最容易让人骂的是"玩完想退，退不出去只能杀掉整个应用"。
   // 面板高度也照这个列表算行数，所以两边不会对不上。
   function menuItems() {
+    // 菜单只放导航动作。快进 / 自动 / 方向是播放开关，走右侧常驻钮与设置，
+    // 不塞进暂停菜单（对齐桌面 QUICKBAR 与 MENU_ITEMS 的分工）。
     const items = [
       ["resume", "继续游戏"],
-      ["toLog", "回顾台词"],
       ["toSave", "保存进度"],
       ["toLoad", "读取进度"],
-      ["skip", PREF.skip ? "快进 · 已开" : "快进 · 关", 1],
-      ["autoTgl", PREF.auto ? "自动 · " + PREF.auto + " 秒" : "自动 · 关", 1],
-      // P102：演出模式（竖 / 横 / 自动）提到菜单第一层 —— 手机上换个握法是很高的频操作，
-      // 藏进设置里要点三层，玩家不会去点。
-      ["orient", "画面方向 · " + orientLabel(), 1],
       ["toSet", "设置"],
       ["toTitle", "回到标题"],
-      // P255：作品限定了方向时，这条不出现 —— 点了也只是原地空转（fit 只认作品定的那个）。
-    ].filter(it => !(it[0] === "orient" && LOCK_ORIENT !== "auto"));
+    ];
     if (isEmbedded()) items.push(["exitDemo", "退出试玩"]);
     return items;
   }
 
   function drawMenuList(x, y, w, p) {
     const items = menuItems();
-    const land = L.landscape;
-    const cols = land ? 2 : 1;
+    const vis = visual();
+    const cols = 1;
     const perCol = Math.ceil(items.length / cols);
     const colGap = Math.round(L.fs * 0.6);
     const colW = (w - colGap * (cols - 1)) / cols;
@@ -4338,26 +4342,20 @@
       const id = pair[0];
       const label = pair[1];
       const toggle = !!pair[2];
-      const on = id === "resume"
-        || (id === "skip" && !!PREF.skip)
-        || (id === "autoTgl" && !!PREF.auto)
-        // 画面方向亮着 = 已经锁定了一个方向（自动时不高亮，代表"跟着手机转"）
-        || (id === "orient" && PREF.orient !== "auto");
+      const on = id === "resume";
       const ci = Math.floor(idx / perCol);
       const ri = idx % perCol;
       const bx = x + ci * (colW + colGap);
       const by = top + ri * (rowH + gap);
-      // P97：行不再各套一层圆角底 —— 八个盒子叠在一个大盒子里，一眼就是"设置页"。
-      // 现在只留选中态和分隔线，字直接站在幕上。
       if (on) {
-        roundRect(bx, by, colW, rowH, Math.round(rowH * 0.18), "rgba(14,99,156,.10)");
+        roundRect(bx, by, colW, rowH, Math.round(rowH * 0.18), vis.selBg);
         roundRect(bx, by + Math.round(rowH * 0.26),
                   Math.max(3, Math.round(rowH * 0.055)), rowH - Math.round(rowH * 0.52),
-                  2, "#0e639c");
+                  2, vis.selBorder);
       }
-      if (cols === 1 && idx + 1 < items.length) {
+      if (idx + 1 < items.length) {
         ctx.save();
-        ctx.strokeStyle = "rgba(255,255,255,.055)";
+        ctx.strokeStyle = vis.menuPale ? "rgba(16,20,24,.10)" : "rgba(255,255,255,.055)";
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(bx + padX, by + rowH + Math.round(gap / 2) + 0.5);
@@ -4367,21 +4365,21 @@
       }
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
-      ctx.fillStyle = on ? "#eaf1ff" : "rgba(240,244,255,.88)";
+      ctx.fillStyle = on ? vis.selFg : vis.menuText;
       ctx.font = (on ? 600 : 500) + " " + Math.round(L.fs * 0.62) + "px " + FACE;
       ctx.fillText(label, bx + padX, by + rowH / 2);
 
       const ax = bx + colW - padX * 0.7;
       const ay = by + rowH / 2;
       if (toggle) {
-        // 开关：右侧一个小圆点，开=蓝、关=灰，比写「已开/关」更省眼
+        // 开关：右侧一个小圆点，开=强调色、关=淡色
         ctx.beginPath();
         ctx.arc(ax - Math.round(L.fs * 0.2), ay, Math.max(3, Math.round(L.fs * 0.14)), 0, Math.PI * 2);
-        ctx.fillStyle = on ? "#0e639c" : "rgba(240,244,255,.20)";
+        ctx.fillStyle = on ? vis.selBorder : vis.menuSub;
         ctx.fill();
       } else {
         const s3 = Math.round(L.fs * 0.18);
-        ctx.strokeStyle = "rgba(240,244,255,.28)";
+        ctx.strokeStyle = vis.menuSub;
         ctx.lineWidth = Math.max(1.5, Math.round(L.fs * 0.06));
         ctx.beginPath();
         ctx.moveTo(ax - s3 * 0.7, ay - s3);
@@ -4898,9 +4896,6 @@
     helpSeen = true;
     savePrefs();
     fit();
-    // 「开始」这一下本身就是用户手势，正是浏览器允许进全屏的时机。
-    // 不给 setup 拦掉：第一次玩的人反而最需要全屏（手机浏览器工具栏会吃掉一截画面）。
-    tryFullscreen();
     startGame(false);
   }
 
@@ -5008,28 +5003,23 @@
     const a = Math.min(1, (performance.now() - UI.t0) / 160);
 
     ctx.save();
-    // P101：原来是 93% 的一块死黑 —— 打开菜单等于把画面关掉，回来还要重新认这是哪一幕。
-    // 改成上浅下深的一层膜：看得见画面，还知道自己在哪，面板浮在膜上而不是浮在黑洞里。
+    // 一层轻膜：看得见画面，还知道自己在哪。原来上浅下深压到 0.66，等于把画面关掉。
     const veil = ctx.createLinearGradient(0, 0, 0, L.viewH);
-    veil.addColorStop(0, "rgba(4,6,12," + (0.28 * a) + ")");
-    veil.addColorStop(1, "rgba(4,6,12," + (0.66 * a) + ")");
+    veil.addColorStop(0, "rgba(4,6,12," + (0.16 * a) + ")");
+    veil.addColorStop(1, "rgba(4,6,12," + (0.40 * a) + ")");
     ctx.fillStyle = veil;
     ctx.fillRect(0, 0, L.viewW, L.viewH);
     ctx.globalAlpha = a;
     ctx.translate(0, (1 - a) * Math.round(L.viewH * 0.03));
 
     const rr = Math.round(p.w * 0.035);
-    // P84：菜单面板也带投影，否则它浮在暗背景上没有厚度，像个纯色矩形
-    // P101：投影和底都收一档 —— 底 0.98 的实心块在浅色画面上就是一块黑板
-    ctx.save();
-    ctx.shadowColor = "rgba(0,0,0,.45)";
-    ctx.shadowBlur = Math.round(L.fs * 1.2);
-    ctx.shadowOffsetY = Math.round(L.fs * 0.35);
-    // P102：菜单是一列字，透出背景就是"字压在台词上"。设置/存档/回顾是有卡片的，透一点反而透气。
-    roundRect(p.x, p.y, p.w, p.h, rr,
-              UI.view === "menu" ? "rgba(13,16,24,.970)" : "rgba(13,16,24,.90)");
-    ctx.restore();
-    ctx.strokeStyle = "rgba(255,255,255,.09)";
+    // 菜单面板底跟作品皮肤走：浅皮浅底深字，深皮深底浅字；不再写死近黑大板。
+    // 存档 / 设置 / 回顾页内部卡片仍按深底画，这轮先不动，下一轮再统一跟皮。
+    const menuPale = UI.view === "menu" && vis.menuPale;
+    const panelBg = menuPale ? hexA(vis.menuPanel, 0.90) : "rgba(13,16,24,.92)";
+    const edge = menuPale ? "rgba(16,20,24,.12)" : "rgba(255,255,255,.09)";
+    roundRect(p.x, p.y, p.w, p.h, rr, panelBg);
+    ctx.strokeStyle = edge;
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(p.x + rr, p.y);
@@ -5045,14 +5035,18 @@
     const titles = {menu: "菜单", save: "保存进度", load: "读取进度", settings: "设置", log: "回顾台词"};
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.fillStyle = "#f2f5ff";
+    ctx.fillStyle = menuPale ? vis.menuText : "#f2f5ff";
     ctx.font = "700 " + Math.round(L.fs * 0.86) + "px " + FACE;
     ctx.fillText(titles[UI.view] || "菜单", p.x + pad, p.y + headH / 2 + Math.round(L.fs * 0.1));
 
     const xw = Math.round(L.fs * 1.1);
     uiButton(UI.view === "menu" ? "close" : "back",
              p.x + p.w - pad - xw, p.y + headH / 2 - xw / 2, xw, xw,
-             UI.view === "menu" ? "×" : "‹", {fs: Math.round(xw * 0.62)});
+             UI.view === "menu" ? "×" : "‹", {
+               fs: Math.round(xw * 0.62),
+               bg: menuPale ? "rgba(16,20,24,.08)" : "rgba(255,255,255,.075)",
+               edge: edge, fg: menuPale ? vis.menuText : "#f2f5ff",
+             });
 
     const innerX = p.x + pad;
     const innerW = p.w - pad * 2;
@@ -5091,7 +5085,7 @@
     if (id === "close") { UI.open = false; return; }
     if (id === "back") { UI.view = "menu"; return; }
     if (id === "resume") { UI.open = false; return; }
-    if (id === "skip") { PREF.skip = PREF.skip ? 0 : 1; savePrefs(); state.skipAt = 0; return; }
+    if (id === "skip") { toggleSkip(); return; }
     // P102：点一次循环 自动 → 竖屏 → 横屏 → 自动。切完立即按新方向重算布局（fit 内部会 rewrap 正文）
     if (id === "orient") {
       PREF.orient = PREF.orient === "auto" ? "portrait"
@@ -5100,7 +5094,7 @@
       fit();
       return;
     }
-    if (id === "autoTgl") { PREF.auto = PREF.auto ? 0 : 3; savePrefs(); state.autoAt = 0; return; }
+    if (id === "autoTgl") { toggleAuto(); return; }
     if (id === "toSave") { UI.view = "save"; return; }
     if (id === "toLoad") { UI.view = "load"; return; }
     if (id === "toLog") { UI.view = "log"; UI.logPage = 0; return; }

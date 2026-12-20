@@ -73,13 +73,13 @@ def test_panel_height_follows_the_real_line_count():
 
 
 def test_menu_veil_no_longer_shuts_the_picture_down():
-    """菜单遮罩要从 0.93 死黑改成上浅下深的渐变。"""
+    """菜单遮罩是上浅下深的轻渐变，不再压成一块死黑。"""
     src = _src()
     menu = _fn(src, "drawMenu")
     assert "0.93" not in menu
     assert "rgba(4,6,12," in menu
     assert "createLinearGradient" in menu
-    assert "0.28" in menu and "0.66" in menu
+    assert "0.16" in menu and "0.40" in menu
 
 
 def test_body_text_stays_centered_inside_the_inset_panel():

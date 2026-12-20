@@ -1,8 +1,8 @@
 """P107：首启配置询问（一屏一问，问完直接进游戏）的源码契约。
 
 这一层最容易犯的错不是画不好，而是「拦人」和「忘记落盘」：
-第一版就漏了 setupDone，于是每次打开都要重答一遍；也漏了 tryFullscreen，
-第一次玩的人反而进不了全屏。
+第一版就漏了 setupDone，于是每次打开都要重答一遍。全屏不再自动拉，
+去不去全屏由玩家自己决定。
 """
 from pathlib import Path
 import pytest
@@ -42,11 +42,11 @@ def test_向导期间不许点穿到标题页按钮():
     assert "state.startRect" in src and "state.continueRect" in src
 
 
-def test_开始这一下要顺手进全屏():
+def test_收尾不再自动进全屏():
     src = _read("web", "myonl-player.js")
     i = src.index("function finishSetup(")
     seg = src[i:i + 900]
-    assert "tryFullscreen();" in seg, "setup 拦住了标题页那次点击，全屏得在收尾时补上"
+    assert "tryFullscreen" not in seg, "不再自动拉浏览器全屏，去不去全屏由玩家自己决定"
     assert "startGame(false);" in seg
 
 

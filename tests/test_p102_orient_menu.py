@@ -1,11 +1,7 @@
-"""P102：演出模式（竖 / 横 / 自动）提到菜单第一层 + 菜单九行不再出屏、不再透字。
+"""P102：方向项留在设置 + 菜单行数不出屏、不透字。
 
-用户在手机上切握法是很高的频操作，原来的路径是「菜单 → 设置 → 画面方向」三层；
-现在菜单里一行「画面方向 · 竖屏/横屏/自动」，点一次就循环。
-
-同时，菜单多一项后暴露了两个旧账：
-- 竖屏九行按 2.3 倍行高算会顶到屏底，最下面那行被裁；
-- 菜单面板 0.90 不透明，底下台词从幕里透出来，看着像没画完。
+菜单只放导航动作；快进 / 自动 / 方向是播放开关，走右侧常驻钮与设置，
+不再塞进暂停菜单。方向三档循环、落盘、重算布局的行为不变。
 """
 from pathlib import Path
 
@@ -28,11 +24,14 @@ def _fn(src: str, name: str) -> str:
     return src[start:nxt]
 
 
-def test_orient_is_one_tap_in_menu():
-    """菜单列表里要有 orient 这一项，且标签带当前值。"""
-    body = _fn(_src(), "menuItems")
-    assert '["orient",' in body, "菜单里没有「画面方向」这一项"
-    assert "orientLabel()" in body, "标签没带当前值，玩家不知道现在是什么档"
+def test_orient_lives_in_settings_not_menu():
+    """方向 / 自动 / 快进不进暂停菜单；方向项仍在设置里能切。"""
+    src = _src()
+    body = _fn(src, "menuItems")
+    for sid in ("orient", "autoTgl", "skip"):
+        assert f'["{sid}",' not in body, f"播放开关 {sid} 不该出现在菜单里"
+    seg = src[src.index("const SETTINGS_ALL"):src.index("];", src.index("const SETTINGS_ALL"))]
+    assert '"orient"' in seg, "方向项仍要在设置里能切"
 
 
 def test_orient_label_covers_three_states():
@@ -73,12 +72,14 @@ def test_vertical_menu_row_is_compressed():
     assert "2.12" in body
 
 
-def test_menu_panel_is_opaque_enough():
-    """菜单是纯字列表，0.90 会让台词透上来；要单给菜单页更高不透明度。"""
+def test_menu_panel_follows_skin():
+    """菜单面板底跟作品皮肤走，不再写死 0.970 近黑大板。"""
     src = _src()
     body = _fn(src, "drawMenu")
-    assert 'UI.view === "menu"' in body
-    assert "rgba(13,16,24,.970)" in body
+    assert ".970" not in body, "菜单面板不再写死 0.970 近黑"
+    assert "vis.menuPanel" in body and "menuPale" in body
+    list_body = _fn(src, "drawMenuList")
+    assert "selBg" in list_body, "选中块底色读皮肤 selected_bg"
 
 
 def test_debug_exposes_panel_geometry():
