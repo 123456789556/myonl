@@ -134,7 +134,7 @@ SKINS: dict[str, dict] = {
         "colors": {
             "dialog_fg": "#101418", "dialog_fg_dim": "#5d6b6b", "text": "#101418",
             "disabled": "#94a0a0", "highlight": "#00635c",
-            "selected_bg": "#e0e8e8", "selected_fg": "#0b1010",
+            "selected_bg": "#cfdcdc", "selected_fg": "#0b1010",
             "selected_border": "#007670", "idle_bg": "#0a0f10", "missing": "#d5dede",
         },
         "dialogue": {"default": {

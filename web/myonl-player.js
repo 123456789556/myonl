@@ -295,6 +295,15 @@
     return dflt;
   }
 
+  /* P519：界面字号的 CSS 下限。
+     逻辑 fs 是按"短边恒 1080"倒推的，桌面 1440 宽时只有 22 —— 菜单项按 0.62 倍算
+     只剩 11 CSS，整片糊成小字；手机上同样只有 11 CSS，手指点得中、眼睛看不清。
+     所有"给人读的界面字"统一过这一道：ratio 是原来的比例，minCss 是落到屏上的下限。 */
+  function uiPx(css) { return Math.round(css / Math.max(0.2, L.scale)); }
+  function uiText(ratio, minCss) {
+    return Math.max(Math.round(L.fs * ratio), uiPx(minCss));
+  }
+
   // P296：系统外壳（菜单 / 设置 / 小游戏卡 / 全屏小游戏外壳）统一走中性灰阶 ——
   // 参考 VSCode 的实际用法：底色是灰阶层级，蓝只做一处强调，不用它铺满按钮。
   // 这一组只给"系统自己画的东西"；作品主题色（theme.primary）仍然只管内容层（名牌 / 选项）。
@@ -1361,6 +1370,7 @@
     if (ctl === "mute") return toggleMute();
     if (ctl === "auto") return toggleAuto();
     if (ctl === "skip") return toggleSkip();
+    if (ctl === "fs") return toggleFullscreen();
     if (ctl) return openPanel(ctl);
     // 章节卡 / @wait 期间不响应翻页（这是演出节奏，不是玩家该跳过的）
     if (state.waitUntil > performance.now()) return;
@@ -2299,12 +2309,20 @@
     return base;
   }
 
-  /* 「#rrggbb + 透明度」：角色色要能当半透明底/描边用 */
+  /* 「颜色 + 透明度」：角色色要能当半透明底/描边用。
+     P519：colorOf() 把皮肤色统一成 rgb(...) 之后，这里要是只认 #rrggbb，
+     浅皮面板就会一路掉进默认蓝兜底（rgba(14,99,156)）—— 四页浮层整块变蓝就是这么来的。
+     现在 #rrggbb / rgb() / rgba() 三种写法都认，alpha 取调用方给的值。 */
   function hexA(hex, alpha) {
-    const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || "").trim());
-    if (!m) return "rgba(14,99,156," + alpha + ")";
-    const v = parseInt(m[1], 16);
-    return "rgba(" + ((v >> 16) & 255) + "," + ((v >> 8) & 255) + "," + (v & 255) + "," + alpha + ")";
+    const s = String(hex || "").trim();
+    const m = /^#?([0-9a-f]{6})$/i.exec(s);
+    if (m) {
+      const v = parseInt(m[1], 16);
+      return "rgba(" + ((v >> 16) & 255) + "," + ((v >> 8) & 255) + "," + (v & 255) + "," + alpha + ")";
+    }
+    const rgb = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i.exec(s);
+    if (rgb) return "rgba(" + rgb[1] + "," + rgb[2] + "," + rgb[3] + "," + alpha + ")";
+    return "rgba(14,99,156," + alpha + ")";
   }
 
   /* 面板底色（只给经典档用）：原来是一块死黑（rgba(10,12,18,.90)）压在背景上，边缘像贴了张黑纸。
@@ -3690,7 +3708,9 @@
       if (!state.chapter) {
         drawChoiceVeil();
         // P470：@box hide 期间只留画面，不画对话框（对应原作 box_hide_show）
-        if (!boxHiddenNow()) drawDialogue(vis);
+        // P519：浮层打开时也不画 —— 面板再接近不透明，底下那行台词还是会剩 3% 的灰影，
+        // 浅皮下是"深字 + 白面板"最明显的一档；暂停态本来也用不着读那句。
+        if (!boxHiddenNow() && !UI.open) drawDialogue(vis);
         drawChoices(vis);
         drawMinigameCard(vis);
         drawMgToast();
@@ -4117,12 +4137,41 @@
   }
 
   /* ---- 右侧竖列工具条 --------------------------------------------------------
-     对齐桌面 QUICKBAR：存 / 读 / 回 / 自 / 快 / 设。导航动作在 ☰ 菜单，
-     播放开关（自动 / 快进）常驻屏边，不用进菜单就能切。 */
+     对齐桌面 QUICKBAR：存 / 读 / 回 / 自 / 快 / 设（能全屏再加一颗「全」）。
+     导航动作在 ☰ 菜单，播放开关（自动 / 快进）常驻屏边，不用进菜单就能切。 */
   const ORBIT = [
     ["save", "存"], ["load", "读"], ["log", "回"],
     ["auto", "自"], ["skip", "快"], ["settings", "设"],
   ];
+
+  /* P519：手动全屏。
+     P517 去掉了"进游戏自动 requestFullscreen"，之后就没有任何全屏入口了 ——
+     桌面玩家只能自己按 F11，手机上没有这个键。不支持全屏的环境（iPhone Safari、
+     内嵌试玩的 iframe）不画这颗键：摆一个按不动的按钮比不摆更糟。 */
+  function fsSupported() {
+    if (isEmbedded()) return false;
+    const el = document.documentElement;
+    return !!(el && (el.requestFullscreen || el.webkitRequestFullscreen));
+  }
+  function isFullscreen() {
+    return !!(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+  function toggleFullscreen() {
+    const el = document.documentElement;
+    try {
+      if (isFullscreen()) {
+        const out = document.exitFullscreen || document.webkitExitFullscreen;
+        if (out) out.call(document);
+        return;
+      }
+      const ask = el.requestFullscreen || el.webkitRequestFullscreen;
+      const p = ask.call(el);
+      if (p && p.catch) p.catch(function () {});
+    } catch (e) {}
+  }
+  function orbitItems() {
+    return fsSupported() ? ORBIT.concat([["fs", "全"]]) : ORBIT;
+  }
 
   function toggleSkip() { PREF.skip = PREF.skip ? 0 : 1; savePrefs(); state.skipAt = 0; }
   function toggleAuto() { PREF.auto = PREF.auto ? 0 : 3; savePrefs(); state.autoAt = 0; }
@@ -4133,7 +4182,8 @@
     const gap = Math.round(s2 * 0.18);
     // 竖列整体垂直居中偏下：从 34% 屏高硬起排会正好压在人脸上/腰上。
     // P97 再往下挪到 55%：46% 那会儿三条正好卡在立绘腰侧，看着跟人物长在一起。
-    const total = (ORBIT.length - 1) * (s2 + gap) + s2;
+    const n = orbitItems().length;
+    const total = (n - 1) * (s2 + gap) + s2;
     const top = Math.round(L.viewH * (L.landscape ? 0.44 : 0.55) - total / 2);
     return {x: L.viewW - m - s2, y: top + i * (s2 + gap), w: s2, h: s2};
   }
@@ -4145,15 +4195,13 @@
      所以视觉尺寸一点不动，只把"认不认这一下"的判定区撑到 44 CSS；
      按钮之间因此会重叠，重叠的那一圈归离中心最近的那个，不会串。 */
   const TAP_MIN_CSS = 44;
-  // 纯几何：这个点离五个常驻控件里哪个最近（含 44 CSS 的判定半径）。
+  // 纯几何：这个点离几个常驻控件里哪个最近（含 44 CSS 的判定半径）。
   // 场景/面板这些门禁在 gameCtrlHit 里，这里只管"点到哪了"，方便单独验。
   function ctrlHitRaw(p) {
     const half = (TAP_MIN_CSS / (L.scale || 1)) / 2;
-    const cands = [
-      ["menu", menuRect()], ["mute", muteRect()],
-      ["save", orbitRect(0)], ["load", orbitRect(1)], ["log", orbitRect(2)],
-      ["auto", orbitRect(3)], ["skip", orbitRect(4)], ["settings", orbitRect(5)],
-    ];
+    const cands = [["menu", menuRect()], ["mute", muteRect()]];
+    const items = orbitItems();
+    for (let i = 0; i < items.length; i++) cands.push([items[i][0], orbitRect(i)]);
     let best = "", bestD = 2;
     for (let i = 0; i < cands.length; i++) {
       const r = cands[i][1];
@@ -4175,23 +4223,57 @@
     if (state.scene !== "game" || state.error || UI.open || state.guide) return;
     if (state.minigame) return;   // 同上：暂停态不吃这列浮钮的像素
     const vis = visual();
-    for (let i = 0; i < ORBIT.length; i++) {
+    const items = orbitItems();
+    // P519：六颗孤零零的圆点贴在画面右缘，亮背景上像掉了几个墨点，也看不出是一组控件。
+    // 合成一条胶囊工具栏：一整块暗底压住背景，字才有稳定的对比；
+    // 亮景（白天、白瓷面板旁的雪景）上也不会"半透明圆消失"。
+    const r0 = orbitRect(0);
+    const rN = orbitRect(items.length - 1);
+    const padP = Math.round(r0.w * 0.30);
+    const px = r0.x - padP;
+    const py = r0.y - padP;
+    const pw = r0.w + padP * 2;
+    const ph = (rN.y + rN.h - r0.y) + padP * 2;
+    roundRect(px, py, pw, ph, Math.min(pw, ph) / 2, "rgba(8,10,16,.46)");
+    ctx.save();
+    ctx.strokeStyle = "rgba(255,255,255,.14)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(px + pw / 2, py);
+    ctx.arcTo(px + pw, py, px + pw, py + ph, Math.min(pw, ph) / 2);
+    ctx.arcTo(px + pw, py + ph, px, py + ph, Math.min(pw, ph) / 2);
+    ctx.arcTo(px, py + ph, px, py, Math.min(pw, ph) / 2);
+    ctx.arcTo(px, py, px + pw, py, Math.min(pw, ph) / 2);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.restore();
+    for (let i = 0; i < items.length; i++) {
       const r = orbitRect(i);
       const rad = r.h / 2;
-      const id = ORBIT[i][0];
+      const id = items[i][0];
       const on = (id === "auto" && !!PREF.auto) || (id === "skip" && !!PREF.skip);
-      // P97：纯圆、无描边。底要压得住背景 —— 0.46 在课桌这类花纹上会"消失"，
-      // 0.62 才既安静又看得见。
-      // P124：外面再套一道 1px 的亮边，像从纸上剪下来贴上去的贴纸。
-      // 不画外阴影：竖屏按钮离右边只有 3%，阴影会被裁掉一半，反而脏。
-      roundRect(r.x - 1, r.y - 1, r.w + 2, r.h + 2, rad + 1, "rgba(255,255,255,.14)");
-      roundRect(r.x, r.y, r.w, r.h, rad, "rgba(12,14,20,.88)", 0.62);
+      // 分隔：一条极淡的短线，把"一组控件"切成能数清几颗
+      if (i > 0) {
+        const gy = r.y - Math.round((r.w * 0.18) / 2);
+        ctx.save();
+        ctx.strokeStyle = "rgba(255,255,255,.16)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(r.x + r.w * 0.22, gy);
+        ctx.lineTo(r.x + r.w * 0.78, gy);
+        ctx.stroke();
+        ctx.restore();
+      }
+      // 开着的开关（自动 / 快进）给一块实心圆：位置本身就说清"现在是开的"
+      if (on) roundRect(r.x + Math.round(r.w * 0.06), r.y + Math.round(r.h * 0.06),
+                        r.w - Math.round(r.w * 0.12), r.h - Math.round(r.h * 0.12),
+                        rad, vis.accent);
       ctx.save();
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillStyle = on ? vis.accent : "rgba(240,244,255,.72)";
-      ctx.font = "500 " + Math.round(r.w * 0.36) + "px " + FACE;
-      ctx.fillText(ORBIT[i][1], r.x + r.w / 2, r.y + r.h / 2 + 1);
+      ctx.fillStyle = on ? "#fff" : "rgba(240,244,255,.82)";
+      ctx.font = "500 " + Math.round(r.w * 0.44) + "px " + FACE;
+      ctx.fillText(items[i][1], r.x + r.w / 2, r.y + r.h / 2 + 1);
       ctx.restore();
       // 只用于验收脚本定位（onTap 走 gameCtrlHit，不读这里）
       hit("orbit:" + id, r.x, r.y, r.w, r.h);
@@ -4214,8 +4296,14 @@
   function menuPanel() {
     const land = L.landscape;
     const w = land ? Math.min(L.viewW * 0.62, 900) : L.viewW * 0.94;
+    // P519：宽屏上菜单不再是一块浮在画面正中的小卡片 —— 它从右上角那颗 ☰ 里弹出来，
+    // 所以就该挂在 ☰ 正下方、贴右缘，和入口是一条竖线。居中的时候左边一大片空、
+    // 卡片还正好压在人物身上，点开和点选是两条视线。
+    const cssW = L.viewW * (L.scale || 1);
+    const side = UI.view === "menu" && land && cssW >= 900;
+    const sideW = Math.round(Math.min(340 / Math.max(0.2, L.scale), L.viewW * 0.32));
     // 菜单瘦成一列导航窄条：不再铺两列宽面板，背景画面大面积露出。
-    const menuW = land ? Math.min(L.viewW * 0.42, 520) : L.viewW * 0.86;
+    const menuW = side ? sideW : (land ? Math.min(L.viewW * 0.42, 520) : L.viewW * 0.92);
     const pad = Math.round(w * 0.055);
     const headH = Math.round(L.fs * 1.85);
     const footH = Math.round(L.fs * 2.3);
@@ -4270,10 +4358,15 @@
     // 上下各一整块黑，看着像一张贴在墙上的纸。
     // 底部间距必须用 L.bottom（含全面屏手势条的安全区）：写死 3% 的话，
     // 手势条会压住最后一行 —— 菜单页是「回到标题」，存档页是「清空存档」。
+    // 侧挂菜单（P519）不贴底：它跟 ☰ 对齐，从按钮下沿往下排，高度按内容走。
+    const yTop = side ? Math.min(menuRect().y + menuBtnSize() + Math.round(12 / Math.max(0.2, L.scale)),
+                                L.viewH - h - L.bottom) : 0;
     const y = land
-      ? (L.viewH - h) / 2
+      ? (side ? yTop : (L.viewH - h) / 2)
       : L.viewH - h - L.bottom;
-    return {x: (L.viewW - w2) / 2, y: y, w: w2, h: h, pad: pad2, headH: headH};
+    const x = side ? L.viewW - w2 - Math.round(18 / Math.max(0.2, L.scale))
+                   : (L.viewW - w2) / 2;
+    return {x: x, y: y, w: w2, h: h, pad: pad2, headH: headH, side: side};
   }
 
   function hit(id, x, y, w, h) { UI.rects.push({id: id, x: x, y: y, w: w, h: h}); }
@@ -4363,7 +4456,7 @@
       }
       if (idx + 1 < items.length) {
         ctx.save();
-        ctx.strokeStyle = vis.menuPale ? "rgba(16,20,24,.10)" : "rgba(255,255,255,.055)";
+        ctx.strokeStyle = vis.divider;
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(bx + padX, by + rowH + Math.round(gap / 2) + 0.5);
@@ -4374,7 +4467,7 @@
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
       ctx.fillStyle = on ? vis.selFg : vis.menuText;
-      ctx.font = (on ? 600 : 500) + " " + Math.round(L.fs * 0.62) + "px " + FACE;
+      ctx.font = (on ? 600 : 500) + " " + uiText(0.62, 14) + "px " + FACE;
       ctx.fillText(label, bx + padX, by + rowH / 2);
 
       const ax = bx + colW - padX * 0.7;
@@ -4444,23 +4537,28 @@
 
     const ix = x + Math.round(w * 0.055);
     const avail = w - Math.round(w * 0.055) * 2;   // 卡片里能写字的内宽
+    // P519：有截图时字压在暗色渐变上，用纯白；没有截图（老档 / 存档失败回退）
+    // 的时候底色是皮肤给的浅卡，还写死白字就是白上白 —— 这里跟皮肤走。
+    const inkMain = (empty || !shot) ? vis.menuText : "rgba(240,244,255,.96)";
+    const inkSub = (empty || !shot) ? vis.inkSoft : "rgba(240,244,255,.72)";
+    const inkDim = (empty || !shot) ? vis.inkFaint : "rgba(240,244,255,.34)";
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
-    ctx.fillStyle = empty ? vis.inkFaint : "rgba(240,244,255,.96)";
-    ctx.font = "600 " + Math.round(L.fs * 0.56) + "px " + FACE;
+    ctx.fillStyle = empty ? vis.inkFaint : inkMain;
+    ctx.font = "600 " + uiText(0.56, 13) + "px " + FACE;
     ctx.fillText(no + " 号档", ix, y + Math.round(h * 0.11));
 
-    ctx.font = "400 " + Math.round(L.fs * 0.46) + "px " + FACE;
+    ctx.font = "400 " + uiText(0.46, 12) + "px " + FACE;
     if (empty) {
       ctx.fillStyle = vis.inkFaint;
       ctx.fillText(saving ? "空 · 点这里存" : "空", ix, y + Math.round(h * 0.40));
     } else {
-      ctx.fillStyle = "rgba(240,244,255,.72)";
+      ctx.fillStyle = inkSub;
       // P100：按卡片的真实内宽收字。原来 hard slice(0,16)，
       // 横屏三列时卡片比竖屏两列窄，16 个中文字会横着压到隔壁格子上。
       ctx.fillText(ellipsisTo(String(d.say || "（存档）"), avail), ix, y + Math.round(h * 0.34));
-      ctx.fillStyle = "rgba(240,244,255,.34)";
-      ctx.font = "400 " + Math.round(L.fs * 0.38) + "px " + FACE;
+      ctx.fillStyle = inkDim;
+      ctx.font = "400 " + uiText(0.38, 11) + "px " + FACE;
       ctx.fillText(ellipsisTo(stamp(d.t), avail), ix, y + h - Math.round(L.fs * 0.70));
     }
     ctx.textBaseline = "alphabetic";
@@ -4544,7 +4642,7 @@
       // P130：这里原来是 rgba(255,150,120) 的橙红 —— 整屏只有主色是蓝、其余全是灰白，
       // 一个橙红点冒出来像"另一个产品"。错误色统一成别处已经在用的那个红。
       ctx.fillStyle = UI.storeErr ? "rgba(255,120,120,.88)" : vis.inkFaint;
-      ctx.font = "400 " + Math.round(L.fs * 0.42) + "px " + FACE;
+      ctx.font = "400 " + uiText(0.42, 11) + "px " + FACE;
       ctx.fillText(note, nx, fy);
     }
     ctx.textBaseline = "alphabetic";
@@ -4581,14 +4679,14 @@
       // 一行的结构：名字（角色色）+ 台词，超宽就截断加省略号
       let cx = x;
       if (h.char) {
-        ctx.font = "600 " + Math.round(L.fs * 0.58) + "px " + FACE;
+        ctx.font = "600 " + uiText(0.58, 13) + "px " + FACE;
         ctx.fillStyle = vis.accent;
         ctx.textAlign = "left";
         ctx.textBaseline = "top";
         ctx.fillText(h.char, cx, hl + Math.round(L.fs * 0.06));
         cx += ctx.measureText(h.char).width + Math.round(L.fs * 0.6);
       }
-      ctx.font = "400 " + Math.round(L.fs * 0.58) + "px " + FACE;
+      ctx.font = "400 " + uiText(0.58, 13) + "px " + FACE;
       ctx.fillStyle = vis.inkSoft;
       ctx.textAlign = "left";
       ctx.textBaseline = "top";
@@ -4612,7 +4710,7 @@
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillStyle = vis.inkFaint;
-    ctx.font = "400 " + Math.round(L.fs * 0.46) + "px " + FACE;
+    ctx.font = "400 " + uiText(0.46, 12) + "px " + FACE;
     ctx.fillText("第 " + (UI.logPage + 1) + " / " + pages + " 页 · 按更早往回翻",
                  x + w / 2, by + bh / 2);
     ctx.textAlign = "left";
@@ -4654,9 +4752,11 @@
     ctx.font = "700 " + Math.round(L.fs * 0.86) + "px " + FACE;
     ctx.fillText("怎么玩", x + pad, y + pad + titleH / 2 - Math.round(L.fs * 0.2));
 
+    // P519：菜单入口早就从「长按」换成右上角 ☰ 了，引导却只教长按 ——
+    // 第一次进来的人找不到那颗键。两行都给，字号也抬到看得清。
     const rows = [
-      ["轻点画面", "推进一句；读到一半再点，整句立刻显示"],
-      ["长按画面", "打开菜单：存档、读档、回顾台词、设置"],
+      ["轻点画面", "推进一句；再点一次整句立显"],
+      ["右上角", "菜单键：存档、读档、回顾、设置"],
       ["选项出现", "直接点你想选的那一句"],
     ];
     let yy = y + pad + titleH;
@@ -4665,12 +4765,12 @@
       roundRect(x + pad, yy + Math.round(rowH * 0.18), keyW,Math.round(rowH * 0.62),
                 Math.round(rowH * 0.2), "rgba(14,99,156,.16)");
       ctx.fillStyle = "#8fb4ff";
-      ctx.font = "600 " + Math.round(L.fs * 0.5) + "px " + FACE;
+      ctx.font = "600 " + uiText(0.5, 12) + "px " + FACE;
       ctx.textAlign = "center";
       ctx.fillText(r[0], x + pad + keyW / 2, yy + rowH / 2 - Math.round(L.fs * 0.06));
       ctx.textAlign = "left";
       ctx.fillStyle = "rgba(240,244,255,.72)";
-      ctx.font = "400 " + Math.round(L.fs * 0.5) + "px " + FACE;
+      ctx.font = "400 " + uiText(0.5, 12) + "px " + FACE;
       ctx.fillText(r[1], x + pad + keyW + Math.round(L.fs * 0.7), yy + rowH / 2);
       yy += rowH;
     }
@@ -4777,7 +4877,7 @@
       // 第三屏：不讲设置，讲操作 —— 原来那张「怎么玩」卡并进来，少一步点
       const rowsHow = [
         ["轻点画面", "推进一句；没读完再点，整句立刻出来"],
-        ["长按画面", "叫出菜单：存档、读档、回顾、设置"],
+        ["右上角", "菜单键：存档、读档、回顾、设置"],
         ["选项出现", "直接点你想选的那一句"],
       ];
       for (const r of rowsHow) {
@@ -4962,7 +5062,7 @@
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
       ctx.fillStyle = vis.menuText;
-      ctx.font = "500 " + Math.round(L.fs * 0.56) + "px " + FACE;
+      ctx.font = "500 " + uiText(0.56, 14) + "px " + FACE;
       ctx.fillText(label, gx, yy + rowH / 2);
 
       const segW = Math.round(colW * (cols === 2 ? 0.54 : 0.44));
@@ -4988,7 +5088,7 @@
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillStyle = on ? "#fff" : vis.inkSoft;
-        ctx.font = (on ? "600 " : "500 ") + Math.round(bh * (cols === 2 ? 0.36 : 0.40)) + "px " + FACE;
+        ctx.font = (on ? "600 " : "500 ") + Math.max(Math.round(bh * (cols === 2 ? 0.36 : 0.40)), uiPx(12)) + "px " + FACE;
         ctx.fillText(labels[i], bx + bw / 2, sy + bh / 2 + 1);
         ctx.restore();
         hit(key + ":" + i, bx, sy, bw, bh);
@@ -5015,9 +5115,11 @@
 
     ctx.save();
     // 一层轻膜：看得见画面，还知道自己在哪。原来上浅下深压到 0.66，等于把画面关掉。
+    // P519：竖屏浮层本来就落在对话框正上方，压到 0.40 时底下的台词还透得出来，
+    // 一行字叠一行字 —— 面板本身改成近乎不透明之后，底膜也可以再压深一档。
     const veil = ctx.createLinearGradient(0, 0, 0, L.viewH);
-    veil.addColorStop(0, "rgba(4,6,12," + (0.16 * a) + ")");
-    veil.addColorStop(1, "rgba(4,6,12," + (0.40 * a) + ")");
+    veil.addColorStop(0, "rgba(4,6,12," + (0.20 * a) + ")");
+    veil.addColorStop(1, "rgba(4,6,12," + (0.48 * a) + ")");
     ctx.fillStyle = veil;
     ctx.fillRect(0, 0, L.viewW, L.viewH);
     ctx.globalAlpha = a;
@@ -5025,8 +5127,10 @@
 
     const rr = Math.round(p.w * 0.035);
     // 所有浮层页（菜单 / 存档 / 读档 / 设置 / 回顾）面板底都跟作品皮肤走：浅皮浅底深字，深皮深底浅字。
+    // P519：不透明度收到 0.97 —— 0.90/0.92 时底下的台词会从面板里透出来，
+    // 浅皮更明显（深字 + 底下的浅色台词）。浮层是暂停态，先把"读得清"放第一位。
     const menuPale = vis.menuPale;
-    const panelBg = menuPale ? hexA(vis.menuPanel, 0.90) : "rgba(13,16,24,.92)";
+    const panelBg = menuPale ? hexA(vis.menuPanel, 0.97) : "rgba(13,16,24,.97)";
     const edge = menuPale ? "rgba(16,20,24,.12)" : "rgba(255,255,255,.09)";
     roundRect(p.x, p.y, p.w, p.h, rr, panelBg);
     ctx.strokeStyle = edge;
@@ -5046,7 +5150,7 @@
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     ctx.fillStyle = menuPale ? vis.menuText : "#f2f5ff";
-    ctx.font = "700 " + Math.round(L.fs * 0.86) + "px " + FACE;
+    ctx.font = "700 " + uiText(0.86, 20) + "px " + FACE;
     ctx.fillText(titles[UI.view] || "菜单", p.x + pad, p.y + headH / 2 + Math.round(L.fs * 0.1));
 
     const xw = Math.round(L.fs * 1.1);

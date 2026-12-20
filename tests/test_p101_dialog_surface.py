@@ -73,13 +73,18 @@ def test_panel_height_follows_the_real_line_count():
 
 
 def test_menu_veil_no_longer_shuts_the_picture_down():
-    """菜单遮罩是上浅下深的轻渐变，不再压成一块死黑。"""
+    """菜单遮罩是上浅下深的轻渐变，不再压成一块死黑。
+
+    P519 把上下两端各压深一档（0.16/0.40 → 0.20/0.48）：浮层落在对话框正上方，
+    0.40 的底膜挡不住底下的台词，面板再收一次不透明度之前先靠膜压住。
+    这里钉的是「仍是渐变、仍不是 0.93 的死黑」，具体两档跟绘制一起改。
+    """
     src = _src()
     menu = _fn(src, "drawMenu")
     assert "0.93" not in menu
     assert "rgba(4,6,12," in menu
     assert "createLinearGradient" in menu
-    assert "0.16" in menu and "0.40" in menu
+    assert "0.20" in menu and "0.48" in menu
 
 
 def test_body_text_stays_centered_inside_the_inset_panel():
