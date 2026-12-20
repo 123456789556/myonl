@@ -322,6 +322,8 @@
     // 模板写的 0.86 在手机端等于没写（桌面能看到背景、手机是一块死白）。
     // 改成把「离全不透明还差的那段」补 22%：0.59→0.68、0.86→0.89，既保可读又不糊掉场景。
     const _ba = Math.max(0, Math.min(1, (dlg.bg_alpha || 176) / 255));
+    const acc = light ? "#2456b0" : colorOf(cfg("theme.primary", null), "#0e639c");
+    const face = accentFaces(acc, pale);
     return {
       surface: light ? "#f5f0e5" : colorOf(cfg("theme.surface", null), "#14161f"),
       textColor: ink || (paint ? (pale ? "#1a1a1a" : "#f4f6ff")
@@ -332,15 +334,19 @@
       border: /^#[0-9a-f]{6}$/i.test(dlg.border || "") ? dlg.border : "",
       nameColor: /^#[0-9a-f]{6}$/i.test(dlg.name_color || "") ? dlg.name_color : "",
       nameChip: !!dlg.name_chip,   // P495：和桌面端同一条键，关着就只画一行字
-      accent: light ? "#2456b0" : colorOf(cfg("theme.primary", null), "#0e639c"),
+      accent: acc,
+      // P520：主色派生三支 —— 面（填充）/ 字（同色相提亮或压深）/ 淡底（选中块、芯片）
+      accentFill: face.fill,
+      accentInk: face.ink,
+      accentSoft: hexA(face.fill, pale ? 0.18 : 0.28),
       // 菜单/浮层自身的深浅跟作品皮肤走：浅皮浅底深字，深皮深底浅字，不再写死近黑大板。
       menuPale: pale,
       menuPanel: pale ? colorOf(cfg("theme.surface", null), "#eff3f4") : "#14161f",
       menuText: pale ? "#101418" : "#f4f6ff",
       menuSub: pale ? "#5d6b6b" : "rgba(240,244,255,.72)",
-      selBg: colorOf(cfg("colors.selected_bg", null), pale ? "#d6e3e3" : "rgba(14,99,156,.10)"),
+      selBg: colorOf(cfg("colors.selected_bg", null), pale ? "#d6e3e3" : hexA(face.fill, 0.26)),
       selFg: colorOf(cfg("colors.selected_fg", null), pale ? "#0b1010" : "#eaf1ff"),
-      selBorder: colorOf(cfg("colors.selected_border", null), colorOf(cfg("theme.primary", null), "#0e639c")),
+      selBorder: colorOf(cfg("colors.selected_border", null), face.fill),
       // 浮层内部卡片（存档格 / 分段控件 / 分隔线）的底色与字色，同样跟皮肤走。
       cardBg: pale ? "rgba(16,20,24,.055)" : "rgba(255,255,255,.085)",
       cardEdge: pale ? "rgba(16,20,24,.14)" : "rgba(255,255,255,.15)",
@@ -2325,6 +2331,48 @@
     return "rgba(14,99,156," + alpha + ")";
   }
 
+  /* P520：把作品主色调成"能铺面"的那一支。
+     模板给的主色多半是饱和原色（示例工程是一支亮蓝，青瓷是一支纯青），直接当大色块就是一块
+     塑料色：深皮上压不住、浅皮上又太跳，标题页那颗亮蓝按钮尤其出戏。这里只做两件事 ——
+     降饱和、夹亮度：面用压过的一支，字/线用同色相提亮（深皮）或压深（浅皮）的一支。 */
+  function _rgbOf(c) {
+    if (Array.isArray(c) && c.length >= 3) return [+c[0], +c[1], +c[2]];
+    const s = String(c || "").trim();
+    const h = /^#?([0-9a-f]{6})$/i.exec(s);
+    if (h) { const v = parseInt(h[1], 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; }
+    const m = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i.exec(s);
+    return m ? [+m[1], +m[2], +m[3]] : [14, 99, 156];
+  }
+  function _hslOf(c) {
+    const v = _rgbOf(c).map(function (n) { return n / 255; });
+    const mx = Math.max(v[0], v[1], v[2]);
+    const mn = Math.min(v[0], v[1], v[2]);
+    const l = (mx + mn) / 2;
+    if (mx === mn) return [0, 0, l];
+    const d = mx - mn;
+    const s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+    const h = mx === v[0] ? (v[1] - v[2]) / d + (v[1] < v[2] ? 6 : 0)
+      : mx === v[1] ? (v[2] - v[0]) / d + 2 : (v[0] - v[1]) / d + 4;
+    return [h * 60, s, l];
+  }
+  function _hslCss(h, s, l) {
+    const c = (1 - Math.abs(2 * l - 1)) * s;
+    const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+    const m = l - c / 2;
+    const seg = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x]
+      : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+    const f = function (n) { return Math.round((n + m) * 255); };
+    return "rgb(" + f(seg[0]) + "," + f(seg[1]) + "," + f(seg[2]) + ")";
+  }
+  function accentFaces(base, pale) {
+    const hsl = _hslOf(base);
+    const s = Math.min(hsl[1], pale ? 0.50 : 0.46);
+    return {
+      fill: _hslCss(hsl[0], s, pale ? 0.36 : 0.46),
+      ink: _hslCss(hsl[0], Math.min(0.88, s + 0.18), pale ? 0.30 : 0.76),
+    };
+  }
+
   /* 面板底色（只给经典档用）：原来是一块死黑（rgba(10,12,18,.90)）压在背景上，边缘像贴了张黑纸。
      P97：上缘化开、往下才压实 —— 顶上不会留一条亮带。
      P101：1/2 两档根本不走矩形（drawPanel 里铺全宽渐变），底只有经典档需要，所以这里不再分档。 */
@@ -2442,7 +2490,7 @@
   // 桌面端只画一行字，同一个工程两端名字长得不一样。现在都看 nameChip 这条键。
   function drawNamePlate(ctx, vis, say, x, y, h, bg) {
     const fs = Math.round(L.nameSize * 0.86);
-    const tint = say.color || vis.accent;
+    const tint = say.color || vis.accentInk;
     ctx.save();
     ctx.font = `600 ${fs}px ${FACE}`;
     const tw = ctx.measureText(say.char).width;
@@ -2541,7 +2589,7 @@
       const pulse = 0.35 + 0.35 * (0.5 + 0.5 * Math.sin(performance.now() / 420));
       ctx.save();
       ctx.globalAlpha = pulse;
-      ctx.fillStyle = vis.accent;
+      ctx.fillStyle = vis.accentInk;
       ctx.beginPath();
       ctx.arc(ax, ay, Math.max(3, Math.round(L.fs * 0.20)), 0, Math.PI * 2);
       ctx.fill();
@@ -2698,7 +2746,7 @@
         ctx.restore();
       }
       // 左侧 accent 竖条（和对话框名牌同一个色，眼睛知道"这两块是一家的"）
-      ctx.fillStyle = vis.accent;
+      ctx.fillStyle = vis.accentInk;
       ctx.fillRect(x + padX, ry + Math.round(rowH * 0.26),
                    Math.round(L.fs * 0.11), Math.round(rowH * 0.48));
 
@@ -2789,6 +2837,7 @@
     ctx.save();
     ctx.globalAlpha = 0.18 + 0.82 * ta;
     ctx.translate(0, Math.round((1 - ta) * u * 0.018));
+    const vis = visual();
 
     const cover = titleCover();
     if (cover) {
@@ -2823,8 +2872,8 @@
       ctx.fillStyle = g0;
       ctx.fillRect(0, 0, W, H);
       const rg = ctx.createRadialGradient(W / 2, H * 0.22, 0, W / 2, H * 0.22, Math.max(W, H) * 0.62);
-      rg.addColorStop(0, "rgba(14,99,156,.20)");
-      rg.addColorStop(1, "rgba(14,99,156,0)");
+      rg.addColorStop(0, hexA(vis.accentFill, 0.20));
+      rg.addColorStop(1, hexA(vis.accentFill, 0));
       ctx.fillStyle = rg;
       ctx.fillRect(0, 0, W, H);
     }
@@ -2915,7 +2964,7 @@
                        : btnY - bh * 0.55 - fs * 1.30;
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
-    ctx.fillStyle = "rgba(14,99,156,.90)";
+    ctx.fillStyle = vis.accentFill;
     ctx.fillRect(innerX, markY - Math.round(u * 0.020), Math.round(u * 0.052), Math.max(2, k));
     ctx.fillStyle = "rgba(240,244,255,.42)";
     ctx.font = `500 ${Math.round(u * 0.024)}px ${FACE}`;
@@ -2926,11 +2975,11 @@
     ctx.fillText(pack.title || "MYONL", innerX, btnY - bh * 0.55);
 
     const r1 = state.startRect;
-    roundRect(r1.x, r1.y, r1.w, r1.h, 13 * k, "rgba(14,99,156,.96)");
+    roundRect(r1.x, r1.y, r1.w, r1.h, 13 * k, vis.accentFill);
     // 按钮内高光：纯色块是"网页表单"，顶上一条 1px 白线才有实体感
     {
-      const ig = ctx.createLinearGradient(0, r1.y, 0, r1.y + r1.h * 0.5);
-      ig.addColorStop(0, "rgba(255,255,255,.22)");
+      const ig = ctx.createLinearGradient(0, r1.y, 0, r1.y + r1.h * 0.42);
+      ig.addColorStop(0, "rgba(255,255,255,.12)");
       ig.addColorStop(1, "rgba(255,255,255,0)");
       ctx.save();
       ctx.beginPath();
@@ -3392,7 +3441,7 @@
       ctx.fillText(line, W / 2, H * 0.5 + (i - (arr.length - 1) / 2) * fs * 1.4);
     });
     ctx.globalAlpha = Math.max(0, Math.min(1, a)) * 0.75;
-    ctx.strokeStyle = "#0e639c";
+    ctx.strokeStyle = visual().accentFill;
     ctx.lineWidth = Math.max(2, Math.round(W * 0.008));
     const lw = W * 0.16;
     ctx.beginPath();
@@ -4177,9 +4226,11 @@
   function toggleAuto() { PREF.auto = PREF.auto ? 0 : 3; savePrefs(); state.autoAt = 0; }
 
   function orbitRect(i) {
-    const s2 = menuBtnSize();
+    // P520：常驻列是"次级工具条"，不该跟右上主入口一样大。桌面 65 CSS 一颗时整列像一串贴纸，
+    // 压到 44 CSS（手机上本来就是 28，不变），层级才跟 ☰ / 音量分开。
+    const s2 = Math.min(menuBtnSize(), Math.round(44 / Math.max(0.2, L.scale)));
     const m = Math.round(Math.min(L.viewW, L.viewH) * 0.022);
-    const gap = Math.round(s2 * 0.18);
+    const gap = Math.round(s2 * 0.26);
     // 竖列整体垂直居中偏下：从 34% 屏高硬起排会正好压在人脸上/腰上。
     // P97 再往下挪到 55%：46% 那会儿三条正好卡在立绘腰侧，看着跟人物长在一起。
     const n = orbitItems().length;
@@ -4254,9 +4305,9 @@
       const on = (id === "auto" && !!PREF.auto) || (id === "skip" && !!PREF.skip);
       // 分隔：一条极淡的短线，把"一组控件"切成能数清几颗
       if (i > 0) {
-        const gy = r.y - Math.round((r.w * 0.18) / 2);
+        const gy = r.y - Math.round((r.w * 0.26) / 2);
         ctx.save();
-        ctx.strokeStyle = "rgba(255,255,255,.16)";
+        ctx.strokeStyle = "rgba(255,255,255,.20)";
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(r.x + r.w * 0.22, gy);
@@ -4267,12 +4318,12 @@
       // 开着的开关（自动 / 快进）给一块实心圆：位置本身就说清"现在是开的"
       if (on) roundRect(r.x + Math.round(r.w * 0.06), r.y + Math.round(r.h * 0.06),
                         r.w - Math.round(r.w * 0.12), r.h - Math.round(r.h * 0.12),
-                        rad, vis.accent);
+                        rad, vis.accentFill);
       ctx.save();
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillStyle = on ? "#fff" : "rgba(240,244,255,.82)";
-      ctx.font = "500 " + Math.round(r.w * 0.44) + "px " + FACE;
+      ctx.font = "500 " + Math.round(r.w * 0.36) + "px " + FACE;
       ctx.fillText(items[i][1], r.x + r.w / 2, r.y + r.h / 2 + 1);
       ctx.restore();
       // 只用于验收脚本定位（onTap 走 gameCtrlHit，不读这里）
@@ -4376,7 +4427,7 @@
     const on = !!o.on;
     const r = Math.round(Math.min(h / 2, 18));
     const vis = visual();
-    const bg = o.bg || (on ? (o.accent || SYS.accent) : vis.cardBg);
+    const bg = o.bg || (on ? (o.accent || vis.accentFill) : vis.cardBg);
     roundRect(x, y, w, h, r, bg);
     if (!on) {
       ctx.save();
@@ -4680,7 +4731,7 @@
       let cx = x;
       if (h.char) {
         ctx.font = "600 " + uiText(0.58, 13) + "px " + FACE;
-        ctx.fillStyle = vis.accent;
+        ctx.fillStyle = vis.accentInk;
         ctx.textAlign = "left";
         ctx.textBaseline = "top";
         ctx.fillText(h.char, cx, hl + Math.round(L.fs * 0.06));
@@ -4722,7 +4773,7 @@
     const a = Math.min(1, (performance.now() - (state.guideT0 || 0)) / 200);
     ctx.save();
     ctx.globalAlpha = a;
-    ctx.fillStyle = "rgba(4,6,12,.78)";
+    ctx.fillStyle = "rgba(4,6,12,.62)";
     ctx.fillRect(0, 0, L.viewW, L.viewH);
 
     const w = L.landscape ? Math.min(L.viewW * 0.54, 820) : L.viewW * 0.86;
@@ -4762,9 +4813,11 @@
     let yy = y + pad + titleH;
     const keyW = Math.round(L.fs * 3.4);
     for (const r of rows) {
+      // P520：一屏只留一处颜色。三颗说明芯片原来也染蓝，跟下面的主按钮抢，
+      // 眼睛不知道该先看哪；改成中性底 + 正文色，颜色只留给「开始」。
       roundRect(x + pad, yy + Math.round(rowH * 0.18), keyW,Math.round(rowH * 0.62),
-                Math.round(rowH * 0.2), "rgba(14,99,156,.16)");
-      ctx.fillStyle = "#8fb4ff";
+                Math.round(rowH * 0.2), "rgba(255,255,255,.06)");
+      ctx.fillStyle = "rgba(240,244,255,.92)";
       ctx.font = "600 " + uiText(0.5, 12) + "px " + FACE;
       ctx.textAlign = "center";
       ctx.fillText(r[0], x + pad + keyW / 2, yy + rowH / 2 - Math.round(L.fs * 0.06));
@@ -4800,6 +4853,7 @@
   function drawSetup() {
     const s = state.setup;
     const W = L.viewW, H = L.viewH, u = Math.min(W, H), land = W > H;
+    const vis = visual();
     const a = Math.min(1, (performance.now() - (s.t0 || 0)) / 180);
     ctx.save();
     ctx.globalAlpha = a;
@@ -4856,7 +4910,7 @@
       const cx = x + w - pad - dotsW + dotGap * i + dotR;
       ctx.beginPath();
       ctx.arc(cx, y + pad + headH * 0.4, dotR, 0, Math.PI * 2);
-      ctx.fillStyle = i <= step ? "rgba(14,99,156,.95)" : "rgba(255,255,255,.16)";
+      ctx.fillStyle = i <= step ? vis.accentFill : "rgba(255,255,255,.16)";
       ctx.fill();
     }
 
@@ -4898,9 +4952,9 @@
       q.opts.forEach((o, i) => {
         const on = s.picks[q.key] === o[2];
         roundRect(rowX, yy, rowW, rowH, rowRR,
-                  on ? "rgba(14,99,156,.17)" : "rgba(255,255,255,.05)");
+                  on ? vis.accentSoft : "rgba(255,255,255,.05)");
         ctx.save();
-        ctx.strokeStyle = on ? "rgba(14,99,156,.78)" : "rgba(255,255,255,.09)";
+        ctx.strokeStyle = on ? hexA(vis.accentFill, 0.8) : "rgba(255,255,255,.09)";
         ctx.lineWidth = on ? 2 : 1;
         ctx.beginPath();
         ctx.moveTo(rowX + rowRR, yy);
@@ -4912,7 +4966,7 @@
         ctx.stroke();
         ctx.restore();
         if (on) {
-          ctx.fillStyle = "#0e639c";
+          ctx.fillStyle = vis.accentFill;
           ctx.fillRect(rowX + Math.round(pad * 0.28), yy + Math.round(rowH * 0.26),
                        Math.max(3, Math.round(fs * 0.1)), Math.round(rowH * 0.48));
         }
@@ -5082,12 +5136,12 @@
         if (on) {
           roundRect(bx + Math.max(2, Math.round(bw * 0.02)), sy + 2,
                     bw - Math.max(2, Math.round(bw * 0.02)) * 2, bh - 4,
-                    (bh - 4) / 2, vis.accent);
+                    (bh - 4) / 2, vis.accentSoft);
         }
         ctx.save();
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillStyle = on ? "#fff" : vis.inkSoft;
+        ctx.fillStyle = on ? vis.accentInk : vis.inkSoft;
         ctx.font = (on ? "600 " : "500 ") + Math.max(Math.round(bh * (cols === 2 ? 0.36 : 0.40)), uiPx(12)) + "px " + FACE;
         ctx.fillText(labels[i], bx + bw / 2, sy + bh / 2 + 1);
         ctx.restore();
@@ -5153,7 +5207,8 @@
     ctx.font = "700 " + uiText(0.86, 20) + "px " + FACE;
     ctx.fillText(titles[UI.view] || "菜单", p.x + pad, p.y + headH / 2 + Math.round(L.fs * 0.1));
 
-    const xw = Math.round(L.fs * 1.1);
+    // 关闭/返回键：原来只有 1.1×fs（手机上约 20 CSS），看得见但点不准；按 34 CSS 起。
+    const xw = Math.max(Math.round(L.fs * 1.1), uiPx(34));
     uiButton(UI.view === "menu" ? "close" : "back",
              p.x + p.w - pad - xw, p.y + headH / 2 - xw / 2, xw, xw,
              UI.view === "menu" ? "×" : "‹", {
