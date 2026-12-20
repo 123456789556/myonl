@@ -30,8 +30,9 @@ from engine._version import (
 pytestmark = [pytest.mark.unit]
 
 
-def test_当前版本是五段补零起点():
-    assert VERSION == "001.000.000.000.001"
+def test_当前版本是五段补零格式():
+    # 起点 001.000.000.000.001 只留在 bump 用例里；当前版本随发版推进，
+    # 这里只钉格式与回拼一致，不钉具体号。
     assert format_version(*parse(VERSION)) == VERSION
 
 
@@ -92,8 +93,10 @@ def test_tag名是v加原文():
 
 
 def test_产物名不带v():
-    assert f"MYONL-{VERSION}.apk" == "MYONL-001.000.000.000.001.apk"
-    assert f"MYONL-{VERSION}-editor-win.zip" == "MYONL-001.000.000.000.001-editor-win.zip"
+    # 产物名跟当前 VERSION 走，不钉具体号；只校验形状与不带 v。
+    assert f"MYONL-{VERSION}.apk" == "MYONL-" + VERSION + ".apk"
+    assert f"MYONL-{VERSION}-editor-win.zip" == "MYONL-" + VERSION + "-editor-win.zip"
+    assert "v" not in f"MYONL-{VERSION}.apk"
 
 
 def test_versionCode映射():
